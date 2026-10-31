@@ -1,6 +1,7 @@
 {
   "search_model": "haiku",
   "verify_model": "sonnet",
+  "news_model": "sonnet",
   "diagnose_model": "sonnet",
   "summary_model": "haiku",
   "look_model": "sonnet",

@@ -1,16 +1,135 @@
 {
-  "base_url": "https://site.api.espn.com/apis/site/v2/sports/soccer",
+  "site_url": "https://site.api.espn.com/apis/site/v2/sports",
+  "standings_url": "https://site.web.api.espn.com/apis/v2/sports",
+  "athletes_url": "https://site.web.api.espn.com/apis/common/v3/sports",
   "lookahead_days": 7,
   "max_rows": 20,
+  "tab_days_ahead": {
+    "soccer": 7,
+    "basketball": 1
+  },
+  "tab_max_rows": 40,
+  "news_hours": 6,
+  "reminder_minutes": 30,
   "leagues": [
-    { "id": "eng.1", "name": "Premier League", "aliases": ["premier league", "premier", "liga inglesa"] },
-    { "id": "uefa.champions", "name": "Champions League", "aliases": ["champions league", "champions", "liga de campeones"] },
-    { "id": "per.1", "name": "Liga 1", "aliases": ["liga 1", "liga uno", "liga peruana", "futbol peruano"] },
-    { "id": "esp.1", "name": "LaLiga", "aliases": ["laliga", "la liga", "liga espanola"] },
-    { "id": "uefa.europa", "name": "Europa League", "aliases": ["europa league"] },
-    { "id": "conmebol.libertadores", "name": "Copa Libertadores", "aliases": ["copa libertadores", "libertadores"] },
-    { "id": "conmebol.sudamericana", "name": "Copa Sudamericana", "aliases": ["copa sudamericana", "sudamericana"] },
-    { "id": "ita.1", "name": "Serie A", "aliases": ["serie a", "liga italiana"] },
-    { "id": "ger.1", "name": "Bundesliga", "aliases": ["bundesliga", "liga alemana"] }
-  ]
+    {
+      "id": "eng.1",
+      "name": "Premier League",
+      "aliases": [
+        "premier league",
+        "premier",
+        "liga inglesa"
+      ]
+    },
+    {
+      "id": "uefa.champions",
+      "name": "Champions League",
+      "aliases": [
+        "champions league",
+        "champions",
+        "liga de campeones"
+      ]
+    },
+    {
+      "id": "per.1",
+      "name": "Liga 1",
+      "aliases": [
+        "liga 1",
+        "liga uno",
+        "liga peruana",
+        "futbol peruano"
+      ],
+      "table_note": "ESPN publica la tabla del torneo en curso, no el acumulado de la temporada."
+    },
+    {
+      "id": "nba",
+      "sport": "basketball",
+      "name": "NBA",
+      "aliases": [
+        "nba",
+        "basquet",
+        "baloncesto"
+      ]
+    },
+    {
+      "id": "esp.1",
+      "name": "LaLiga",
+      "aliases": [
+        "laliga",
+        "la liga",
+        "liga espanola"
+      ]
+    },
+    {
+      "id": "uefa.europa",
+      "name": "Europa League",
+      "aliases": [
+        "europa league"
+      ]
+    },
+    {
+      "id": "conmebol.libertadores",
+      "name": "Copa Libertadores",
+      "aliases": [
+        "copa libertadores",
+        "libertadores"
+      ]
+    },
+    {
+      "id": "conmebol.sudamericana",
+      "name": "Copa Sudamericana",
+      "aliases": [
+        "copa sudamericana",
+        "sudamericana"
+      ]
+    },
+    {
+      "id": "ita.1",
+      "name": "Serie A",
+      "aliases": [
+        "serie a",
+        "liga italiana"
+      ]
+    },
+    {
+      "id": "ger.1",
+      "name": "Bundesliga",
+      "aliases": [
+        "bundesliga",
+        "liga alemana"
+      ]
+    }
+  ],
+  "racing": [
+    {
+      "id": "f1",
+      "sport": "racing",
+      "name": "Fórmula 1",
+      "aliases": [
+        "f1",
+        "formula 1",
+        "formula uno"
+      ]
+    }
+  ],
+  "favorites": [
+    {
+      "id": "2673",
+      "name": "Sporting Cristal",
+      "short": "Cristal",
+      "league": "per.1",
+      "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2673.png"
+    },
+    {
+      "id": "331",
+      "name": "Brighton & Hove Albion",
+      "short": "Brighton",
+      "league": "eng.1",
+      "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/331.png"
+    }
+  ],
+  "katakana": {
+    "2673": "スポルティング・クリスタル",
+    "331": "ブライトン"
+  }
 }

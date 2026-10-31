@@ -88,8 +88,8 @@ def release_prompt(what, expressions, now=None):
 
 def news_prompt(question, expressions, now=None):
     return search_prompt(question, expressions, now) + (
-        " headlines: hasta 5 noticias recientes, de la más nueva a la más antigua, con title en español, source, date en AAAA-MM-DD, url https real de esa noticia e image con la url https directa de su imagen si la conoces. "
-        "Si no hay noticias recientes, deja la lista vacía y dilo. En detail resume lo más importante en dos o tres frases.")
+        " headlines: hasta 5 noticias recientes y distintas, de la más nueva a la más antigua, con title en español, source, date en AAAA-MM-DD, url https real de esa noticia concreta e image con la url https directa de su imagen si la conoces. "
+        "Descarta apuestas, pronósticos y artículos sobre dónde ver un partido. Si no hay noticias recientes, deja la lista vacía y dilo. En detail resume lo más importante en dos o tres frases.")
 
 
 def private_deny(folder):
@@ -205,7 +205,7 @@ class Delegate:
                                 self._answer(f"Verificación: {verify['q']}"))
         news = NEWS.match(text)
         if news:
-            return self._search(news_prompt(text, self.expressions), self.config["search_model"], "search_ack",
+            return self._search(news_prompt(text, self.expressions), self.config["news_model"], "search_ack",
                                 lambda result: self._news_widget(news["q"], result))
         search = SEARCH.match(text)
         if search:
@@ -308,6 +308,14 @@ class Delegate:
             timeout_s=self.config["diagnose_timeout_seconds"],
         ), self._answer(f"Revisión: {target['name']}"))
         return self._line("diagnose_ack")
+
+    async def news_search(self, topic):
+        """Para la pestaña Noticias del tablero: sin voz. Devuelve (titulares, resumen) y deja pasar ClaudeError."""
+        result = await self.claude.structured(
+            news_prompt(f"¿Qué noticias hay de {topic}?", self.expressions), self.config["news_model"], self.system_prompt(), SCHEMA,
+            tools=("WebSearch", "WebFetch"), allowed=("WebSearch", "WebFetch"), timeout_s=self.config["search_timeout_seconds"])
+        result = result if isinstance(result, dict) else {}
+        return clean_headlines(result.get("headlines"), self.config["max_sources"]), self._text(result)
 
     def _cancel(self):
         if not self.jobs:

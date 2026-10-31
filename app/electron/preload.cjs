@@ -13,4 +13,6 @@ contextBridge.exposeInMainWorld("rinaWindow", {
   setOutfit: (outfit) => ipcRenderer.send("window:outfit", outfit),
   openLink: (url) => ipcRenderer.send("window:open-link", url),
   close: () => ipcRenderer.send("window:close"),
+  takeShow: () => ipcRenderer.sendSync("window:take-show"),
+  onShowRequested: (listener) => ipcRenderer.on("window:show-requested", () => listener()),
 });

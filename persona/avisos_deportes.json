@@ -1,0 +1,68 @@
+{
+  "open_hub": { "expression": "wakuwaku", "lines": [
+    { "ja": "スポーツ、出すね。", "es": "Aquí tienes los deportes." }
+  ] },
+  "table": { "expression": "wakuwaku", "lines": [
+    { "ja": "順位表、出すね。", "es": "{x}" }
+  ] },
+  "leaders": { "expression": "wakuwaku", "lines": [
+    { "ja": "ランキング、出すね。", "es": "{x}" }
+  ] },
+  "ask_league": { "expression": "thinking", "lines": [
+    { "ja": "どのリーグ？", "es": "¿De qué liga?" }
+  ] },
+  "fixture": { "expression": "wakuwaku", "lines": [
+    { "ja": "次の試合、出すね。", "es": "{x}" }
+  ] },
+  "no_games": { "expression": "thinking", "lines": [
+    { "ja": "試合の予定が、見つからない。", "es": "No encuentro partidos programados de tus equipos." }
+  ] },
+  "calendar": { "expression": "wakuwaku", "lines": [
+    { "ja": "次のレースは、{d}だよ。", "es": "La próxima carrera es {n}, {w} a las {c}." }
+  ] },
+  "calendar_empty": { "expression": "thinking", "lines": [
+    { "ja": "今年のレースは、もう終わったよ。", "es": "Ya terminaron las carreras de este año." }
+  ] },
+  "news": { "expression": "thinking", "lines": [
+    { "ja": "調べるね。ちょっと、待って。", "es": "Busco las noticias de tus equipos. Espera un poco." }
+  ] },
+  "failed": { "expression": "shun", "lines": [
+    { "ja": "ごめん、情報が、取れなかった。", "es": "Perdón, no pude consultar eso ahora." }
+  ] },
+  "team_added": { "expression": "nikkorin", "lines": [
+    { "ja": "覚えたよ。応援するね。", "es": "Listo, {n} ya está en tus equipos." }
+  ] },
+  "team_removed": { "expression": "neutral", "lines": [
+    { "ja": "わかった。外すね。", "es": "Quité a {n} de tus equipos." }
+  ] },
+  "team_many": { "expression": "thinking", "lines": [
+    { "ja": "いくつかあるよ。どのチーム？", "es": "Encontré varios: {x}. ¿Cuál? Dime el nombre completo." }
+  ] },
+  "team_none": { "expression": "thinking", "lines": [
+    { "ja": "そのチーム、見つからない。", "es": "No encuentro ese equipo." }
+  ] },
+  "today": { "expression": "wakuwaku", "lines": [
+    { "ja": "今日、{t}の試合があるよ。{h}から。", "es": "Hoy juega {n} contra {r} a las {c}{l}." }
+  ] },
+  "tomorrow": { "expression": "wakuwaku", "lines": [
+    { "ja": "明日、{t}の試合があるよ。{h}から。", "es": "Mañana juega {n} contra {r} a las {c}{l}." }
+  ] },
+  "reminder": { "expression": "wakuwaku", "lines": [
+    { "ja": "そろそろ、{t}の試合だよ。{h}から。", "es": "En {m} minutos juega {n} contra {r}." }
+  ] },
+  "live": { "expression": "wakuwaku", "lines": [
+    { "ja": "{t}の試合、もう始まってるよ。スコア、聞く？", "es": "{n} contra {r} ya empezó. ¿Quieres el marcador?" }
+  ] },
+  "finished": { "expression": "neutral", "lines": [
+    { "ja": "{t}の試合、もう終わったよ。結果、聞く？", "es": "{n} contra {r} ya terminó. ¿Quieres el resultado?" }
+  ] },
+  "score": { "expression": "wakuwaku", "lines": [
+    { "ja": "はい、どうぞ。", "es": "{x}" }
+  ] },
+  "race_today": { "expression": "wakuwaku", "lines": [
+    { "ja": "今日は、{s}があるよ。{h}から。", "es": "Hoy es {e} de {n}, a las {c}." }
+  ] },
+  "race_tomorrow": { "expression": "wakuwaku", "lines": [
+    { "ja": "明日は、{s}があるよ。{h}から。", "es": "Mañana es {e} de {n}, a las {c}." }
+  ] }
+}

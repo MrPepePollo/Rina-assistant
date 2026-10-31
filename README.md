@@ -161,7 +161,7 @@ rina alternar
 rina mira
 ```
 
-`rina alternar` muestra u oculta a Rina. `rina mira`, igual que escribir `mira mi pantalla`, **envía una captura de toda tu pantalla a Claude**. El filtro de secretos no funciona con imágenes: úsalo solo si en pantalla no hay nada privado. Fuera del modo privado queda una copia local en el widget «Lo que vi», que nunca vuelve a salir del PC.
+Rina se oculta al empezar una partida, pero **si pulsas su icono durante una partida, se muestra**. Pulsarlo con Rina abierta la trae al frente, sin abrir otra. `rina alternar` muestra u oculta a Rina. `rina mira`, igual que escribir `mira mi pantalla`, **envía una captura de toda tu pantalla a Claude**. El filtro de secretos no funciona con imágenes: úsalo solo si en pantalla no hay nada privado. Fuera del modo privado queda una copia local en el widget «Lo que vi», que nunca vuelve a salir del PC.
 
 ### Practicar japonés
 
@@ -183,7 +183,7 @@ Las ligas están en `config/sports.json`.
 
 Requiere el API Server de Pear con Hostname `127.0.0.1`. La primera orden abre un diálogo en Pear para autorizar a Rina.
 
-Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, `pausa`, `siguiente`, `volumen 30`, `¿qué suena?` o `¿qué escuché hoy?`. Registra lo que escuchas, salvo en modo privado o tras `pausa el registro`.
+Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, `pausa`, `siguiente`, `la anterior`, `salta dos canciones`, `vuelve a Sign`, `desde el inicio`, `quita las dos siguientes de la cola`, `quita Sign de la cola`, `volumen 30`, `¿qué suena?` o `¿qué escuché hoy?`. Si lo que encuentra no se parece a lo que pediste, pregunta antes de cambiar la canción. Registra lo que escuchas, salvo en modo privado o tras `pausa el registro`.
 
 ### Memoria
 
@@ -212,6 +212,24 @@ rina memoria
 ```bash
 rina memoria borrar resumen 3
 ```
+
+### Deportes
+
+El widget **Deportes** del tablero reúne fútbol, NBA y F1, con datos de ESPN y sin gastar Claude ni Gemma. También responde por voz o chat:
+
+| Pides | Rina muestra |
+|---|---|
+| `¿cómo va la Premier?`, `tabla de la Liga 1`, y luego `¿y la NBA?` | La clasificación, con tu equipo resaltado |
+| `¿quién va de goleador?`, `máximo asistente de la Premier`, `rebotes de la NBA` | Los líderes |
+| `cómo va la f1`, `¿cuándo es la próxima carrera?` | Pilotos y constructores, o el calendario con cuenta regresiva |
+| `¿cuándo juega mi equipo?`, `fixture de Cristal` | Los próximos partidos en todas sus competiciones, no solo la liga |
+| `noticias de mis equipos`, `noticias de la NBA` | Noticias buscadas con Claude Sonnet |
+
+**Mis equipos:** vienen Sporting Cristal y Brighton. Cámbialos con `mi equipo es el Arsenal`, `ya no sigo a Brighton` o en la pestaña **Ajustar**. Solo se buscan equipos de las ligas de `config/sports.json`.
+
+**Avisos:** tras el saludo del día, Rina te dice si un equipo tuyo juega hoy o mañana; si falta más, no dice nada. También recuerda el partido 30 minutos antes (`reminder_minutes`). Si abres cuando ya empezó o terminó, pregunta antes de decir el marcador, para no destriparte un partido. De la F1 avisa la clasificación y la carrera, no las prácticas. De la NBA no avisa: son demasiados partidos. Respeta el silencio y las partidas, y no consume ningún modelo.
+
+Las noticias guardan el resultado 6 horas (`news_hours`) para no gastar cuota; **Buscar de nuevo** las actualiza. A Claude solo le llega el nombre del equipo o la liga. ESPN es una API pública no oficial, así que puede cambiar sin avisar: si falla, se usa lo último conseguido.
 
 ## Registros y copias de seguridad
 

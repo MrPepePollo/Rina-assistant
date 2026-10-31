@@ -19,7 +19,8 @@ BASE_UMASK = 0o022
 
 FAKES = {
     "docker": 'echo "$0 $* $SECRET" >&2\nexit "${DOCKER_CODE:-0}"\n',
-    "curl": 'case "$*" in\n  *8765*) exit "${HEALTH_CODE:-0}" ;;\n  *50021*) exit "${VOICEVOX_CODE:-0}" ;;\n  *) exit 0 ;;\nesac\n',
+    # Como el real: /health no responde hasta que arranca uv, salvo que Rina ya estuviera abierta.
+    "curl": 'case "$*" in\n  *8765*) [ -z "${HEALTH_CODE:-}" ] || exit "$HEALTH_CODE"\n    [ -z "${BACKEND_OPEN:-}" ] || exit 0\n    grep -q "^uv$" "$CALLS" 2>/dev/null; exit $? ;;\n  *50021*) exit "${VOICEVOX_CODE:-0}" ;;\n  *) exit 0 ;;\nesac\n',
     # exec para que el kill del script llegue al proceso que queda esperando.
     "uv": 'echo uv >>"$CALLS"\necho "$SECRET" >&2\n[ -z "${UV_HANGS:-}" ] || exec /usr/bin/sleep 60\nexit "${UV_CODE:-0}"\n',
     "pnpm": 'echo "$2" >>"$CALLS"\necho "$SECRET" >&2\n'
@@ -98,10 +99,10 @@ def test_si_uv_termina_no_abre_una_ventana_sin_backend(launch):
     assert launch.called == ["uv"]
 
 
-def test_un_backend_ya_abierto_no_cuenta_como_fallo(launch):
-    """Con Rina abierta, el segundo backend no puede usar el puerto, pero /health responde el primero."""
-    result = launch.run(UV_CODE="1")
-    assert result.returncode == 0
+def test_con_rina_abierta_no_arranca_otro_backend(launch):
+    """Solo se lanza la ventana, que al ver la primera la trae al frente y termina."""
+    result = launch.run(BACKEND_OPEN="1", UV_CODE="1")
+    assert result.returncode == 0 and "uv" not in launch.called and "electron" in launch.called
     assert launch.log == "" and launch.notified == ""
 
 

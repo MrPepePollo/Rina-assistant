@@ -57,6 +57,7 @@ export type Widget = { open: boolean; title: string } & (
   | { type: "command"; ok: boolean; code: number; duration: string; lines: string[] }
   | { type: "practice"; ja: string; reading: string; romaji: string; es: string; level: number; heard: string | null; score: number | null;
       parts: { text: string; ok: boolean }[]; streak: number; mastered: number; total: number }
+  | { type: "sports"; league?: string; tab?: string }
   | { type: "history"; query?: string; day?: string | null }
   | { type: "captures" }
   | { type: "memory" }
@@ -73,7 +74,77 @@ interface TalkLine {
   capture: string | null;
 }
 
-type MemoryView = "history" | "captures" | "memory";
+type MemoryView = "sports" | "history" | "captures" | "memory";
+
+interface StandingRow {
+  rank: number;
+  id: string;
+  name: string;
+  short: string;
+  logo: string | null;
+  cells: string[];
+  zone: string | null;
+  color: string | null;
+  favorite: boolean;
+}
+
+interface LeaderRow {
+  rank: number;
+  name: string;
+  team: string;
+  short: string;
+  logo: string | null;
+  value: string;
+  detail: string;
+}
+
+interface RaceSession {
+  kind: string;
+  name: string;
+  iso: string;
+  day: string;
+  time: string;
+  state: string;
+}
+
+interface Headline {
+  title: string;
+  source: string;
+  date: string;
+  url: string | null;
+  image: string | null;
+}
+
+interface SportsTeam {
+  id: string;
+  name: string;
+  short?: string;
+  logo: string | null;
+}
+
+interface SportsData {
+  leagues: { id: string; name: string; sport: string }[];
+  league: string;
+  tab: string;
+  title?: string;
+  logo?: string | null;
+  error?: boolean;
+  note?: string | null;
+  groups?: { name: string; columns: string[]; rows: StandingRow[] }[];
+  categories?: { name: string; rows: LeaderRow[] }[];
+  matches?: Match[];
+  next?: { name: string; circuit: string; place: string; raceIso: string; sessions: RaceSession[] } | null;
+  last?: { name: string; podium: string[] } | null;
+  races?: { id: string; name: string; place: string; day: string | null; done: boolean; podium: string[] }[];
+  headlines?: Headline[];
+  searchedAt?: number;
+  stale?: boolean;
+  teams?: SportsTeam[];
+  selected?: string | null;
+  fixtures?: { id: string; name: string; error?: boolean; next: Match[]; last: Match[] }[];
+  results?: SportsTeam[];
+  query?: string;
+}
 
 interface HistoryData {
   days: { day: string; messages: number }[];
@@ -104,12 +175,20 @@ export type ServerUpdate =
   | { type: "player_state"; song: SongState | null }
   | { type: "memory_data"; view: MemoryView; seq: number; data: unknown };
 
+const SPORT_TABS: Record<string, [string, string][]> = {
+  mine: [["fixture", "Fixture"], ["news", "Noticias"], ["teams", "Ajustar"]],
+  racing: [["table", "Clasificación"], ["calendar", "Calendario"], ["news", "Noticias"]],
+  league: [["table", "Tabla"], ["leaders", "Líderes"], ["matches", "Partidos"], ["news", "Noticias"]],
+};
+const NEWS_TIMEOUT_MS = 200000;
+
 const SUGGESTIONS = ["¿Qué partidos hay hoy de la Premier?", "¿Cuándo sale GTA 6?", "¿Qué noticias hay de Age of Empires?", "¿Qué suena?"];
 const MAX_HISTORY = 30;
 const OPEN_MS = 460;
 const CLOSE_MS = 220;
 const REFRESH_MS = 30000;
 const MEMORY_WIDGETS: { type: MemoryView; title: string }[] = [
+  { type: "sports", title: "Deportes" },
   { type: "history", title: "Historial" },
   { type: "captures", title: "Lo que vi" },
   { type: "memory", title: "Memoria" },
@@ -548,6 +627,9 @@ export class RinaBoard {
       case "practice":
         this.renderPractice(root, widget);
         break;
+      case "sports":
+        this.renderSports(root, widget);
+        break;
       case "history":
         this.renderHistory(root, widget);
         break;
@@ -599,7 +681,10 @@ export class RinaBoard {
   }
 
   private renderMatchRows(matches: Match[], before?: Match[]): void {
-    if (!this.matchList) return;
+    this.matchList?.replaceChildren(this.buildMatchList(matches, before));
+  }
+
+  private buildMatchList(matches: Match[], before?: Match[]): HTMLElement {
     const previous = new Map((before ?? []).map((match) => [this.matchKey(match), match]));
     const days = new Set(matches.map((match) => match.day));
     const leagues = new Set(matches.map((match) => match.league));
@@ -621,13 +706,42 @@ export class RinaBoard {
       if (before) item.style.animation = "none";
       list.append(item);
     });
-    this.matchList.replaceChildren(list);
+    return list;
   }
 
   private logo(path: string | null, short: string): HTMLElement {
     const fallback = (): HTMLElement => dotText(short.slice(0, 3) || "?", { dot: 1, gap: 1 });
     if (!path) return fallback();
     return dotImage(MEDIA_BASE + path, { columns: 26, rows: 26, dot: 1, gap: 0, fallback, label: short });
+  }
+
+  private countdownTo(target: number): HTMLElement {
+    const parts = [["días", 86400, 1e9], ["horas", 3600, 24], ["min", 60, 60], ["seg", 1, 60]] as const;
+    const row = element("div", "countdown");
+    const canvases = parts.map(([label], index) => {
+      if (index > 0) {
+        const colon = dotText(":", { dot: 5, gap: 1 });
+        colon.classList.add("count-colon");
+        colon.setAttribute("aria-hidden", "true");
+        row.append(colon);
+      }
+      const part = element("div", "count-part");
+      const canvas = element("canvas", "dots");
+      part.append(canvas, element("span", undefined, label));
+      row.append(part);
+      return canvas;
+    });
+    const update = (): void => {
+      const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      parts.forEach(([, size, modulo], index) => {
+        const value = Math.floor(left / size) % modulo;
+        paintText(canvases[index], String(value).padStart(index === 0 ? 1 : 2, "0"), { dot: 5, gap: 1 });
+        canvases[index].setAttribute("aria-label", `${value} ${parts[index][0]}`);
+      });
+    };
+    queueMicrotask(update);
+    this.every(1000, update);
+    return row;
   }
 
   private matchRow(match: Match, scored: boolean): HTMLElement {
@@ -692,33 +806,7 @@ export class RinaBoard {
     root.append(this.plainHeading(widget.title));
     const figure = element("div", "figure");
     if (widget.iso) {
-      const target = new Date(`${widget.iso}T00:00:00`).getTime();
-      const parts = [["días", 86400, 1e9], ["horas", 3600, 24], ["min", 60, 60], ["seg", 1, 60]] as const;
-      const row = element("div", "countdown");
-      const canvases = parts.map(([label], index) => {
-        if (index > 0) {
-          const colon = dotText(":", { dot: 5, gap: 1 });
-          colon.classList.add("count-colon");
-          colon.setAttribute("aria-hidden", "true");
-          row.append(colon);
-        }
-        const part = element("div", "count-part");
-        const canvas = element("canvas", "dots");
-        part.append(canvas, element("span", undefined, label));
-        row.append(part);
-        return canvas;
-      });
-      const update = (): void => {
-        const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
-        parts.forEach(([, size, modulo], index) => {
-          const value = Math.floor(left / size) % modulo;
-          paintText(canvases[index], String(value).padStart(index === 0 ? 1 : 2, "0"), { dot: 5, gap: 1 });
-          canvases[index].setAttribute("aria-label", `${value} ${parts[index][0]}`);
-        });
-      };
-      queueMicrotask(update);
-      this.every(1000, update);
-      figure.append(row);
+      figure.append(this.countdownTo(new Date(`${widget.iso}T00:00:00`).getTime()));
     } else {
       figure.append(dotText(widget.released ? "YA SALIO" : "SIN FECHA", { dot: 5, gap: 1 }));
     }
@@ -740,9 +828,12 @@ export class RinaBoard {
 
   private renderNews(root: HTMLElement, widget: Extract<Widget, { type: "news" }>): void {
     root.append(this.heading(widget.title));
-    const items = widget.headlines;
+    this.renderHeadlines(root, widget.headlines, widget.note);
+  }
+
+  private renderHeadlines(root: HTMLElement, items: Headline[], note: string): void {
     if (!items.length) {
-      root.append(element("p", "prose", widget.note || "No encontré noticias recientes."));
+      root.append(element("p", "prose", note || "No encontré noticias recientes."));
       return;
     }
     const featured = element("div", "featured");
@@ -787,7 +878,7 @@ export class RinaBoard {
     }
     root.append(featured);
     if (items.length > 1) root.append(list);
-    if (widget.note) root.append(element("p", "prose", widget.note));
+    if (note) root.append(element("p", "prose", note));
   }
 
   // Reproductor
@@ -1017,20 +1108,354 @@ export class RinaBoard {
     root.append(element("p", "practice-note", "Mide si se te entiende, no tu acento: compara lo que el reconocimiento oyó con la frase."));
   }
 
+  // Deportes
+
+  private renderSports(root: HTMLElement, widget: Extract<Widget, { type: "sports" }>): void {
+    // La barra queda fija al hacer scroll: cambiar de liga o de pestaña no obliga a volver arriba.
+    const bar = element("div", "sport-bar");
+    const modes = element("div", "sport-modes");
+    const tabs = element("div", "sport-tabs");
+    const body = element("div", "sport-body");
+    bar.append(modes, tabs);
+    root.append(bar, body);
+    let league = widget.league ?? "mine";
+    let soccer: { id: string; name: string }[] = [];
+    let closeMenu = (): void => undefined;
+    this.running.push(() => closeMenu());
+    const kind = (id: string): string => (id === "mine" ? "mine" : id === "f1" ? "racing" : "league");
+    let tab = widget.tab ?? SPORT_TABS[kind(league)][0][0];
+    let previousMatches: Match[] | undefined;
+    let liveTimer = 0;
+    this.running.push(() => clearTimeout(liveTimer));
+    const teamInput = element("input", "memory-input");
+    teamInput.type = "search";
+    teamInput.placeholder = "Buscar un equipo para añadir…";
+    teamInput.setAttribute("aria-label", "Buscar un equipo");
+    const paintTabs = (): void => {
+      tabs.replaceChildren(...SPORT_TABS[kind(league)].map(([id, label]) => {
+        const button = element("button", "sport-tab", label);
+        button.type = "button";
+        if (id === tab) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          tab = id;
+          load();
+        });
+        return button;
+      }));
+    };
+    const load = (extra: Record<string, unknown> = {}, quiet = false): void => {
+      widget.league = league;
+      widget.tab = tab;
+      clearTimeout(liveTimer);
+      if (!quiet) previousMatches = undefined;
+      paintTabs();
+      if (!quiet) body.replaceChildren(element("p", "memory-empty", tab === "news" ? "Buscando noticias con Claude. Tarda alrededor de medio minuto…" : "Cargando…"));
+      this.serverRequest<SportsData>({ type: "sports", league, tab, ...extra }, show, body, tab === "news" ? NEWS_TIMEOUT_MS : MEMORY_TIMEOUT_MS);
+    };
+    const choose = (id: string): void => {
+      closeMenu();
+      if (id === league) return;
+      league = id;
+      tab = SPORT_TABS[kind(league)][0][0];
+      paintModes();
+      load();
+    };
+    const openMenu = (button: HTMLElement): void => {
+      const menu = element("ul", "sport-menu");
+      for (const item of soccer) {
+        const option = element("button", "sport-menu-item", item.name);
+        option.type = "button";
+        if (item.id === league) option.setAttribute("aria-current", "true");
+        option.addEventListener("click", () => choose(item.id));
+        const row = element("li");
+        row.append(option);
+        menu.append(row);
+      }
+      const outside = (event: Event): void => {
+        if (!menu.contains(event.target as Node) && !button.contains(event.target as Node)) closeMenu();
+      };
+      closeMenu = () => {
+        menu.remove();
+        button.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", outside);
+        closeMenu = () => undefined;
+      };
+      // Aquí Esc cierra la lista, no el tablero.
+      menu.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        closeMenu();
+        button.focus();
+      });
+      document.addEventListener("pointerdown", outside);
+      button.setAttribute("aria-expanded", "true");
+      button.after(menu);
+      (menu.querySelector("button") as HTMLElement).focus();
+    };
+    const paintModes = (): void => {
+      closeMenu();
+      modes.replaceChildren();
+      for (const item of leagues) {
+        const isSoccer = item.sport === "soccer";
+        if (isSoccer && item !== leagues.find((candidate) => candidate.sport === "soccer")) continue;
+        const current = isSoccer ? soccer.find((candidate) => candidate.id === league) : item.id === league ? item : undefined;
+        const label = isSoccer ? (current?.name ?? "Fútbol") : item.id === "f1" ? "F1" : item.name;
+        const button = element("button", "sport-mode", label);
+        button.type = "button";
+        if (current) button.setAttribute("aria-current", "true");
+        if (isSoccer) {
+          button.setAttribute("aria-haspopup", "true");
+          button.setAttribute("aria-expanded", "false");
+          button.title = "Elegir liga de fútbol";
+          button.append(dotIcon("chevron", 1));
+          button.addEventListener("click", () => {
+            if (button.getAttribute("aria-expanded") === "true") closeMenu();
+            else openMenu(button);
+          });
+        } else {
+          button.addEventListener("click", () => choose(item.id));
+        }
+        modes.append(button);
+      }
+    };
+    let leagues: SportsData["leagues"] = [];
+    const show = (data: SportsData): void => {
+      if (!leagues.length) {
+        leagues = data.leagues;
+        soccer = leagues.filter((item) => item.sport === "soccer");
+        paintModes();
+      }
+      root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);
+      if (data.error) {
+        const retry = element("button", "led-button", "Reintentar");
+        retry.type = "button";
+        retry.addEventListener("click", () => load());
+        body.replaceChildren(element("p", "memory-empty", "No pude consultarlo ahora."), retry);
+        return;
+      }
+      if (tab === "table") this.showStandings(body, data);
+      else if (tab === "leaders") this.showLeaders(body, data);
+      else if (tab === "calendar") this.showRaces(body, data);
+      else if (tab === "fixture") this.showFixtures(body, data);
+      else if (tab === "news") this.showSportsNews(body, data, load);
+      else if (tab === "teams") this.showTeams(body, data, teamInput, load);
+      else if (tab === "matches") {
+        const matches = data.matches ?? [];
+        this.matchList = element("div");
+        body.replaceChildren(this.matchList, element("p", "credit", "Datos de ESPN. Horas en tu zona. Pulsa un partido para ver goles y racha."));
+        if (matches.length) this.renderMatchRows(matches, previousMatches);
+        else this.matchList.append(element("p", "memory-empty", "No hay partidos en los próximos días."));
+        previousMatches = matches;
+        if (matches.some((match) => match.state === "in")) liveTimer = window.setTimeout(() => load({}, true), REFRESH_MS);
+      }
+    };
+    let typing = 0;
+    this.running.push(() => clearTimeout(typing));
+    teamInput.addEventListener("input", () => {
+      clearTimeout(typing);
+      typing = window.setTimeout(() => load({ query: teamInput.value }, true), SEARCH_DELAY_MS);
+    });
+    load();
+  }
+
+  private sportsLogo(path: string | null | undefined, short: string, color?: string | null): HTMLElement {
+    if (path || !color) return this.logo(path ?? null, short);
+    const chip = element("span", "color-chip");
+    chip.style.background = color;
+    return chip;
+  }
+
+  private showStandings(body: HTMLElement, data: SportsData): void {
+    const groups = data.groups ?? [];
+    if (!groups.length) {
+      body.replaceChildren(element("p", "memory-empty", "Esta competición no tiene tabla ahora mismo."));
+      return;
+    }
+    const nodes: HTMLElement[] = [];
+    const zones = new Map<string, string>();
+    for (const group of groups) {
+      const table = element("table", "sport-table");
+      const head = element("tr");
+      head.append(element("th", undefined, "#"), element("th", "sport-group-name", group.name));
+      for (const label of group.columns) head.append(element("th", undefined, label));
+      const thead = element("thead");
+      thead.append(head);
+      const tbody = element("tbody");
+      for (const row of group.rows) {
+        const line = element("tr", row.favorite ? "is-favorite" : undefined);
+        if (row.color && row.zone) {
+          line.style.setProperty("--zone", row.color);
+          zones.set(row.zone, row.color);
+        } else if (row.color) {
+          line.style.setProperty("--zone", row.color);
+        }
+        const name = element("td", "sport-name");
+        const inner = element("div");
+        // El color de un constructor sustituye a su logo; el de una zona ya se ve en el borde.
+        inner.append(this.sportsLogo(row.logo, row.short, row.zone ? null : row.color), element("span", undefined, row.name));
+        name.append(inner);
+        line.append(element("td", "sport-rank", String(row.rank)), name);
+        row.cells.forEach((cell, index) => line.append(element("td", index === row.cells.length - 1 && group.columns[index] === "Pts" ? "sport-points" : undefined, cell)));
+        tbody.append(line);
+      }
+      table.append(thead, tbody);
+      nodes.push(table);
+    }
+    if (zones.size) {
+      const legend = element("ul", "sport-legend");
+      for (const [zone, color] of zones) {
+        const item = element("li", undefined, zone);
+        item.style.setProperty("--zone", color);
+        legend.append(item);
+      }
+      nodes.push(legend);
+    }
+    nodes.push(element("p", "credit", ["Datos de ESPN.", data.note].filter(Boolean).join(" ")));
+    body.replaceChildren(...nodes);
+  }
+
+  private showLeaders(body: HTMLElement, data: SportsData): void {
+    const categories = data.categories ?? [];
+    if (!categories.length) {
+      body.replaceChildren(element("p", "memory-empty", "Todavía no hay líderes de esta temporada."));
+      return;
+    }
+    const grid = element("div", "leader-grid");
+    for (const category of categories) {
+      const box = element("section");
+      box.append(element("h3", "sport-group", category.name));
+      const list = element("ol", "leader-list");
+      for (const row of category.rows) {
+        const item = element("li", row.rank === 1 ? "is-top" : undefined);
+        const who = element("div", "leader-who");
+        who.append(element("span", undefined, row.name), element("span", "meta", [row.team, row.detail].filter(Boolean).join(" · ")));
+        const value = element("span", "leader-value");
+        value.append(row.rank === 1 ? dotText(row.value, { dot: 2, gap: 1 }) : row.value);
+        item.append(element("span", "sport-rank", String(row.rank)), this.sportsLogo(row.logo, row.short), who, value);
+        list.append(item);
+      }
+      box.append(list);
+      grid.append(box);
+    }
+    body.replaceChildren(grid, element("p", "credit", "Datos de ESPN."));
+  }
+
+  private showRaces(body: HTMLElement, data: SportsData): void {
+    const nodes: HTMLElement[] = [];
+    if (data.next) {
+      const figure = element("div", "figure");
+      figure.append(element("h3", "sport-group", data.next.name), this.countdownTo(new Date(data.next.raceIso).getTime()), element("p", "figure-date", [data.next.circuit, data.next.place].filter(Boolean).join(" · ")));
+      nodes.push(figure);
+      const sessions = element("ul", "memory-rows");
+      for (const session of data.next.sessions) {
+        const item = element("li", session.state === "post" ? "is-done" : undefined);
+        item.append(element("p", undefined, session.name), element("span", "memory-value", `${dayLabel(session.day)} · ${session.time}`));
+        sessions.append(item);
+      }
+      nodes.push(sessions);
+    } else {
+      nodes.push(element("p", "memory-empty", "Ya terminaron las carreras de este año."));
+    }
+    if (data.last) nodes.push(element("h3", "sport-group", `Último podio: ${data.last.name}`), element("p", "prose", data.last.podium.map((name, index) => `${index + 1}. ${name}`).join("   ")));
+    const races = element("ul", "memory-rows");
+    for (const race of data.races ?? []) {
+      const item = element("li", race.done ? "is-done" : undefined);
+      item.append(element("p", undefined, race.name), element("span", "memory-value", race.done && race.podium[0] ? `Ganó ${race.podium[0]}` : race.day ? dayLabel(race.day) : ""));
+      races.append(item);
+    }
+    nodes.push(element("h3", "sport-group", "Temporada"), races, element("p", "credit", "Datos de ESPN. Horas en tu zona."));
+    body.replaceChildren(...nodes);
+  }
+
+  private showFixtures(body: HTMLElement, data: SportsData): void {
+    const fixtures = data.fixtures ?? [];
+    if (!fixtures.length) {
+      body.replaceChildren(element("p", "memory-empty", "Aún no tienes equipos. Añádelos en Ajustar."));
+      return;
+    }
+    const nodes: HTMLElement[] = [];
+    for (const team of fixtures) {
+      nodes.push(element("h3", "sport-group", team.name));
+      if (team.error) {
+        nodes.push(element("p", "memory-empty", "No pude consultar sus partidos."));
+        continue;
+      }
+      nodes.push(team.next.length ? this.buildMatchList(team.next) : element("p", "memory-empty", "Sin partidos programados."));
+      if (team.last.length) nodes.push(element("p", "sport-sub", "Últimos resultados"), this.buildMatchList(team.last));
+    }
+    nodes.push(element("p", "credit", "Datos de ESPN, con todas sus competiciones. Horas en tu zona."));
+    body.replaceChildren(...nodes);
+  }
+
+  private showSportsNews(body: HTMLElement, data: SportsData, load: (extra?: Record<string, unknown>, quiet?: boolean) => void): void {
+    const box = element("div");
+    const tools = element("div", "sport-news-tools");
+    for (const team of data.teams ?? []) {
+      const chip = element("button", "chip", team.short ?? team.name);
+      chip.type = "button";
+      if (team.id === data.selected) chip.setAttribute("aria-current", "true");
+      chip.addEventListener("click", () => load({ query: team.id }));
+      tools.append(chip);
+    }
+    const when = data.searchedAt ? new Date(data.searchedAt * 1000) : null;
+    if (when) tools.append(element("span", "meta", `Buscadas a las ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}${data.stale ? ", sin poder actualizar" : ""}`));
+    const refresh = element("button", "led-button", "Buscar de nuevo");
+    refresh.type = "button";
+    refresh.addEventListener("click", () => load({ force: true, query: data.selected ?? undefined }));
+    tools.append(refresh);
+    this.renderHeadlines(box, data.headlines ?? [], data.note ?? "");
+    body.replaceChildren(tools, box, element("p", "credit", "Buscadas con Claude. Solo se le envía el nombre del equipo o la liga."));
+  }
+
+  private showTeams(body: HTMLElement, data: SportsData, input: HTMLInputElement, load: (extra?: Record<string, unknown>, quiet?: boolean) => void): void {
+    const focused = document.activeElement === input;
+    const row = (team: SportsTeam, action: HTMLElement): HTMLElement => {
+      const item = element("li", "team-row");
+      const who = element("div", "sport-name");
+      const inner = element("div");
+      inner.append(this.logo(team.logo, team.short ?? team.name.slice(0, 3)), element("span", undefined, team.name));
+      who.append(inner);
+      item.append(who, action);
+      return item;
+    };
+    const mine = element("ul", "memory-rows");
+    for (const team of data.teams ?? []) mine.append(row(team, this.dangerButton("Quitar", "¿Seguro?", () => load({ action: "remove", id: team.id }, true))));
+    const results = element("ul", "memory-rows");
+    for (const team of data.results ?? []) {
+      const add = element("button", "led-button", "Añadir");
+      add.type = "button";
+      add.addEventListener("click", () => {
+        input.value = "";
+        load({ action: "add", id: team.id }, true);
+      });
+      results.append(row(team, add));
+    }
+    const nodes: HTMLElement[] = [element("h3", "sport-group", "Mis equipos"), (data.teams ?? []).length ? mine : element("p", "memory-empty", "Aún no tienes equipos."), element("h3", "sport-group", "Añadir"), input];
+    if ((data.results ?? []).length) nodes.push(results);
+    else if (data.query) nodes.push(element("p", "memory-empty", "No encuentro ese equipo en tus ligas."));
+    nodes.push(element("p", "memory-note", "Rina te avisa si juegan hoy o mañana, y 30 minutos antes. Si falta más, no dice nada."));
+    body.replaceChildren(...nodes);
+    if (focused) input.focus();
+  }
+
   // Memoria
 
   /** Pide los datos de un widget; también tras borrar, porque la respuesta trae la vista ya actualizada. */
   private memoryRequest<T>(view: MemoryView, extra: Record<string, unknown>, show: (data: T) => void, box: HTMLElement): void {
+    this.serverRequest({ type: extra.what ? "memory_delete" : "memory", view, ...extra }, show, box, MEMORY_TIMEOUT_MS);
+  }
+
+  private serverRequest<T>(message: Record<string, unknown>, show: (data: T) => void, box: HTMLElement, timeoutMs: number): void {
     const seq = ++this.memorySeq;
     const timer = window.setTimeout(() => {
-      if (seq === this.memorySeq) box.replaceChildren(element("p", "memory-empty", "No pude leer la memoria. Revisa que Rina siga conectada."));
-    }, MEMORY_TIMEOUT_MS);
+      if (seq === this.memorySeq) box.replaceChildren(element("p", "memory-empty", "No pude consultarlo. Revisa que Rina siga conectada."));
+    }, timeoutMs);
     this.running.push(() => clearTimeout(timer));
     this.memoryView = (data) => {
       clearTimeout(timer);
       show(data as T);
     };
-    this.api.request({ type: extra.what ? "memory_delete" : "memory", view, seq, ...extra });
+    this.api.request({ ...message, seq });
   }
 
   /** Borrar no se puede deshacer: el primer clic arma el botón y solo el segundo borra. */

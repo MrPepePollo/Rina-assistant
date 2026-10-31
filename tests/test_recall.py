@@ -544,6 +544,66 @@ def saved_capture(client, tmp_path, shot):
     return client.app.state.orchestrator.recall.captures.save(shot, "Age", "うん。", "Bien.", "Un mapa.")
 
 
+def playing(client):
+    """Una partida en marcha, como Football Manager abierto antes que Rina."""
+    games = client.app.state.orchestrator.games
+    catalog_game = type("Game", (), {"id": "fm", "name": "Football Manager 26"})()
+    games.sessions["fm"] = type("Session", (), {"game": catalog_game})()
+    return games
+
+
+def game_modes(socket):
+    """Los avisos de modo juego hasta que el servidor responde a una consulta de memoria."""
+    socket.send_json({"type": "memory", "view": "memory", "seq": 1})
+    found = []
+    while True:
+        event = socket.receive_json()
+        if event["type"] == "memory_data":
+            return found
+        if event["type"] == "game_mode":
+            found.append(event["on"])
+
+
+def test_abrir_con_el_icono_en_partida_la_muestra(client):
+    games = playing(client)
+    with client.websocket_connect("/ws?show=1", headers=ORIGIN) as socket:
+        assert True not in game_modes(socket)  # Nunca llega a ocultarse.
+    assert not games.active and games.dismissed
+
+
+def test_reconectar_en_partida_la_mantiene_oculta(client):
+    games = playing(client)
+    with client.websocket_connect("/ws", headers=ORIGIN) as socket:
+        assert game_modes(socket) == [True]
+    assert games.active
+
+
+def test_pulsar_el_icono_con_rina_abierta_la_devuelve(client):
+    games = playing(client)
+    with client.websocket_connect("/ws", headers=ORIGIN) as socket:
+        assert game_modes(socket) == [True]
+        socket.send_json({"type": "show"})
+        assert game_modes(socket) == [False]
+    assert not games.active
+
+
+def test_sin_partida_abrir_no_cambia_nada(client):
+    games = client.app.state.orchestrator.games
+    with client.websocket_connect("/ws?show=1", headers=ORIGIN) as socket:
+        socket.send_json({"type": "show"})
+        assert game_modes(socket) == []
+    assert not games.dismissed
+
+
+def test_una_pagina_web_no_puede_pedir_que_se_muestre(client):
+    games = playing(client)
+    from starlette.websockets import WebSocketDisconnect
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws?show=1", headers={"origin": "https://otra.example"}):
+            pass
+    assert games.active
+
+
 def test_la_imagen_solo_se_sirve_a_la_app(client, tmp_path, shot):
     token = saved_capture(client, tmp_path, shot)
     answer = client.get(f"/captures/{token}", headers=ORIGIN)

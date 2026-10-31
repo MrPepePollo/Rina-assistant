@@ -86,6 +86,8 @@ export class Chat {
   private listenStartedAt = 0;
   private userHidden = false;
   private quiet = false;
+  // Se mantiene hasta conectar: el backend debe saberlo antes de decidir si Rina se oculta.
+  private showOnConnect = window.rinaWindow.takeShow();
   private readonly meter = Array.from({ length: METER_COLUMNS }, () => 0);
   private expressionTimer = 0;
   private subtitleTimer = 0;
@@ -101,10 +103,13 @@ export class Chat {
     private readonly board: RinaBoard,
   ) {
     this.connect();
+    window.rinaWindow.onShowRequested(() => this.showWindow());
     const micButton = document.getElementById("mic") as HTMLButtonElement;
     micButton.append(dotIcon("mic", 2));
     this.holdToTalk(micButton);
     window.addEventListener("keydown", (event) => {
+      // Escribir con Rina enfocada va al cuadro de texto, sin tener que pulsarlo antes. El espacio sigue activando botones.
+      if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey && !(event.target instanceof HTMLInputElement)) elements.input.focus();
       if (event.key === PTT_KEY && !event.repeat) {
         event.preventDefault();
         void this.startListening(false);
@@ -260,6 +265,14 @@ export class Chat {
     this.request({ type: "presence", hidden: this.userHidden });
   }
 
+  /** Pulsaron el icono con Rina ya abierta: vuelve aunque estuviera oculta o hubiera una partida. */
+  private showWindow(): void {
+    this.userHidden = false;
+    this.stage.setPresent(true, true);
+    this.request({ type: "presence", hidden: false });
+    this.request({ type: "show" });
+  }
+
   /** Mensajes del tablero que no llevan voz: refrescar datos y controlar la música. */
   request(message: Record<string, unknown>): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
@@ -271,10 +284,11 @@ export class Chat {
   }
 
   private connect(): void {
-    const socket = new WebSocket(SOCKET_URL);
+    const socket = new WebSocket(this.showOnConnect ? `${SOCKET_URL}?show=1` : SOCKET_URL);
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {
       this.connected = true;
+      this.showOnConnect = false;
       this.elements.input.placeholder = INPUT_PLACEHOLDER;
       this.boardChanged(this.board.isOpen);
     };

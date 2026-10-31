@@ -2,6 +2,7 @@
 import datetime
 import json
 import re
+import time
 from pathlib import Path
 
 from core.commands import duration_es, duration_ja
@@ -20,27 +21,130 @@ def _order(body):
     return re.compile(LEAD + body + END, re.I)
 
 
+# «La canción que estoy escuchando» no es algo que buscar: es lo que ya suena.
+CURRENT_SONG = (r"(?:(?:(?:la|esta|esa)\s+)?(?:canci[oó]n|m[uú]sica|tema)(?:\s+(?:actual|que\s+(?:estoy|estaba|estamos|est[aá]bamos)\s+(?:escuchando|oyendo)|que\s+(?:suena|sonaba)))?"
+                r"|la\s+que\s+(?:estoy|estaba)\s+(?:escuchando|oyendo)|la\s+que\s+(?:suena|sonaba))")
+FROM_START = r"(?:desde\s+(?:el\s+|la\s+)?(?:inicio|principio|comienzo|cero)|al\s+inicio|de\s+nuevo|otra\s+vez)"
+RESTART = _order(rf"(?:(?:reprod[uú]ce(?:la)?|p[oó]n(?:la|me)?|t[oó]ca(?:la)?|empi[eé]za(?:la)?|in[ií]cia(?:la)?|vuelve\s+a\s+(?:poner(?:la)?|reproducir(?:la)?|empezar(?:la)?))\s+)?(?:{CURRENT_SONG}\s+)?{FROM_START}(?:\s+{CURRENT_SONG})?"
+                 rf"|rein[ií]cia(?:la)?(?:\s+{CURRENT_SONG})?|rep[ií]te(?:la|\s+{CURRENT_SONG})|vuelve\s+a\s+empezar(?:la)?(?:\s+{CURRENT_SONG})?")
+CONTINUE = _order(rf"(?:contin[uú]a(?:\s+con)?|sigue(?:\s+con)?|reanuda|retoma|reprod[uú]ce|p[oó]n(?:me)?)\s+{CURRENT_SONG}")
+ACCEPT_GUESS = _order(r"(?:s[ií]|s[ií],?\s*p[oó]nla|dale|claro|ok|okay|va|p[oó]nla|esa|esa\s+misma)")
+GUESS_MINUTES = 2
 PAUSE = _order(r"(?:pausa|pausar|pon pausa)(?:\s+(?:la|esta|esa)?\s*(?:m[uú]sica|canci[oó]n))?|(?:para|det[eé]n|quita)\s+(?:la|esta|esa)\s+(?:m[uú]sica|canci[oó]n)")
 RESUME = _order(r"(?:reanuda|contin[uú]a|quita la pausa|dale play|play|pon m[uú]sica|sigue con la m[uú]sica)(?:\s+(?:la|esta)?\s*(?:m[uú]sica|canci[oó]n))?")
 NEXT = _order(r"(?:siguiente(?:\s+canci[oó]n)?|salta(?:\s+(?:esta|esa|la))?(?:\s+canci[oó]n)?|cambia(?:\s+de|\s+la)?\s+canci[oó]n|otra\s+canci[oó]n|p[aá]sala)")
-PREVIOUS = _order(r"(?:anterior|canci[oó]n anterior|vuelve a la anterior|la anterior)")
+PREVIOUS = _order(r"(?:p[oó]n\s+)?(?:anterior|(?:la\s+)?canci[oó]n anterior|vuelve a la(?:\s+canci[oó]n)?\s+(?:anterior|de antes)|la anterior|la de antes)")
 VOLUME_SET = _order(r"(?:pon\s+)?(?:el\s+)?volumen(?:\s+(?:a|al|en))?\s+(?P<v>\d{1,3})\s*%?")
-VOLUME_UP = _order(r"(?:sube(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|m[aá]s volumen)")
-VOLUME_DOWN = _order(r"(?:baja(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|menos volumen)")
+# Whisper también oye «subo», «suba» o «subir».
+VOLUME_UP = _order(r"(?:(?:(?:puedes|podr[ií]as)\s+)?(?:sube|subo|suba|subir|s[uú]bele|s[uú]bale)(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|m[aá]s volumen)")
+VOLUME_DOWN = _order(r"(?:(?:(?:puedes|podr[ií]as)\s+)?(?:baja|bajo|bajar|b[aá]jale)(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|menos volumen)")
 MUTE = _order(r"(?:silencia(?:\s+la\s+m[uú]sica)?|mute|quita el sonido|activa el sonido)")
 PLAYER = _order(r"(?:abre|muestra|ens[eé][nñ]a)(?:me)?\s+(?:el\s+)?(?:reproductor|pear)")
 NOW = _order(r"(?:qu[eé]\s+(?:canci[oó]n\s+)?(?:es\s+esta|es\s+esa|suena|est[aá]\s+sonando|estoy\s+escuchando)|c[oó]mo\s+se\s+llama\s+esta\s+canci[oó]n)")
-PLAY = _order(r"(?:pon(?:me)?|reproduce|quiero\s+escuchar|escuchemos|toca)\s+(?P<q>.+?)")
+PLAY = _order(r"(?:(?:puedes|podr[ií]as)\s+)?(?:me\s+)?(?:pon(?:me|es|er|erme)?|reproduc(?:e|eme|ir|irme)|quiero\s+(?:escuchar|o[ií]r)|escuchemos|toca(?:r|me)?|vuelve\s+a\s+(?:poner|reproducir)|volver\s+a\s+(?:poner|reproducir))\s+(?P<q>.+?)")
+# «Vuelve a Sign»: solo si ya está en la cola. «Vuelve a intentarlo» no tiene nada que ver con la música.
+BACK_TO = _order(r"(?:vuelve|vuelva|volver|regresa|regrese|regresar)\s+a\s+(?:escuchar\s+)?(?:(?:la\s+canci[oó]n|el\s+tema)\s+)?(?P<q>.+?)")
 QUEUE = _order(r"(?:a[nñ]ade|agrega|mete|pon)\s+(?P<q>.+?)\s+(?:a|en)\s+la\s+cola")
 HISTORY = re.compile(r"\bqu[eé]\b.*\b(?:escuch[eé]|escuchado|escuchamos|o[ií]do|o[ií])\b|\bcu[aá]nt[oa]\b.*\b(?:m[uú]sica|escuch[eé]|escuchado)\b|\bartista\b.*\bm[aá]s\b", re.I)
 LOG_OFF = _order(r"(?:pausa|det[eé]n|desactiva|para)\s+el\s+registro(?:\s+de\s+(?:m[uú]sica|lo que escucho))?|no\s+registres\s+(?:la\s+m[uú]sica|lo que escucho)")
 LOG_ON = _order(r"(?:reanuda|activa|retoma)\s+el\s+registro(?:\s+de\s+(?:m[uú]sica|lo que escucho))?")
 FILLER = re.compile(r"^(?:(?:la\s+canci[oó]n(?:\s+de)?|algo\s+de|un\s+poco\s+de|m[uú]sica\s+de|una\s+de|canciones\s+de)\s+)+", re.I)
 NOT_MUSIC = re.compile(r"\b(?:cola|volumen|pausa|atenci[oó]n|cuidado)\b", re.I)
-QUERY_STOPWORDS = {"del", "las", "los", "una", "para", "con", "algo", "musica", "cancion", "canciones"}
+QUERY_STOPWORDS = {"del", "las", "los", "una", "para", "con", "algo", "musica", "cancion", "canciones", "que", "estoy", "estaba", "escuchando", "desde", "esta", "esa"}
 VOLUME_STEP = 10
 MIN_LISTENED_S = 30
 SAVE_EVERY_S = 60
+
+
+# Con voz las frases varían demasiado para enumerarlas: importa el verbo y a qué canción se refiere, no el orden exacto.
+ASK_WORDS = {"rina", "por", "favor", "puedes", "podrias", "quiero", "necesito", "me", "gustaria", "mejor", "ahora", "y", "oye"}
+SONG_NOUNS = {"cancion", "tema", "musica", "pista"}
+SONG_FILLERS = {"a", "al", "la", "el", "de", "del", "esta", "esa", "este", "ese", "lo", "una", "un", "por", "favor", "que"}
+CHANGE_VERBS = {"cambia", "cambie", "cambiar", "cambiala", "cambiarla", "pasa", "pase", "pasar", "pasala", "pasarla", "salta", "salte", "saltar", "saltala", "saltarla", "adelanta", "adelante", "adelantar"}
+BACK_VERBS = {"vuelve", "vuelva", "volver", "regresa", "regrese", "regresar", "retrocede", "retroceda", "retroceder"}
+PLAY_VERBS = {"pon", "ponme", "ponla", "pones", "ponga", "poner", "ponerme", "ponerla", "reproduce", "reproduzca", "reproducir", "reproducela", "toca", "toque", "tocar", "escuchar", "escuchemos", "oir"}
+PREVIOUS_WORDS = {"anterior", "antes", "pasada", "atras"}
+NEXT_WORDS = {"siguiente", "proxima", "otra", "otro", "adelante"}
+NUMBER_WORDS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
+SONG_PLURALS = {"canciones", "temas", "pistas"}
+REMOVE_VERB = r"(?:quita|quitala|quitalas|quitar|elimina|eliminala|eliminalas|eliminar|borra|borrala|borralas|borrar|saca|sacala|sacalas|sacar)"
+REMOVE_ORDER = re.compile(rf"^{REMOVE_VERB}(?: a)?(?: (?P<q>.*?))??(?P<queue> (?:de|en) (?:la |mi )?(?:cola|lista))?$")
+SKIP_AND_REMOVE = re.compile(rf"^(?:salta|saltate|pasa|adelanta) (?P<n>\S+)(?: canciones| temas)? y {REMOVE_VERB}(?: (?:de|en) (?:la |mi )?(?:cola|lista))?$")
+REMOVE_FILLERS = {"la", "las", "el", "los", "esta", "estas", "esa", "esas", "este", "estos", "ese", "esos", "de", "a"}
+
+
+def _count(word):
+    if word in NUMBER_WORDS:
+        return NUMBER_WORDS[word]
+    return int(word) if word.isdigit() and 0 < int(word) <= 20 else None
+
+
+def _plain_order(text):
+    words = normalize(text).split()
+    while words and words[0] in ASK_WORDS:
+        words.pop(0)
+    return " ".join(words)
+
+
+def remove_request(text):
+    """Qué quitar de la cola: {"next": n}, {"previous": n}, {"current"}, {"which"}, {"title": ...}, o None si la frase no va de esto."""
+    plain = _plain_order(text)
+    if match := SKIP_AND_REMOVE.match(plain):
+        return {"next": _count(match["n"])} if _count(match["n"]) else None
+    match = REMOVE_ORDER.match(plain)
+    if not match:
+        return None
+    query = match["q"] or ""
+    words = query.split()
+    has_noun = bool((SONG_NOUNS | SONG_PLURALS) & set(words))
+    # Sin «de la cola» debe nombrar una canción: «borra el archivo» no es para Rina-DJ.
+    if not match["queue"] and not has_noun:
+        return None
+    named = [word for word in words if word not in REMOVE_FILLERS and word not in SONG_NOUNS | SONG_PLURALS]
+    amount = next((_count(word) for word in named if _count(word)), None)
+    rest = [word for word in named if not _count(word)]
+    if set(rest) <= {"siguiente", "siguientes", "proxima", "proximas"} and rest:
+        return {"next": amount or 1}
+    if set(rest) <= {"anterior", "anteriores"} and rest:
+        return {"previous": amount or 1}
+    if not rest:
+        if amount:
+            return {"next": amount}  # «Esas dos canciones»: las que vienen, nunca la que suena.
+        plural = bool({"las", "los", "estas", "esas", "estos", "esos"} & set(words)) or bool(SONG_PLURALS & set(words))
+        return {"which": True} if plural else {"current": True}
+    # «La canción Cada día…»: el artículo era de «canción», no del título. En «El día de mi suerte» sí es parte de él.
+    return {"title": re.sub(r"^(?:(?:la|el|esta|esa) )?(?:cancion|tema) ", "", query)}
+ALONE_WORDS = {"anterior", "siguiente", "atras"}
+
+
+def song_move(text):
+    """Devuelve (tipo, cuántas). Tipo: "next" o "previous" si pide moverse por la cola, "unknown" si habla de la canción pero no se entiende, None si no va de esto."""
+    words = _plain_order(text).split()
+    verb = words[0] if words and words[0] in CHANGE_VERBS | BACK_VERBS | PLAY_VERBS else None
+    rest = words[1:] if verb else words
+    amount = next((_count(word) for word in rest if _count(word)), None) if verb in CHANGE_VERBS | BACK_VERBS else None
+    if amount:
+        rest = [word for word in rest if not _count(word)]
+    named = {word for word in rest if word not in SONG_FILLERS and word not in SONG_NOUNS | SONG_PLURALS}
+    kind = _song_kind(verb, named, bool((SONG_NOUNS | SONG_PLURALS) & set(rest)), amount)
+    return kind, amount or 1
+
+
+def _song_kind(verb, named, has_noun, amount):
+    if not verb and not has_noun and not (len(named) == 1 and named <= ALONE_WORDS):
+        return None
+    if amount and not named:
+        return "next" if verb in CHANGE_VERBS else "previous"
+    if named and named <= PREVIOUS_WORDS:
+        return "previous"
+    if named and named <= NEXT_WORDS:
+        return "next"
+    if not named and has_noun and verb in CHANGE_VERBS:
+        return "next"
+    if not named and has_noun and verb in BACK_VERBS:
+        return "previous"
+    # Solo con «cambia»: «pasa algo con la música» o «vuelve a la canción Sign» no piden moverse por la cola.
+    return "unknown" if has_noun and verb in {"cambia", "cambie", "cambiar"} else None
 
 
 def load_lines():
@@ -59,6 +163,7 @@ class MusicDirector:
         self.warned = False
         self.track = None
         self.last_volume = None
+        self.guess = None
 
     def _line(self, group, **values):
         line = self.lines.pick(group)
@@ -82,7 +187,10 @@ class MusicDirector:
             return self._history(text)
         if self.client is None:
             return None
+        guess, self.guess = self.guess, None
         action = self._parse(text)
+        if guess and time.monotonic() < guess["expires"] and ACCEPT_GUESS.match(text):
+            action = lambda: self._play_found(guess["song"], False)
         if action is None:
             return None
         if not self.warned and self.exposed():
@@ -96,11 +204,19 @@ class MusicDirector:
             return self._line("unavailable")
 
     def _parse(self, text):
-        for pattern, handler in ((PAUSE, self._pause), (NEXT, self._next), (PREVIOUS, self._previous), (MUTE, self._mute),
+        for pattern, handler in ((PAUSE, self._pause), (NEXT, self._next), (PREVIOUS, self._previous), (MUTE, self._mute), (RESTART, self._restart), (CONTINUE, self._resume),
                                  (VOLUME_UP, lambda: self._step(VOLUME_STEP)), (VOLUME_DOWN, lambda: self._step(-VOLUME_STEP)),
                                  (RESUME, self._resume), (NOW, self._now), (PLAYER, self._now)):
             if pattern.match(text):
                 return handler
+        removal = remove_request(text)
+        if removal:
+            return lambda: self._remove(removal)
+        reference, amount = song_move(text)
+        if reference in ("next", "previous") and amount > 1:
+            return lambda: self._skip(amount if reference == "next" else -amount)
+        if reference:
+            return {"next": self._next, "previous": self._previous, "unknown": self._not_understood}[reference]
         match = VOLUME_SET.match(text)
         if match:
             return lambda: self._volume(int(match["v"]))
@@ -110,6 +226,9 @@ class MusicDirector:
         match = PLAY.match(text)
         if match and not NOT_MUSIC.search(match["q"]):
             return lambda: self._find_and(match["q"], queue=False)
+        match = BACK_TO.match(text)
+        if match and not NOT_MUSIC.search(match["q"]):
+            return lambda: self._jump_to(match["q"])
         return None
 
     async def _pause(self):
@@ -120,13 +239,84 @@ class MusicDirector:
         await self.client.play()
         return self._line("resumed")
 
+    async def _restart(self):
+        song = await self.client.song()
+        if not (song and song.get("title")):
+            return self._line("nothing_playing")
+        await self.client.seek(0)
+        if song.get("isPaused"):
+            await self.client.play()
+        return self._song_line("restarted", song)
+
     async def _next(self):
         await self.client.next()
         return self._line("next")
 
     async def _previous(self):
-        await self.client.previous()
-        return self._line("previous")
+        song = await self.client.back()
+        return self._song_line("jumped", song) if song else self._line("previous")
+
+    async def _skip(self, delta):
+        """Varias canciones de una vez, como pulsar Siguiente otras tantas veces."""
+        songs = await self.client.queue()
+        current = next((index for index, song in enumerate(songs) if song["selected"]), 0)
+        target = current + delta
+        if not 0 <= target < len(songs):
+            return self._line("skip_end")
+        if not await self.client.jump(target, songs[target]["videoId"]):
+            return self._line("unavailable")
+        return self._line("skipped", n=abs(delta), t=songs[target]["title"], a=songs[target]["artist"])
+
+    async def _remove(self, request):
+        if request.get("which"):
+            return self._line("remove_which")
+        songs = await self.client.queue()
+        current = next((index for index, song in enumerate(songs) if song["selected"]), 0)
+        if "title" in request:
+            wanted = request["title"]
+            found = [index for index, song in enumerate(songs) if normalize(song["title"]) == wanted] or [index for index, song in enumerate(songs) if wanted and wanted in normalize(song["title"])]
+            if not found:
+                return self._line("remove_none", t=wanted)
+            if len(found) > 1:
+                return self._line("remove_many", x=", ".join(f"«{songs[index]['title']}»" for index in found[:5]))
+        elif "next" in request:
+            found = list(range(current + 1, min(current + 1 + request["next"], len(songs))))
+        elif "previous" in request:
+            found = list(range(max(0, current - request["previous"]), current))
+        else:
+            found = [current]
+        if not found:
+            return self._line("skip_end")
+        # Antes de quitar la que suena hay que dejarla: quitarla sin más podría cortar la música.
+        if current in found:
+            following = max(found) + 1
+            if following >= len(songs) or not await self.client.jump(following, songs[following]["videoId"]):
+                return self._line("remove_failed")
+        if not await self.client.remove_from_queue(found):
+            return self._line("remove_failed")
+        return self._line("removed", x=", ".join(f"«{songs[index]['title']}»" for index in found))
+
+    async def _not_understood(self):
+        return self._line("not_understood")
+
+    async def _in_queue(self, query):
+        """La canción de la cola con ese título exacto y su posición. Volver a ella no la duplica ni corta la lista."""
+        wanted = normalize(FILLER.sub("", query))
+        for index, song in enumerate(await self.client.queue()):
+            title = normalize(song["title"])
+            if title and wanted in (title, f"{title} {normalize(song['artist'])}", f"{title} de {normalize(song['artist'])}"):
+                return index, song
+        return None
+
+    async def _jump_to(self, query):
+        """Sin esa canción en la cola devuelve None y sigue la conversación."""
+        found = await self._in_queue(query)
+        if not found:
+            return None
+        index, song = found
+        if not await self.client.jump(index, song["videoId"]):
+            return self._line("unavailable")
+        return self._song_line("jumped", song)
 
     async def _mute(self):
         await self.client.toggle_mute()
@@ -166,7 +356,7 @@ class MusicDirector:
             elif action == "next":
                 await self.client.next()
             elif action == "previous":
-                await self.client.previous()
+                await self.client.back()
             elif action == "seek" and isinstance(seconds, (int, float)):
                 await self.client.seek(max(0, seconds))
             song = await self.client.song(may_authorize=False)
@@ -176,23 +366,34 @@ class MusicDirector:
 
     async def _find_and(self, query, queue):
         query = FILLER.sub("", query).strip()
+        if not queue:
+            found = await self._jump_to(query)
+            if found:
+                return found
         results = await self.client.search(query)
         if not results:
             return self._line("not_found", t=query)
         song = results[0]
+        if not queue and not self._relevant(query, song):
+            # YouTube Music siempre devuelve algo: sin parecido se pregunta antes de cortar lo que suena.
+            self.guess = {"song": song, "expires": time.monotonic() + GUESS_MINUTES * 60}
+            return self._song_line("best_guess", song)
+        return await self._play_found(song, queue)
+
+    async def _play_found(self, song, queue):
         if queue:
             await self.client.enqueue(song["videoId"])
             return self._song_line("queued", song)
         if not await self.client.play_now(song["videoId"]):
             return self._song_line("queued", song)  # Quedó en la cola, pero no se pudo confirmar que suene.
-        line = self._song_line("play" if self._relevant(query, song) else "best_guess", song)
+        line = self._song_line("play", song)
         # Cambiar de canción no abre el tablero, pero queda el reproductor en la lista.
         playing = await self.client.song()
         return {**line, "widget": song_widget(playing, opens=False, media=self.media, next_title=await self._next_title())} if playing else line
 
     @staticmethod
     def _relevant(query, song):
-        """YouTube Music siempre devuelve algo: si no coincide ninguna palabra, Rina no lo presenta como lo pedido."""
+        """Si no coincide ninguna palabra, no es lo pedido."""
         found = normalize(f"{song['title']} {song['artist']}")
         words = [word for word in normalize(query).split() if len(word) >= 3 and word not in QUERY_STOPWORDS]
         return not words or any(word in found for word in words)

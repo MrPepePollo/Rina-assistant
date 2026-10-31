@@ -76,6 +76,7 @@ interface RinaDebug {
 type View = "busto" | "cuerpo";
 
 interface WindowState {
+  debugKeys: boolean;
   outfit: string;
   view: View;
   scale: number;
@@ -97,6 +98,8 @@ declare global {
       openLink(url: string): void;
       moveBy(dx: number, dy: number): void;
       close(): void;
+      takeShow(): boolean;
+      onShowRequested(listener: () => void): void;
     };
   }
 }
@@ -371,9 +374,10 @@ async function start(): Promise<void> {
     return { duracion: animation.endFrame / 30, fotogramas: animation.endFrame };
   };
 
-  // Teclas de prueba, solo fuera del cuadro de texto: números para caras, P para poses, M para el VMD y F para la física.
+  // Teclas de prueba: números para caras, P para poses, M para el VMD y F para la física. Con RINA_DEBUG_KEYS=1;
+  // si no, una «p» escrita sin el foco en el cuadro de texto cambiaba la pose y dejaba su nombre encima de Rina.
   window.addEventListener("keydown", (event) => {
-    if (event.target instanceof HTMLInputElement) return;
+    if (!initialState.debugKeys || event.target instanceof HTMLInputElement) return;
     if (event.key === "p") {
       const index = poseNames.findIndex((name) => POSES[name] === currentPose);
       const next = poseNames[(index + 1) % poseNames.length];

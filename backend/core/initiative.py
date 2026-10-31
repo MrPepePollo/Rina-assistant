@@ -108,6 +108,9 @@ class InitiativeDirector:
 
     # Decidir
 
+    def present(self, now):
+        return self._present(now)
+
     def _present(self, now):
         """Solo se habla si hay alguien para escucharlo y no se interrumpe nada."""
         if not self.connected or self.user_hidden or self.quiet():

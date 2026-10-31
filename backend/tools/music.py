@@ -99,6 +99,16 @@ def queue_items(raw):
     return items
 
 
+def queue_songs(raw):
+    """La cola con títulos, en el orden en que Pear numera sus posiciones."""
+    songs = []
+    for entry in (raw or {}).get("items") or []:
+        video = next(_find_key(entry, "playlistPanelVideoRenderer"), None)
+        if isinstance(video, dict) and video.get("videoId"):
+            songs.append({"videoId": video["videoId"], "selected": bool(video.get("selected")), "title": _text(video.get("title")), "artist": _text(video.get("shortBylineText"))})
+    return songs
+
+
 def queued_next(raw, video_id):
     """Si la canción ya quedó justo después de la actual. Sin selección basta con que esté en la cola."""
     items = queue_items(raw)
@@ -181,6 +191,10 @@ class PearClient:
         else:
             return False
         await self.next()
+        return await self._started(video_id)
+
+    async def _started(self, video_id):
+        """Espera a que suene esa canción y le quita la pausa, si la tenía."""
         for _ in range(self.queue_tries):
             song = await self._call("GET", "/api/v1/song")
             if song and song.get("videoId") == video_id:
@@ -189,6 +203,35 @@ class PearClient:
                 return True
             await asyncio.sleep(self.queue_wait_s)
         return False
+
+    async def queue(self):
+        return queue_songs(await self._call("GET", "/api/v1/queue"))
+
+    async def jump(self, index, video_id):
+        """Salta a una posición de la cola sin alterarla. Ojo: PATCH /queue/{índice} no es esto, sino mover una canción."""
+        await self._call("PATCH", "/api/v1/queue", {"index": index})
+        return await self._started(video_id)
+
+    async def remove_from_queue(self, indexes):
+        """Quita posiciones de la cola, de atrás hacia adelante para no mover las pendientes. Devuelve si Pear lo aplicó."""
+        before = await self.queue()
+        gone = {before[index]["videoId"] for index in indexes}
+        for index in sorted(indexes, reverse=True):
+            await self._call("DELETE", f"/api/v1/queue/{index}")
+        for _ in range(self.queue_tries):  # Pear lo aplica un momento después de responder.
+            if len(await self.queue()) <= len(before) - len(indexes) and not gone & {song["videoId"] for song in await self.queue()}:
+                return True
+            await asyncio.sleep(self.queue_wait_s)
+        return False
+
+    async def back(self):
+        """Vuelve a la canción anterior. Por posición, porque así queda dicho a cuál se fue. Devuelve esa canción, o None si no se sabe."""
+        songs = await self.queue()
+        current = next((index for index, song in enumerate(songs) if song["selected"]), 0)
+        if current > 0 and await self.jump(current - 1, songs[current - 1]["videoId"]):
+            return songs[current - 1]
+        await self.previous()
+        return None
 
     async def pause(self):
         await self._call("POST", "/api/v1/pause")

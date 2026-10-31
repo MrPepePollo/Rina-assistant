@@ -54,7 +54,7 @@ async def settled(delegate):
 
 @pytest.mark.parametrize("text, model", [
     ("busca la última versión de Electron", "haiku"), ("Rina, búscame precios de RAM", "haiku"), ("busca en internet qué es Wayland", "haiku"),
-    ("¿Qué noticias hay de Age of Empires?", "haiku"), ("noticias sobre Linux", "haiku"),
+    ("¿Qué noticias hay de Age of Empires?", "sonnet"), ("noticias sobre Linux", "sonnet"),
     ("¿Es verdad que Python 3.14 quitó el GIL?", "sonnet"), ("es cierto que GNOME dejó X11", "sonnet"), ("verifica que Steam usa Proton", "sonnet"),
     ("busca a fondo la versión de Electron", "sonnet"), ("busca con sonnet la versión de Electron", "sonnet"),
 ])

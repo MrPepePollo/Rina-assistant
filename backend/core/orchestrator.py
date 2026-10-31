@@ -10,6 +10,7 @@ import uuid
 
 from core.delegate import Delegate
 from core.recall import RecallDirector
+from core.sports import SportsDirector
 from core.game_comments import CommentBank
 from core.initiative import InitiativeDirector
 from core.games import GameDirector
@@ -56,7 +57,7 @@ def _utcnow():
 
 
 class Orchestrator:
-    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None):
+    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None):
         self.llm, self.voice, self.memory = llm, voice, memory
         self.history_messages = history_messages
         self.calls = load_board_calls()
@@ -81,6 +82,8 @@ class Orchestrator:
         self.initiative.games, self.initiative.practice = self.games, self.practice
         self.initiative.notices = self.notices
         self.recall = recall or RecallDirector(memory, seed=seed)
+        self.sports = sports or SportsDirector(memory, seed=seed)
+        self.sports.notices, self.sports.initiative = self.notices, self.initiative
         self.held = []
 
     def _remember(self, text, message_id):
@@ -168,7 +171,7 @@ class Orchestrator:
         self._remember(text, message_id)
 
         direct = self.initiative.respond(text) or await self.practice.respond(text) or (await self.tablero.respond(text) if BOARD_FIRST.search(text) else None) \
-            or self.recall.respond(text, message_id) or self.delegate.respond(text) or self.games.respond(text) \
+            or self.recall.respond(text, message_id) or await self.sports.respond(text) or self.delegate.respond(text) or self.games.respond(text) \
             or await self.music.respond(text) or await self.tablero.respond(text)
         recalled = direct if direct and "recall" in direct else None
         if direct and not recalled:

@@ -53,14 +53,17 @@ done
 responds "$VOICEVOX_URL" || warn "VOICEVOX no responde, puede que hable sin voz"
 responds "$OLLAMA_URL" || warn "Ollama no responde, puede que no conteste"
 
-(cd "$ROOT/backend" && exec uv run --quiet python main.py) &
-BACKEND=$!
-trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
-for _ in $(seq 1 30); do
-  responds "$BACKEND_URL" && break
-  kill -0 "$BACKEND" 2>/dev/null || break
-  sleep 0.5
-done
+# Con Rina abierta no se arranca otro backend: el puerto está ocupado y sus avisos saldrían dobles.
+if ! responds "$BACKEND_URL"; then
+  (cd "$ROOT/backend" && exec uv run --quiet python main.py) &
+  BACKEND=$!
+  trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
+  for _ in $(seq 1 30); do
+    responds "$BACKEND_URL" && break
+    kill -0 "$BACKEND" 2>/dev/null || break
+    sleep 0.5
+  done
+fi
 if ! responds "$BACKEND_URL"; then
   # Si sigue vivo, quizá solo tarde: la ventana se conecta cuando esté listo.
   if kill -0 "$BACKEND" 2>/dev/null; then

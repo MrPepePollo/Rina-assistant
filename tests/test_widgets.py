@@ -246,7 +246,7 @@ class Fake:
 
 @pytest.mark.parametrize("text, kind, model", [
     ("¿Cuándo sale GTA 6?", "release", "sonnet"), ("cuando se estrena la película de Zelda", "release", "sonnet"),
-    ("¿Qué noticias hay de Age of Empires?", "news", "haiku"), ("busca qué es Wayland", "answer", "haiku"),
+    ("¿Qué noticias hay de Age of Empires?", "news", "sonnet"), ("busca qué es Wayland", "answer", "haiku"),
 ])
 async def test_tipo_de_widget_segun_la_pregunta(text, kind, model):
     import asyncio
@@ -446,7 +446,7 @@ class FakePearPlayer:
     async def next(self):
         self.actions.append("next")
 
-    async def previous(self):
+    async def back(self):
         self.actions.append("previous")
 
     async def seek(self, seconds):

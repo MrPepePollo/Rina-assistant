@@ -124,7 +124,7 @@ function createWindow() {
     win.setResizable(false);
     saveWindowState(state);
   };
-  const publicState = () => ({ view: state.view, scale: state.scale, pinned: state.pinned, outfit: state.outfit, bounds: win.getBounds() });
+  const publicState = () => ({ debugKeys: Boolean(process.env.RINA_DEBUG_KEYS), view: state.view, scale: state.scale, pinned: state.pinned, outfit: state.outfit, bounds: win.getBounds() });
   ipcMain.handle("window:state", publicState);
   ipcMain.handle("window:view", (_, view) => {
     if (VIEW_SIZES[view]) {
@@ -554,6 +554,24 @@ async function capture(win, name) {
   fs.writeFileSync(path.join(SMOKE_DIR, `${name}.png`), image.toPNG());
 }
 
+// Una sola Rina: pulsar el icono otra vez la trae al frente, en vez de abrir otra ventana con el mismo backend.
+if (!SMOKE && !E2E && !app.requestSingleInstanceLock()) app.exit(0);
+// Abrirla es pedir verla, aunque haya una partida. Recargar la página, como al cambiar de ropa, no cuenta.
+let showRequested = true;
+ipcMain.on("window:take-show", (event) => {
+  event.returnValue = showRequested;
+  showRequested = false;
+});
+let mainWindow = null;
+app.on("second-instance", () => {
+  if (!mainWindow) return;
+  mainWindow.webContents.send("window:show-requested");
+  if (mainWindow.isVisible()) {
+    mainWindow.moveTop();
+    mainWindow.focus();
+  }
+});
+
 app.whenReady().then(async () => {
   protocol.handle("rina", async (request) => {
     const file = resolveAsset(request.url);
@@ -572,6 +590,7 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionCheckHandler((_, permission, origin) => permission !== "media" || isOurs(origin));
   const vramBefore = vramMib();
   const win = createWindow();
+  mainWindow = win;
   if (!SMOKE && !E2E) return;
   try {
     const e2e = process.env.RINA_NO_LAUNCH ? runGamesE2e : process.env.RINA_E2E_NOTICES ? runNoticesE2e : runE2e;

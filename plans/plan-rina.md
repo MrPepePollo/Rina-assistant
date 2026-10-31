@@ -527,6 +527,7 @@ Se eligió turbo porque `small` confundía justo lo que Sebas dirá: «Premier»
 - **El silencio calla lo no pedido:** los avisos de comandos y partidas se ven y se guardan, pero sin voz. Lo que Sebas pide siempre suena. «Silencio por 30 minutos» termina solo y sobrevive a un reinicio.
 - **Captura:** nunca sin pedirla. `gnome-screenshot` escribe en una carpeta temporal, Claude (Sonnet) solo puede leer esa carpeta y esa carpeta se borra al terminar. Desde la Fase B queda una copia local en «Lo que vi». **La imagen sale del PC y puede contener cualquier cosa que haya en pantalla:** el filtro de secretos no funciona con imágenes.
 - **Durante una partida:** la respuesta se oye, sin abrir el tablero sobre el juego.
+- **Abrir con una partida en marcha:** Sebas abrió a Rina con Football Manager abierto y parecía no arrancar, porque se ocultaba al instante, y cada clic dejaba otra Rina invisible. Pulsar el icono ahora cuenta como pedir verla, igual que `rina show`, y solo puede haber una. Empezar un juego con Rina abierta la sigue ocultando; mientras se muestre en esa partida, conversar con ella carga a Gemma.
 - **Cada traje es un PMX:** cambiar de ropa recarga la página, y con ello se vacía la lista de widgets.
 - **`setShape` con lista vacía:** en X11 deja la ventana invisible, al contrario de lo que indica la documentación. Siempre se envía el rectángulo completo.
 
@@ -612,10 +613,44 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - Las fechas se reconocen en expresiones comunes: «ayer», «el lunes», «hace 3 días», «la semana pasada», «el mes pasado». Una fecha exacta como «el 29 de octubre» no se reconoce.
 - El comentario de una captura pasa a las copias de `rina.db`; la imagen, no.
 
+### Fase B2 — Deportes
+
+**Estado:** construida el 2026-10-31 y probada con la app real, datos reales de ESPN y Claude real. El aviso sonó solo con un partido real de Brighton y la clasificación de F1. **Falta que Sebas la pruebe.**
+
+- [x] **Widget «Deportes»:** fútbol, NBA y F1 en un solo widget, con pestañas de tabla, líderes, partidos, calendario y noticias (`backend/core/sports.py`).
+- [x] **«¿Cómo va la Premier?»:** abre la tabla con Rina diciendo quién manda y cómo va tu equipo.
+- [x] **Mis equipos:** Sporting Cristal y Brighton por defecto, configurables por voz y en el widget.
+- [x] **Fixture de todas las competiciones.**
+- [x] **Noticias con Sonnet,** también de cada equipo, sin voz y guardadas 6 horas.
+- [x] **Aviso diario:** solo si juega hoy o mañana, tras el saludo, y 30 minutos antes.
+
+**Decisiones de implementación**
+
+- **Fixture por equipo, no por liga:** por liga, el próximo partido de Brighton salía el 8 de noviembre; en realidad jugaba el 5 por la Conference League.
+- **Sonnet para noticias:** se comparó con Codex (`gpt-6-sol`) en la misma búsqueda de Cristal. Ambos dieron noticias reales; Sonnet tardó 23 s con 5 imágenes de 5 y Codex, 142 s con 2 de 5, aunque su resumen era algo más completo. También cambió `news_model` para «noticias de X» dicho a Rina. La búsqueda general sigue en `search_model`, con Haiku.
+- **La voz no nombra al rival:** VOICEVOX lee mal los nombres latinos. La voz dice el equipo en katakana y la hora; el subtítulo da el rival y la competición. Un equipo nuevo sin katakana se nombra como «el equipo que apoyas».
+- **Sin destripar:** si el partido ya empezó o terminó al abrir, pregunta antes de dar el marcador.
+- **Nombre ambiguo:** «Sporting» pregunta cuál, porque solo el nombre completo resuelve la duda.
+- **Datos viejos antes que un error:** si ESPN falla, se muestra lo último conseguido, con caché de 30 s a 1 día según el dato.
+- **Sin aviso de gol:** exigiría consultar ESPN constantemente durante el partido.
+- **Barra compacta (revisión de Sebas):** la primera versión gastaba unos 190 px en el título y dos filas de ligas. Ahora son 57 px con Mis equipos, un desplegable de Fútbol, NBA y F1, más las pestañas, todo fijo al hacer scroll. Los encabezados de la tabla, con la conferencia, también quedan fijos.
+- **Seguimientos (fallo que vio Sebas):** «y la NBA» llegaba a Gemma, que prometía mostrarlo sin poder hacerlo. Ahora el nombre de una liga, solo o tras «y», repite la vista de los últimos 10 minutos, y «y los partidos» cambia de pestaña. El prompt prohíbe a Gemma prometer acciones.
+- **Música (fallos que vio Sebas):** «reproduce desde el inicio la canción que estoy escuchando» se buscaba en YouTube Music y cortaba la canción; «reproduce la canción anterior» puso una que se llamaba «…el Anterior», y «cambie la canción» o «pasa a la siguiente» recibían un «no puedo». Una lista de frases no basta con voz: `song_reference` mira el verbo y a qué se refiere, y un resultado sin parecido pregunta antes de sonar.
+- **Saltar y quitar:** «salta dos canciones» equivale a pulsar Siguiente dos veces. «Quita las dos siguientes de la cola», o por título, no corta lo que suena; «esas dos canciones» son las que vienen, nunca la actual. Las posiciones se borran de atrás hacia adelante y se comprueba que Pear lo aplicó.
+- **Teclas de prueba:** P, M, F y los números solo funcionan con `RINA_DEBUG_KEYS=1`. Antes, una «p» escrita fuera del cuadro cambiaba la pose y dejaba su nombre sobre Rina, como «feliz». Ahora lo que se escribe con Rina enfocada va al cuadro de texto.
+- **Volver a una canción de la cola:** «vuelve a Sign» o «pon Sign» salta a su posición sin duplicarla. La ruta es `PATCH /api/v1/queue` con el índice en el cuerpo; `PATCH /api/v1/queue/{índice}` mueve la canción y desordenaría la lista. Probado con Pear simulado.
+
+**Limitaciones**
+
+- ESPN solo publica la tabla del torneo en curso de la Liga 1, no el acumulado. El widget lo indica.
+- Solo se pueden seguir equipos de las ligas de `config/sports.json`.
+- Si Rina se reinicia, una oferta «¿quieres el resultado?» sin contestar se pierde y no se repite.
+- Las páginas de calendario de ESPN no son oficiales; el marcador en vivo de un partido en curso solo se probó con datos simulados, porque hoy no había ninguno de tus equipos jugando durante la prueba.
+
 ### Fase C — Compañera del día a día
 
-- [ ] **Widget «Hoy»:** al abrir por la mañana, partidos, canción, tiempo jugado ayer y pendientes.
-- [ ] **Equipos favoritos:** aviso con voz antes de sus partidos y al marcar un gol, sin consumir Claude.
+- [ ] **Widget «Hoy»:** al abrir por la mañana, partidos, canción, tiempo jugado ayer y pendientes. La parte de partidos ya está en la Fase B2.
+- [ ] **Aviso de gol de tus equipos:** con voz, sin consumir Claude.
 - [ ] **Seguimiento de lanzamientos:** vigilar GTA 6 y otros, y avisar si cambia la fecha o llega el día.
 - [ ] **Bancos de comentarios para todos los juegos,** y estadísticas de partidas por juego.
 

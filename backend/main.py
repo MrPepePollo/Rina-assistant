@@ -28,6 +28,7 @@ from core.games import GameDirector
 from core.games import load_config as load_games_config
 from core.orchestrator import Orchestrator
 from core.recall import RecallDirector
+from core.sports import SportsDirector
 from core.initiative import InitiativeDirector
 from core.music import MusicDirector
 from core.persona import character_prompt, load_board_calls
@@ -53,6 +54,8 @@ SPEECH_CHECK_S = 60
 BACKUP_FIRST_DELAY_S = 60
 BACKUP_CHECK_S = 3600
 CAPTURES_CHECK_S = 3600
+SPORTS_FIRST_DELAY_S = 30
+SPORTS_CHECK_S = 60
 
 
 class Voice:
@@ -95,9 +98,11 @@ def build_orchestrator():
     delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game, captures=captures)
     pear = PearClient(os.environ.get("RINA_PEAR_TOKEN", ROOT / "data" / "pear.token"))
     music = MusicDirector(memory, pear, media=media)
+    sports = SportsClient()  # Un solo cliente: la caché de tablas y calendarios se comparte.
     orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
-                                tablero=BoardDirector(SportsClient(), media=media), stt=stt,
-                                initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures))
+                                tablero=BoardDirector(sports, media=media), stt=stt,
+                                initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures),
+                                sports=SportsDirector(memory, sports, media=media, delegate=delegate))
     orchestrator.media = media
     orchestrator.summary = DailySummary(memory, claude, claude_config)
     return orchestrator
@@ -155,6 +160,17 @@ async def watch_captures(orchestrator):
         except (sqlite3.Error, OSError) as exc:
             LOG.error("No se pudieron caducar las capturas", exc_info=exc)
         await asyncio.sleep(CAPTURES_CHECK_S)
+
+
+async def watch_sports(orchestrator):
+    """Avisa de los partidos de Sebas. Un fallo aquí no debe apagar los avisos del resto del día."""
+    await asyncio.sleep(SPORTS_FIRST_DELAY_S)
+    while True:
+        try:
+            await orchestrator.sports.tick()
+        except Exception as exc:
+            LOG.error("Fallaron los avisos de deportes", exc_info=exc)
+        await asyncio.sleep(SPORTS_CHECK_S)
 
 
 async def run_backup(database):
@@ -221,7 +237,7 @@ async def lifespan(app):
     app.state.orchestrator = build_orchestrator()
     app.state.token = load_token()
     watchers = [start_task(watch(app.state.orchestrator), watch.__name__)
-                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures)]
+                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures, watch_sports)]
     LOG.info("Backend listo")
     yield
     LOG.info("Backend detenido")
@@ -376,6 +392,9 @@ async def chat(socket: WebSocket):
     await socket.accept()
     orchestrator: Orchestrator = socket.app.state.orchestrator
     orchestrator.initiative.connected = True
+    # Con el icono: quien abre a Rina durante una partida quiere verla. Una reconexión no lleva este dato y sigue oculta.
+    if socket.query_params.get("show") == "1" and orchestrator.games.active:
+        orchestrator.games.dismiss()
     if orchestrator.initiative.quiet():
         await socket.send_json({"type": "quiet_state", "on": True})
     if orchestrator.games.active:  # La app se reabrió en plena partida.
@@ -445,6 +464,16 @@ async def chat(socket: WebSocket):
         await socket.send_json({"type": "memory_data", "view": view, "seq": message.get("seq"),
                                 "data": orchestrator.recall.view(view, message.get("day"), message.get("query"))})
 
+    async def send_sports(message):
+        """Puede tardar: buscar noticias con Claude lleva medio minuto. La app ignora lo que ya no está mirando."""
+        try:
+            if message.get("action"):
+                await orchestrator.sports.act(message.get("action"), message.get("id"))
+            data = await orchestrator.sports.view(message.get("league"), message.get("tab"), message.get("query"), bool(message.get("force")))
+            await socket.send_json({"type": "memory_data", "view": "sports", "seq": message.get("seq"), "data": data})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
     async def player_command(action, seconds):
         try:
             await socket.send_json({"type": "player_state", "song": await orchestrator.music.player(action, seconds)})
@@ -478,12 +507,17 @@ async def chat(socket: WebSocket):
             elif message.get("type") == "quiet":
                 orchestrator.initiative.set_quiet(bool(message.get("on")))
                 await socket.send_json({"type": "quiet_state", "on": orchestrator.initiative.quiet()})
+            elif message.get("type") == "show":
+                if orchestrator.games.active:
+                    orchestrator.games.dismiss()
             elif message.get("type") == "presence":
                 orchestrator.initiative.user_hidden = bool(message.get("hidden"))
             elif message.get("type") == "board":
                 orchestrator.board_open = bool(message.get("open"))
             elif message.get("type") == "refresh":
                 in_background(refresh_widget(message.get("id"), message.get("spec")))
+            elif message.get("type") == "sports":
+                in_background(send_sports(message))
             elif message.get("type") == "memory":
                 await send_memory(message)
             elif message.get("type") == "memory_delete":

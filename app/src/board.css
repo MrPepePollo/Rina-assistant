@@ -715,6 +715,258 @@ body.listening .practice-talk {
   color: #fbe8f1;
   background: var(--ink);
 }
+/* Deportes */
+/* Sin animación de entrada: su recorte cortaría la lista de ligas. */
+.widget-sports {
+  animation: none;
+}
+/* El margen compensa el relleno de #board-main: pegada arriba del todo, sin hueco por donde asomen filas. */
+.sport-bar {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin: -12px -24px 8px -18px;
+  padding: 6px 24px 0 18px;
+  background: #fff;
+  border-bottom: 2px dotted var(--led-dim);
+}
+.sport-modes {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: 24px;
+  margin-bottom: 3px;
+}
+.sport-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px dotted var(--line-strong);
+  font-size: 13px;
+  color: var(--ink);
+  background: #fff;
+  cursor: pointer;
+}
+.sport-mode:hover {
+  border-color: var(--led);
+  background: var(--led-soft);
+}
+.sport-mode[aria-current="true"],
+.chip[aria-current="true"],
+.sport-tab[aria-current="true"] {
+  border-color: var(--led);
+  color: #fff;
+  background: var(--led);
+}
+/* Los iconos son lienzos pintados en rosa: sobre el fondo activo pasan a blanco. */
+.sport-mode[aria-current="true"] .dots {
+  filter: brightness(0) invert(1);
+}
+.sport-menu {
+  position: absolute;
+  top: 26px;
+  z-index: 3;
+  display: grid;
+  min-width: 170px;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  border: 1px solid var(--led);
+  background: #fff;
+}
+.sport-menu-item {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.sport-menu-item:hover {
+  background: var(--led-soft);
+}
+.sport-menu-item[aria-current="true"] {
+  color: #7d1349;
+  background: var(--led-soft);
+}
+.sport-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.sport-tab {
+  height: 23px;
+  padding: 0 9px;
+  border: 0;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.sport-tab:hover {
+  background: var(--led-soft);
+}
+.sport-group {
+  margin: 10px 0 3px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--led);
+}
+.sport-body > .sport-group:first-child,
+.leader-grid .sport-group {
+  margin-top: 0;
+}
+.sport-sub {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.sport-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgb(255 255 255 / 90%);
+}
+/* Las columnas y el grupo siguen a la vista: en la NBA dicen qué conferencia estás leyendo. */
+.sport-table th {
+  position: sticky;
+  top: calc(var(--sport-bar, 57px) - 12px);
+  z-index: 1;
+  padding: 2px 5px;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  color: var(--ink-soft);
+  background: #fff;
+}
+.sport-table .sport-group-name {
+  text-align: left;
+  color: var(--led);
+}
+.sport-table + .sport-table {
+  margin-top: 8px;
+}
+.sport-table td {
+  padding: 1px 5px;
+  border-top: 1px dotted var(--line-strong);
+  text-align: right;
+  white-space: nowrap;
+}
+.sport-table tr {
+  --zone: transparent;
+}
+.sport-table td:first-child {
+  box-shadow: inset 3px 0 0 var(--zone);
+}
+.sport-table .sport-name {
+  width: 100%;
+  text-align: left;
+}
+.sport-name > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.sport-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sport-rank {
+  color: var(--ink-soft);
+}
+.sport-points {
+  color: var(--led);
+}
+.sport-table .is-favorite td {
+  color: #7d1349;
+  background: var(--led-soft);
+}
+.color-chip {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.sport-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.sport-legend li {
+  padding-left: 9px;
+  box-shadow: inset 5px 0 0 var(--zone);
+}
+.leader-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.leader-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: rgb(255 255 255 / 90%);
+}
+.leader-list li {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border-top: 1px dotted var(--line-strong);
+}
+.leader-list .is-top {
+  background: var(--led-soft);
+}
+.leader-who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.leader-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leader-value {
+  color: var(--led);
+}
+.memory-rows .is-done {
+  color: var(--ink-soft);
+}
+.sport-news-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sport-news-tools .led-button {
+  margin-left: auto;
+}
+.team-row {
+  align-items: center;
+}
+.team-row .sport-name {
+  min-width: 0;
+}
+.sport-body > .memory-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+}
 /* Memoria: historial, capturas y lo que Rina recuerda. */
 .history-tools {
   display: flex;

@@ -203,13 +203,31 @@ rina memoria borrar resumen 3
 
 ### Ver los registros
 
-El backend escribe en `data/logs/rina.log`, también si abres a Rina desde el menú. Guarda hasta 5 archivos de 1 MB y borra los más viejos.
+Hay un archivo por cada parte de Rina, en `data/logs/`, también si la abres desde el menú:
+
+| Archivo | Qué registra |
+|---|---|
+| `arranque.log` | Lo que falla en `scripts/rina.sh`: `docker start`, `uv run`, `vite build`, servicios o `/health` que no responden y una ventana que termina con error. |
+| `ventana.log` | Lo que falla en Electron: errores no controlados, procesos caídos (renderer o GPU), páginas que no cargan y errores de consola, hasta 30 por minuto. |
+| `rina.log` | Lo que falla en el backend, una vez arrancado. |
+
+Cada uno guarda hasta 5 archivos de 1 MB y borra los más viejos. Son privados: carpeta `700` y archivos `600`.
+
+Si `scripts/rina.sh` falla al abrir desde el menú, también verás un aviso de escritorio; en una terminal, el fallo sale por stderr. Si falla `docker start`, `uv run` o `vite build`, Rina no abre. Si no responde un servicio o el backend tarda, avisa y abre igual, porque la ventana se conecta cuando el backend esté listo.
 
 ```bash
-tail -n 50 data/logs/rina.log
+tail -n 50 data/logs/arranque.log data/logs/ventana.log data/logs/rina.log
 ```
 
-Cada error indica su tipo y en qué archivo y línea ocurrió, pero no su mensaje: un error puede contener lo que dijiste. Los registros no guardan mensajes, transcripciones, salida de comandos ni tokens. No cubren la ventana de Electron ni los fallos de `scripts/rina.sh` antes de que arranque el backend.
+Cada error indica su tipo y en qué archivo y línea ocurrió, pero no su mensaje: un error puede contener lo que dijiste. Los registros no guardan mensajes, subtítulos, transcripciones, salida de comandos ni tokens. De un error de consola solo queda el tipo, si es uno conocido, y su origen.
+
+`arranque.log` guarda el código de salida: 127 significa que el programa no está en el `PATH`. Al abrir desde el menú, la salida del comando que falló no está en el registro, sino en el diario del sistema:
+
+```bash
+journalctl --user -e
+```
+
+No queda constancia si el sistema mata el backend con la ventana abierta. Tampoco de lo que falle antes de ejecutar `scripts/rina.sh`, como un error en `~/.zshrc`.
 
 ### Copias de la base de datos
 

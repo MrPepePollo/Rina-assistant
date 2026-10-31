@@ -4,8 +4,10 @@ const { execFileSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { setupLogging } = require("./logs.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
+const log = setupLogging(process.env.RINA_LOGS || path.join(ROOT, "..", "data", "logs"), app);
 const DIST = path.join(ROOT, "dist");
 const MODEL_ROOT = path.resolve(
   process.env.RINA_MODEL_ROOT ||
@@ -103,6 +105,7 @@ function createWindow() {
       autoplayPolicy: "no-user-gesture-required",
     },
   });
+  log.watch(win.webContents);
   win.loadURL("rina://app/index.html");
   win.webContents.on("console-message", (details) => {
     if ((SMOKE || E2E) && details.level !== "debug") console.log(`[render:${details.level}] ${details.message}`);

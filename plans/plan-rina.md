@@ -579,7 +579,8 @@ El plan original está completo. Esta es la propuesta de lo siguiente, en orden 
 Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de seguridad.
 
 - [x] **Repositorio git privado:** `.gitignore` deja fuera el modelo, `data/`, los tokens y `docs/tablero-rina.html`, que lleva geometría del PMX.
-- [x] **Registro en archivo:** `data/logs/`, hasta 5 archivos de 1 MB. De cada error guarda el tipo y dónde ocurrió, no su mensaje. No cubre Electron ni `scripts/rina.sh`.
+- [x] **Registro en archivo:** `data/logs/rina.log`, hasta 5 archivos de 1 MB. De cada error guarda el tipo y dónde ocurrió, no su mensaje.
+- [x] **Registro de lo que el backend no cubre:** con los mismos límites y permisos privados, `arranque.log` guarda los fallos de `scripts/rina.sh`, con aviso de `notify-send` si no hay terminal, y `ventana.log` los del proceso principal y el renderer de Electron. Los errores de consola se limitan a 30 por minuto y no guardan su texto. Falta: si el sistema mata el backend con la ventana abierta, no queda constancia.
 - [x] **Copia automática de `data/rina.db`:** una diaria con la API de SQLite, en `data/backups/`, conservando 7. Lo borrado sigue en ellas hasta que caducan, y están en el mismo disco.
 - [ ] **Pruebas pendientes de Sebas:** clics que atraviesan, velocidad de los botones y Lutris.
 - [ ] **Medir la GPU con los widgets animados.**

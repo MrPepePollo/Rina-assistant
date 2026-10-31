@@ -66,7 +66,7 @@ El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md).
 ## Requisitos
 
 - Docker, `uv` y `pnpm`.
-- Modelo PMX de Rina en la carpeta `_mmd_*`, fuera de git. Su licencia prohíbe redistribuirlo.
+- [Modelo PMX de Rina](https://www.deviantart.com/schavel/art/MMD-Rina-Tennoji-TOKIMEKI-Runners-Uniform-DL-816435777) en la carpeta `_mmd_*`, fuera de git. Su licencia prohíbe redistribuirlo.
 
 Una sola vez:
 
@@ -248,4 +248,4 @@ Al abrir a Rina de nuevo, todo vuelve a ese día. Cuando compruebes que está bi
 
 ## Créditos
 
-VOICEVOX:ナースロボ＿タイプＴ. Modelo: KLab Inc., editado para MMD por schavel y extraído por RayFirefist. [Rina Tennoji](https://love-live.fandom.com/wiki/Rina) es un personaje de *Love Live! Nijigasaki High School Idol Club* © PROJECT Lovelive!.
+VOICEVOX:ナースロボ＿タイプＴ. Modelo: [MMD Rina Tennoji, TOKIMEKI Runners y uniforme](https://www.deviantart.com/schavel/art/MMD-Rina-Tennoji-TOKIMEKI-Runners-Uniform-DL-816435777), de KLab Inc., editado para MMD por schavel y extraído por RayFirefist. [Rina Tennoji](https://love-live.fandom.com/wiki/Rina) es un personaje de *Love Live! Nijigasaki High School Idol Club* © PROJECT Lovelive!.

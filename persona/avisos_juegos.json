@@ -1,0 +1,69 @@
+{
+  "open": {
+    "expression": "wakuwaku",
+    "lines": [
+      { "ja": "うん、起動するね。", "es": "Sí, abro {g}." },
+      { "ja": "いいね。楽しんで。", "es": "Bien. Disfruta {g}." },
+      { "ja": "開くよ。がんばって。", "es": "Abriendo {g}. Suerte." },
+      { "ja": "行ってらっしゃい。", "es": "Que te vaya bien en {g}." }
+    ]
+  },
+  "started": {
+    "expression": "wakuwaku",
+    "lines": [
+      { "ja": "始めたね。楽しんで。", "es": "Empezaste {g}. Disfrútalo." },
+      { "ja": "ゲームの時間だね。", "es": "Hora de jugar {g}." },
+      { "ja": "見つけた。がんばって。", "es": "Vi que abriste {g}. Suerte." }
+    ]
+  },
+  "close": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "どうだった？", "es": "¿Qué tal estuvo?" },
+      { "ja": "楽しかった？", "es": "¿Te divertiste?" },
+      { "ja": "勝てた？", "es": "¿Ganaste?" }
+    ]
+  },
+  "time": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "おかえり。{d}、遊んだね。", "es": "Qué bueno que volviste. Jugaste {d} a {g}." },
+      { "ja": "{d}、遊んでたよ。", "es": "Jugaste {d} a {g}." },
+      { "ja": "おつかれ。{d}だったよ。", "es": "Buen trabajo. Fueron {d} de {g}." }
+    ]
+  },
+  "brief": {
+    "expression": "bikkuri",
+    "lines": [
+      { "ja": "もう、終わり？{d}だけだよ。", "es": "¿Ya terminaste? Solo {d} de {g}." },
+      { "ja": "早かったね。{d}。", "es": "Qué rápido. {g} duró {d}." }
+    ]
+  },
+  "already": {
+    "expression": "thinking",
+    "lines": [
+      { "ja": "それ、もう起動してるよ。", "es": "{g} ya está abierto." },
+      { "ja": "もう、開いてるよ。", "es": "Ya abrí {g}." }
+    ]
+  },
+  "unknown": {
+    "expression": "thinking",
+    "lines": [
+      { "ja": "それは、リストにない。", "es": "«{g}» no está en mi lista de juegos." },
+      { "ja": "ごめん、それは、開けない。", "es": "Perdón, no puedo abrir «{g}». No está en mi lista de juegos." }
+    ]
+  },
+  "ambiguous": {
+    "expression": "thinking",
+    "lines": [
+      { "ja": "どれのこと？", "es": "¿Cuál de estos? {g}." },
+      { "ja": "いくつかあるよ。どれ？", "es": "Hay varios. ¿Cuál? {g}." }
+    ]
+  },
+  "failed": {
+    "expression": "gaan",
+    "lines": [
+      { "ja": "ごめん、起動できなかった。", "es": "Perdón, no pude abrir {g}." }
+    ]
+  }
+}

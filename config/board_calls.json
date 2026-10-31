@@ -1,0 +1,40 @@
+{
+  "nikkorin": [
+    { "ja": "にっこりん", "es": "nikkorin" },
+    { "ja": "ぶいっ", "es": "bui" },
+    { "ja": "やったー", "es": "yattā" },
+    { "ja": "ナイス", "es": "naisu" }
+  ],
+  "teretere": [
+    { "ja": "テレテレ", "es": "teretere" },
+    { "ja": "もじもじ", "es": "mojimoji" },
+    { "ja": "ぽわわん", "es": "powawan" }
+  ],
+  "mun": [
+    { "ja": "むんっ", "es": "mun" },
+    { "ja": "ファイト", "es": "faito" },
+    { "ja": "がんばるぞー", "es": "ganbaruzō" },
+    { "ja": "ふんすっ", "es": "funsu" }
+  ],
+  "shun": [
+    { "ja": "しょんぼり", "es": "shonbori" },
+    { "ja": "しゅん", "es": "shun" },
+    { "ja": "がっくり", "es": "gakkuri" }
+  ],
+  "wakuwaku": [
+    { "ja": "ワクワク", "es": "wakuwaku" },
+    { "ja": "キラキラ", "es": "kirakira" },
+    { "ja": "ウキウキ", "es": "ukiuki" }
+  ],
+  "bikkuri": [
+    { "ja": "びっくり", "es": "bikkuri" },
+    { "ja": "あわわ", "es": "awawa" }
+  ],
+  "gaan": [
+    { "ja": "ガーン", "es": "gān" },
+    { "ja": "ズーン", "es": "zūn" }
+  ],
+  "thinking": [
+    { "ja": "はてな", "es": "hatena" }
+  ]
+}

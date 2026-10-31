@@ -1,0 +1,27 @@
+{
+  "open": { "expression": "nikkorin", "lines": [
+    { "ja": "はい、どうぞ。", "es": "Aquí está." }
+  ] },
+  "close": { "expression": "neutral", "lines": [
+    { "ja": "閉じるね。", "es": "Cierro el tablero." }
+  ] },
+  "matches": { "expression": "wakuwaku", "lines": [
+    { "ja": "{p}は、{n}試合あるよ。", "es": "{P} hay {n} partidos de {l}." },
+    { "ja": "{n}試合、見つけたよ。", "es": "Encontré {n} partidos de {l} {p2}." }
+  ] },
+  "matches_live": { "expression": "wakuwaku", "lines": [
+    { "ja": "{n}試合のうち、{v}試合が、試合中。", "es": "{l}: {n} partidos, {v} en juego." }
+  ] },
+  "match_one": { "expression": "wakuwaku", "lines": [
+    { "ja": "見つけたよ。これだね。", "es": "{x}" }
+  ] },
+  "matches_next": { "expression": "thinking", "lines": [
+    { "ja": "{p}は、試合がないよ。次は、これ。", "es": "{P} no hay partidos de {l}. Los próximos son el {d}." }
+  ] },
+  "matches_none": { "expression": "thinking", "lines": [
+    { "ja": "試合、見つからない。", "es": "No encontré partidos de {l} {p2}." }
+  ] },
+  "matches_failed": { "expression": "shun", "lines": [
+    { "ja": "ごめん、試合の情報が、取れなかった。", "es": "Perdón, no pude consultar los partidos." }
+  ] }
+}

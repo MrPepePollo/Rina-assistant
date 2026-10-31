@@ -1,0 +1,251 @@
+# Rina
+
+**Compañera de escritorio que vive en tu PC:** un avatar 3D que habla japonés con subtítulos en español, te escucha, recuerda lo que hablaron y responde con un tablero de widgets. El modelo de lenguaje, la voz y el reconocimiento de voz corren en local.
+
+<p align="center">
+  <img src="docs/img/rina-cuerpo.png" alt="Rina de cuerpo entero sobre el escritorio, con un subtítulo en español y japonés" height="520">
+  &nbsp;
+  <img src="docs/img/tablero-partidos.png" alt="Rina-chan Board con marcadores de fútbol" width="560">
+</p>
+
+<p align="center">
+  <img src="docs/img/caras.png" alt="Seis expresiones del tablero que Rina lleva en la cara" width="860">
+</p>
+
+## Qué hace
+
+- **Conversa con personalidad propia:** responde con voz VOICEVOX sincronizada con la boca, y su cara cambia según lo que dice.
+- **Te escucha:** pulsa para hablar con faster-whisper, sin guardar el audio.
+- **Rina-chan Board:** partidos en vivo, lanzamientos, noticias, reproductor de música y tu tiempo de juego, dibujados en una matriz de puntos.
+- **Acompaña tu día:** avisa cuando termina un comando largo, detecta tus partidas y libera la VRAM mientras juegas.
+- **Práctica de japonés:** repites frases y te dice qué sonidos entendió.
+- **Recuerda:** memoria en SQLite con resúmenes diarios, modo privado y borrado a petición.
+
+| | |
+|---|---|
+| ![Práctica de japonés en el tablero](docs/img/tablero-practica.png) | ![Reproductor de música en el tablero](docs/img/tablero-musica.png) |
+| ![Tiempo de juego por día](docs/img/tablero-juego.png) | ![Cuenta atrás de un lanzamiento](docs/img/tablero-lanzamiento.png) |
+
+<sub>Capturas de la app real. Los partidos, canciones y estadísticas son datos de ejemplo.</sub>
+
+## Cómo está hecho
+
+```mermaid
+flowchart LR
+  subgraph PC["Tu PC"]
+    App["Electron + babylon-mmd<br/>avatar y tablero"] <-->|WebSocket| Backend["FastAPI<br/>orquestador"]
+    Backend --> LLM["Ollama + Gemma<br/>en la GPU"]
+    Backend --> TTS["VOICEVOX<br/>voz"]
+    Backend --> STT["faster-whisper<br/>micrófono"]
+    Backend --> DB[("SQLite<br/>memoria")]
+    Backend --> Pear["Pear<br/>música"]
+    CLI["rina y hook de zsh"] --> Backend
+  end
+  Backend -.->|solo a pedido o una vez al día| Claude["Claude<br/>búsquedas y resúmenes"]
+  Backend -.-> ESPN["ESPN<br/>marcadores"]
+```
+
+| Capa | Tecnología |
+|---|---|
+| Escritorio | Electron, TypeScript, Babylon.js y babylon-mmd |
+| Backend | Python 3.13, FastAPI, SQLite |
+| IA local | Ollama con Gemma, VOICEVOX, faster-whisper |
+| IA en la nube | `claude -p`, sin herramientas de escritura y en una cola |
+| Calidad | Más de 490 pruebas con pytest, y TypeScript estricto |
+
+Algunas decisiones que definen el proyecto:
+
+- **La lógica está en el código, no en el modelo.** Fechas, marcadores y tiempos de juego los calcula el backend; el LLM solo les da voz.
+- **Privacidad por diseño.** Los secretos se filtran antes de guardar o enviar texto, el modo privado queda fuera de los resúmenes y los registros no guardan conversaciones.
+- **Barato en recursos.** El modelo se descarga de la VRAM durante las partidas y Whisper se libera si no se usa.
+
+El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md).
+
+> Proyecto personal de fans, sin relación con los titulares de *Love Live!*. El modelo 3D no está en este repositorio porque su licencia prohíbe redistribuirlo; para ejecutar a Rina necesitas conseguirlo por tu cuenta.
+
+## Requisitos
+
+- Docker, `uv` y `pnpm`.
+- Modelo PMX de Rina en la carpeta `_mmd_*`, fuera de git. Su licencia prohíbe redistribuirlo.
+
+Una sola vez:
+
+```bash
+docker run -d --name rina-ollama --device /dev/kfd --device /dev/dri -v rina-ollama:/root/.ollama -p 127.0.0.1:11434:11434 ollama/ollama:rocm
+docker exec rina-ollama ollama pull gemma4:12b-it-qat
+docker run -d --name rina-voicevox --cpus=8 -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
+(cd backend && uv sync --python 3.13)
+(cd app && pnpm install)
+ln -sfn "$PWD/scripts/rina_cli.py" ~/.local/bin/rina
+echo "source \"$PWD/scripts/rina.zsh\"" >> ~/.zshrc
+```
+
+La primera vez que uses el micrófono se descarga el modelo de voz, de 1,6 GB, en `data/models/`.
+
+Para tener a Rina en el menú de aplicaciones, con su icono, ejecuta `scripts/install_desktop.sh`.
+
+Las dos últimas líneas activan `rina` y el aviso de comandos largos en las terminales nuevas. Para deshacerlas, borra el enlace y esa línea de `~/.zshrc`.
+
+## Uso
+
+```bash
+scripts/rina.sh
+```
+
+Arrastra a Rina para moverla. Al pasar el cursor aparecen los controles: vista de busto o cuerpo, tamaño, fijar y cerrar.
+
+`Enter` envía, `Esc` cancela. Fuera del cuadro de texto: números para caras, `P` para poses, `M` para el saludo VMD y `F` para probar la física.
+
+### Comandos largos
+
+Con Rina abierta, avisa de cualquier comando de más de un minuto, con duración y código de salida. No avisa si lo cancelas ni con programas interactivos (`config/commands.json`). `RINA_MIN_SECONDS` cambia el umbral.
+
+```bash
+rina run -- pnpm build
+```
+
+```bash
+rina log build.log
+```
+
+`rina run` avisa siempre y guarda el final de la salida, para que puedas preguntarle «¿qué falló?». `rina log` le pasa un log; también acepta `comando | rina log`. Los secretos que el filtro reconoce se quitan antes de guardar el texto o dárselo al modelo.
+
+### Juegos
+
+Escríbele `abre age`, `lanza bg3` o `quiero jugar civ`. Los alias están en `config/games.json`. También cuenta las partidas que abras desde Steam o Lutris.
+
+Durante la partida, Rina se oculta y libera la VRAM del modelo; vuelve al cerrar el juego y te dice cuánto jugaste. Responde preguntas como `¿cuánto jugué ayer?` o `¿cuánto jugué a age esta semana?`.
+
+Si se queda oculta sin motivo:
+
+```bash
+rina show
+```
+
+La primera vez que abres un juego, Rina le pide a Claude sus comentarios en segundo plano, con el nombre del juego y su carácter, y los guarda en `data/comentarios/`.
+
+### Claude
+
+Las consultas salen del PC por tu suscripción y corren en segundo plano: puedes seguir conversando. El resultado aparece en el Rina-chan Board.
+
+- `busca la última versión de Electron` o `¿qué noticias hay de Age of Empires?`: búsqueda con Haiku.
+- `¿es verdad que…?` o `busca a fondo…`: búsqueda con Sonnet.
+- `revisa el último error`: revisión con Sonnet, en solo lectura. Si un `rina run` falla, Rina lo ofrece y basta con decir `sí`.
+- `cancela la búsqueda`: detiene la consulta en curso.
+
+### Hablarle a Rina
+
+Mantén pulsado el botón del micrófono o `F8` mientras hablas, en español. Si Rina está hablando, se calla al pulsar. El micrófono solo se abre mientras lo mantienes, y el audio no se guarda.
+
+Para usarlo sin que la ventana tenga el foco, crea un atajo en Ajustes → Teclado → Atajos personalizados con este comando. Una pulsación empieza a escuchar, y termina sola tras un silencio:
+
+```bash
+rina escucha
+```
+
+### Presencia
+
+Los clics en las zonas transparentes llegan a lo que haya detrás; al pasar sobre Rina aparecen sus botones. Si esto da problemas, ábrela con `RINA_NO_SHAPE=1`.
+
+Rina habla de vez en cuando por su cuenta: como máximo 8 veces al día, y solo si estás presente. Para callarla usa el botón de silencio o escribe `silencio`, o `silencio por 30 minutos`; para volver, `puedes hablar`. El silencio solo afecta a lo que no pediste.
+
+Escribe `ponte el uniforme` o `ponte el traje`, o usa el botón de ropa.
+
+Estos comandos sirven como atajos en Ajustes → Teclado → Atajos personalizados, con la ruta completa `~/.local/bin/rina`, escribiendo tu carpeta personal en lugar de `~`:
+
+```bash
+rina alternar
+```
+
+```bash
+rina mira
+```
+
+`rina alternar` muestra u oculta a Rina. `rina mira`, igual que escribir `mira mi pantalla`, **envía una captura de toda tu pantalla a Claude** y la borra al terminar. El filtro de secretos no funciona con imágenes: úsalo solo si en pantalla no hay nada privado.
+
+### Practicar japonés
+
+Di o escribe `modo práctica`. Rina dice una frase y aparece en el tablero con su lectura y su significado. Mantén pulsado **Mantén pulsado y repite** y dila: verás qué sonidos entendió. También puedes pulsar **Escuchar**, **Más lento**, **Otra frase** o **Salir**. Si le escribes o dices otra cosa, conversa en japonés fácil. Mide si se te entiende, no tu acento.
+
+### Rina-chan Board
+
+Cuando pides información, Rina anuncia el tablero: la ventana se expande, el modelo se oculta y toda la interfaz pasa a mostrar los widgets. Abajo sigue el chat, y a un lado quedan los widgets recientes. Para volver con Rina, usa el botón o `Esc`.
+
+- `¿Qué partidos hay hoy de la Premier?`, `resultados de la Liga 1 ayer`, `partidos de la Champions`, `¿cómo va el Chelsea?`: marcadores en vivo desde ESPN, sin Claude. Pulsa un partido para ver goles y racha.
+- `¿Cuándo sale GTA 6?`: fecha con cuenta atrás y fuentes.
+- `¿Qué noticias hay de Age of Empires?`: titulares con enlace.
+- `¿Qué suena?` o `abre el reproductor`: portada, progreso y controles conectados a Pear.
+- `abre el tablero` y `cierra el tablero`, o el botón **Tablero** al pasar el cursor sobre Rina.
+
+Las ligas están en `config/sports.json`.
+
+### Música
+
+Requiere el API Server de Pear con Hostname `127.0.0.1`. La primera orden abre un diálogo en Pear para autorizar a Rina.
+
+Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, `pausa`, `siguiente`, `volumen 30`, `¿qué suena?` o `¿qué escuché hoy?`. Registra lo que escuchas, salvo en modo privado o tras `pausa el registro`.
+
+### Memoria
+
+Una vez al día, Rina resume con Claude el último día terminado, sin lo que digas en modo privado. Escribe `modo privado` para activarlo y `fin del modo privado` para salir; sigue activo tras reiniciar.
+
+Con Rina abierta:
+
+```bash
+rina memoria
+```
+
+```bash
+rina memoria borrar resumen 3
+```
+
+## Registros y copias de seguridad
+
+### Ver los registros
+
+El backend escribe en `data/logs/rina.log`, también si abres a Rina desde el menú. Guarda hasta 5 archivos de 1 MB y borra los más viejos.
+
+```bash
+tail -n 50 data/logs/rina.log
+```
+
+Cada error indica su tipo y en qué archivo y línea ocurrió, pero no su mensaje: un error puede contener lo que dijiste. Los registros no guardan mensajes, transcripciones, salida de comandos ni tokens. No cubren la ventana de Electron ni los fallos de `scripts/rina.sh` antes de que arranque el backend.
+
+### Copias de la base de datos
+
+Con Rina abierta, cada día se guarda una copia de `data/rina.db` en `data/backups/`, con el nombre `rina-AAAA-MM-DD.db`. Se conservan las últimas 7 (`backups_keep` en `config/assistant.json`).
+
+- **Lo que borres sigue en las copias** hasta que caduquen, como máximo 7 copias después. Eso incluye `rina memoria borrar` y lo dicho en modo privado.
+- **Las copias están en el mismo disco.** Protegen de un error o una base dañada, no de perder el disco. Para eso, guarda `data/backups/` en otro lugar.
+
+### Restaurar una copia
+
+Cierra a Rina, porque la base de datos no se debe cambiar con el backend abierto. Después, desde la raíz del proyecto, aparta la base actual:
+
+```bash
+mv data/rina.db data/rina.db.antes
+```
+
+Quita sus archivos auxiliares. Si quedaran, SQLite los aplicaría sobre la copia y podría dañarla:
+
+```bash
+rm -f data/rina.db-wal data/rina.db-shm
+```
+
+Copia la fecha que quieras:
+
+```bash
+install -m 600 data/backups/rina-2026-10-31.db data/rina.db
+```
+
+Al abrir a Rina de nuevo, todo vuelve a ese día. Cuando compruebes que está bien, puedes borrar `data/rina.db.antes`.
+
+## Pruebas
+
+```bash
+(cd backend && uv run pytest -q)
+```
+
+## Créditos
+
+VOICEVOX:ナースロボ＿タイプＴ. Modelo: KLab Inc., editado para MMD por schavel y extraído por RayFirefist. [Rina Tennoji](https://love-live.fandom.com/wiki/Rina) es un personaje de *Love Live! Nijigasaki High School Idol Club* © PROJECT Lovelive!.

@@ -1,0 +1,179 @@
+/* La vista con Rina habla el mismo idioma que el tablero. Nada cambia de tamaño al aparecer: solo se muestra u oculta. */
+#toolbar {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms steps(3), visibility 120ms;
+}
+body:hover #toolbar,
+#toolbar:focus-within {
+  visibility: visible;
+  opacity: 1;
+}
+#toolbar button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(155deg, #7fdcfa, #1b7fd8) border-box;
+  border: 2px solid transparent;
+  cursor: pointer;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+}
+#toolbar button:hover {
+  background: linear-gradient(#fce8f1, #fce8f1) padding-box, linear-gradient(155deg, #ff9ccb, #c92a76) border-box;
+}
+#toolbar button:active .dots {
+  transform: translateY(1px);
+}
+#toolbar button:focus-visible {
+  outline: 2px dotted #c92a76;
+  outline-offset: -4px;
+}
+#quiet[aria-pressed="true"],
+#pin[aria-pressed="true"] {
+  background: linear-gradient(#f3cfe0, #f3cfe0) padding-box, linear-gradient(155deg, #ff9ccb, #c92a76) border-box;
+}
+#close:hover {
+  background: linear-gradient(#fbdcd9, #fbdcd9) padding-box, linear-gradient(155deg, #e8776e, #b3261e) border-box;
+}
+#face {
+  position: fixed;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font: 12px var(--pixel);
+  color: #2b2233;
+  background: #fff;
+}
+#face:empty {
+  display: none;
+}
+#talk {
+  position: fixed;
+  inset: auto 8px 6px;
+  display: grid;
+  gap: 4px;
+  font-family: var(--pixel);
+  font-synthesis: none;
+}
+#subtitle {
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  color: #2b2233;
+  background: linear-gradient(rgb(255 255 255 / 96%), rgb(255 255 255 / 96%)) padding-box, linear-gradient(90deg, #7fdcfa, #36a9ec 55%, #ff9ccb) border-box;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+#subtitle[hidden] {
+  display: none;
+}
+#es {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#ja {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #66596f;
+}
+#composer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(155deg, #7fdcfa, #1b7fd8) border-box;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms steps(3), visibility 120ms;
+}
+body:hover #composer,
+body.typing #composer,
+body.listening #composer,
+#composer:has(#input:not(:placeholder-shown)) {
+  visibility: visible;
+  opacity: 1;
+}
+#composer:focus-within {
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(155deg, #ff9ccb, #c92a76) border-box;
+}
+body.listening #composer {
+  background: linear-gradient(#fce8f1, #fce8f1) padding-box, linear-gradient(155deg, #ff9ccb, #c92a76) border-box;
+}
+#input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  font: 13px var(--pixel);
+  color: #2b2233;
+  caret-color: #c92a76;
+  background: transparent;
+}
+#input::placeholder {
+  color: #66596f;
+}
+#mic-meter {
+  display: none;
+  color: #c92a76;
+}
+body.listening #mic-meter {
+  display: block;
+}
+#mic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  cursor: pointer;
+  touch-action: none;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+}
+#mic:hover {
+  background: #fce8f1;
+}
+#mic:focus-visible {
+  outline: 2px dotted #c92a76;
+  outline-offset: -2px;
+}
+body.listening #mic {
+  background: #f3cfe0;
+}
+#credit {
+  margin: 0;
+  height: 11px;
+  font-size: 9px;
+  line-height: 11px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  visibility: hidden;
+}
+body:hover #credit {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  #toolbar,
+  #composer {
+    transition: none;
+  }
+}

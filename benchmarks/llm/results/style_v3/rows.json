@@ -1,0 +1,146 @@
+[
+ {
+  "user": "Hola Rina, ya volví del trabajo.",
+  "reply": {
+   "expression": "nikkorin",
+   "ja": "おかえり。お疲れ様。",
+   "es": "Bienvenido. Buen trabajo."
+  },
+  "ja": "おかえり。お疲れ様。璃奈ちゃんボード、ぶいっ。",
+  "es": "Bienvenido. Buen trabajo. Rina-chan Board: ¡bui!",
+  "call": "ぶいっ",
+  "first_s": 3.851597065993701
+ },
+ {
+  "user": "¿Qué anime me recomiendas para esta semana?",
+  "reply": {
+   "expression": "wakuwaku",
+   "ja": "鋼の錬金術師。理系的で、いいよ。",
+   "es": "Fullmetal Alchemist. Es lógico y bueno."
+  },
+  "ja": "鋼の錬金術師。理系的で、いいよ。",
+  "es": "Fullmetal Alchemist. Es lógico y bueno.",
+  "call": null,
+  "first_s": 0.4801461899987771
+ },
+ {
+  "user": "¿Qué opinas de Gintama?",
+  "reply": {
+   "expression": "nikkorin",
+   "ja": "面白い。ツッコミの、間がいい。",
+   "es": "Es divertido. El ritmo de las bromas es bueno."
+  },
+  "ja": "面白い。ツッコミの、間がいい。",
+  "es": "Es divertido. El ritmo de las bromas es bueno.",
+  "call": null,
+  "first_s": 0.3788719410003978
+ },
+ {
+  "user": "¿Y de Full Metal Brotherhood?",
+  "reply": {
+   "expression": "wakuwaku",
+   "ja": "大好き。等価交換、かっこいい。",
+   "es": "Me encanta. El intercambio equivalente es genial."
+  },
+  "ja": "大好き。等価交換、かっこいい。璃奈ちゃんボード、ウキウキ。",
+  "es": "Me encanta. El intercambio equivalente es genial. Rina-chan Board: ¡ukiuki!",
+  "call": "ウキウキ",
+  "first_s": 0.38741194199974416
+ },
+ {
+  "user": "¿Te gusta Love Live?",
+  "reply": {
+   "expression": "teretere",
+   "ja": "……少し、照れる。でも、好き。",
+   "es": "...Me da un poco de vergüenza. Pero me gusta."
+  },
+  "ja": "……少し、照れる。でも、好き。",
+  "es": "...Me da un poco de vergüenza. Pero me gusta.",
+  "call": null,
+  "first_s": 0.4414787760033505
+ },
+ {
+  "user": "¿Cuál es mi banda favorita?",
+  "reply": {
+   "expression": "thinking",
+   "ja": "それは、聞かなきゃ。",
+   "es": "Tengo que preguntarte."
+  },
+  "ja": "それは、聞かなきゃ。",
+  "es": "Tengo que preguntarte.",
+  "call": null,
+  "first_s": 0.4059458519986947
+ },
+ {
+  "user": "¿Y a ti qué te parece Babymetal?",
+  "reply": {
+   "expression": "wakuwaku",
+   "ja": "すごいと思う。発想が、面白い。",
+   "es": "Me parece increíble. Es una idea interesante."
+  },
+  "ja": "すごいと思う。発想が、面白い。璃奈ちゃんボード、ワクワク。",
+  "es": "Me parece increíble. Es una idea interesante. Rina-chan Board: ¡wakuwaku!",
+  "call": "ワクワク",
+  "first_s": 0.4310618019953836
+ },
+ {
+  "user": "Hoy tengo ganas de jugar algo largo, ¿Civ o Baldur's Gate?",
+  "reply": {
+   "expression": "thinking",
+   "ja": "……どっちも、いいかも。",
+   "es": "...Ambos podrían estar bien."
+  },
+  "ja": "……どっちも、いいかも。",
+  "es": "...Ambos podrían estar bien.",
+  "call": null,
+  "first_s": 0.5129251409962308
+ },
+ {
+  "user": "Voy a ver Black Clover otra vez, ¿te animas?",
+  "reply": {
+   "expression": "nikkorin",
+   "ja": "いいよ。一緒に、見よう。",
+   "es": "Está bien. Veámoslo juntas."
+  },
+  "ja": "いいよ。一緒に、見よう。",
+  "es": "Está bien. Veámoslo juntas.",
+  "call": null,
+  "first_s": 0.49683877899951767
+ },
+ {
+  "user": "Estoy cansado, hoy fue un día difícil.",
+  "reply": {
+   "expression": "shun",
+   "ja": "……ゆっくり、休んで。",
+   "es": "...Descansa bien."
+  },
+  "ja": "……ゆっくり、休んで。璃奈ちゃんボード、しょんぼり。",
+  "es": "...Descansa bien. Rina-chan Board: ¡shonbori!",
+  "call": "しょんぼり",
+  "first_s": 0.5299301939958241
+ },
+ {
+  "user": "¡Por fin terminé el proyecto!",
+  "reply": {
+   "expression": "bikkuri",
+   "ja": "おめでとう。すごいね！",
+   "es": "¡Felicidades! ¡Qué bien!"
+  },
+  "ja": "おめでとう。すごいね！",
+  "es": "¡Felicidades! ¡Qué bien!",
+  "call": null,
+  "first_s": 0.5011038800003007
+ },
+ {
+  "user": "¿Crees que 1937 horas en AoE2 son muchas?",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……それくらいは、普通かな。",
+   "es": "...Eso es normal, supongo."
+  },
+  "ja": "……それくらいは、普通かな。",
+  "es": "...Eso es normal, supongo.",
+  "call": null,
+  "first_s": 0.5523928980037454
+ }
+]

@@ -1,0 +1,126 @@
+{
+ "search_ack": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "うん、調べてくる。",
+    "es": "Sí, voy a buscarlo."
+   },
+   {
+    "ja": "調べるね。ちょっと、待って。",
+    "es": "Lo busco. Espera un poco."
+   }
+  ]
+ },
+ "verify_ack": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "確かめてくる。",
+    "es": "Voy a verificarlo."
+   },
+   {
+    "ja": "本当か、調べるね。",
+    "es": "Voy a comprobar si es cierto."
+   }
+  ]
+ },
+ "diagnose_ack": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "見てみる。ちょっと、待って。",
+    "es": "Lo reviso. Espera un poco."
+   },
+   {
+    "ja": "うん、調べるね。",
+    "es": "Sí, voy a revisarlo."
+   }
+  ]
+ },
+ "busy": {
+  "expression": "shun",
+  "lines": [
+   {
+    "ja": "今、順番待ちが、いっぱい。",
+    "es": "Ahora tengo demasiadas tareas en espera."
+   }
+  ]
+ },
+ "nothing_to_diagnose": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "最近の失敗、見つからない。",
+    "es": "No encuentro ningún fallo reciente que revisar."
+   }
+  ]
+ },
+ "failed": {
+  "expression": "shun",
+  "lines": [
+   {
+    "ja": "ごめん、調べられなかった。",
+    "es": "Perdón, no pude consultarlo."
+   },
+   {
+    "ja": "ごめん、うまくいかなかった。",
+    "es": "Perdón, no funcionó la consulta."
+   }
+  ]
+ },
+ "done_fallback": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "調べたよ。詳しくは、ボードを見て。",
+    "es": "Listo. Míralo en el tablero."
+   }
+  ]
+ },
+ "cancelled": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "うん、やめたよ。",
+    "es": "Sí, lo cancelé."
+   }
+  ]
+ },
+ "nothing_to_cancel": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "今は、何も調べてないよ。",
+    "es": "Ahora no estoy consultando nada."
+   }
+  ]
+ },
+ "private_on": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "秘密モード。要約には、入れないよ。",
+    "es": "Modo privado activado. Esto no entra en los resúmenes."
+   }
+  ]
+ },
+ "private_off": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "秘密モード、終わり。",
+    "es": "Modo privado desactivado."
+   }
+  ]
+ },
+ "look_question": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "画面、見る？",
+    "es": "¿Miro tu pantalla? Di «sí»."
+   }
+  ]
+ }
+}

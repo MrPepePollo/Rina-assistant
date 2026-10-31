@@ -1,0 +1,22 @@
+node_modules/
+dist/
+__pycache__/
+.venv/
+
+# Recursos de terceros y datos personales
+_mmd_*/
+assets/
+data/
+
+# Salidas de prueba
+app/smoke/
+*.log
+
+# Cachés y entornos
+.pytest_cache/
+*.tsbuildinfo
+.env
+.env.*
+
+# HTML generados por scripts/: tablero-rina.html lleva geometría del modelo y los demás, audio de muestra
+docs/*.html

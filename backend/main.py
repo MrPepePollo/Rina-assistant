@@ -1,0 +1,466 @@
+"""Servidor local de Rina. Solo acepta conexiones de la propia aplicación y de su línea de comandos."""
+import asyncio
+import datetime
+import json
+import logging
+import os
+import secrets
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Literal
+
+from core.logs import setup_logging
+
+ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    # Antes de los demás imports, para que también quede registrado si alguno falla.
+    setup_logging(os.environ.get("RINA_LOGS", ROOT / "data" / "logs"))
+
+from fastapi import FastAPI, Header, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
+from pydantic import BaseModel, Field
+
+from claude.cli import ClaudeCli
+from core.delegate import Delegate
+from core.delegate import load_config as load_claude_config
+from core.game_comments import CommentBank
+from core.games import GameDirector
+from core.games import load_config as load_games_config
+from core.orchestrator import Orchestrator
+from core.initiative import InitiativeDirector
+from core.music import MusicDirector
+from core.persona import character_prompt, load_board_calls
+from core.summaries import DailySummary
+from core.widgets import BoardDirector
+from llm.ollama import OllamaClient
+from memory.backups import BackupError, backup_database
+from memory.store import MemoryStore
+from stt.whisper import SpeechError, Transcriber
+from tools.games import launch, load_catalog, scan_running
+from tools.music import PearClient, PearDenied, PearUnavailable
+from tools.presence import capture_screen, idle_seconds
+from tools.media import MediaError, MediaStore
+from tools.sports import SportsClient
+from tts.voicevox import NO_STYLE, RINA_STYLE, VoicevoxClient
+
+LOG = logging.getLogger("rina")
+CONFIG = json.loads((ROOT / "config" / "assistant.json").read_text(encoding="utf-8"))
+VOICE = json.loads((ROOT / "config" / "voice.json").read_text(encoding="utf-8"))
+MUSIC_POLL_S = 15
+SPEECH_CHECK_S = 60
+BACKUP_FIRST_DELAY_S = 60
+BACKUP_CHECK_S = 3600
+
+
+class Voice:
+    def __init__(self):
+        self.client = VoicevoxClient(CONFIG["voicevox_url"])
+        self.style = RINA_STYLE if VOICE["use_style_filter"] else NO_STYLE
+
+    def speak(self, text, slow=1.0):
+        return self.client.speak(text, VOICE["speaker"], self.style, pitch_scale=VOICE["pitch_scale"], slow=slow)
+
+    def reading(self, text):
+        return self.client.reading(text, VOICE["speaker"])
+
+
+def build_orchestrator():
+    llm = OllamaClient(CONFIG["ollama_url"], CONFIG["model"], CONFIG["keep_alive"], CONFIG["num_ctx"], CONFIG["temperature"])
+    memory = MemoryStore(os.environ.get("RINA_DATABASE", str(ROOT / CONFIG["database"])))
+    config = load_games_config()
+    media = MediaStore(os.environ.get("RINA_MEDIA", ROOT / "data" / "cache" / "media"))
+    claude = ClaudeCli()  # Una sola instancia: todas las consultas a Claude hacen la misma cola.
+    claude_config = load_claude_config()
+    expressions = {"neutral", *load_board_calls()}
+    bank = CommentBank(os.environ.get("RINA_COMMENTS", ROOT / "data" / "comentarios"), claude, config["bank_model"], expressions)
+    # RINA_NO_LAUNCH evita abrir juegos de verdad en las pruebas de punta a punta.
+    launcher = (lambda game: None) if os.environ.get("RINA_NO_LAUNCH") else launch
+    speech = json.loads((ROOT / "config" / "speech.json").read_text(encoding="utf-8"))
+    stt = Transcriber(speech, os.environ.get("RINA_MODELS", ROOT / "data" / "models"))
+
+    async def free_memory():
+        """Antes de una partida: el LLM libera VRAM y Whisper, memoria."""
+        stt.unload()
+        await llm.unload()
+
+    games = GameDirector(memory, launcher=launcher, bank=bank, unload=free_memory, config=config,
+                         catalog_loader=lambda: load_catalog(config), system_prompt=character_prompt, media=media)
+    def current_game():
+        return next((session.game.name for session in games.sessions.values()), None)
+
+    delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game)
+    pear = PearClient(os.environ.get("RINA_PEAR_TOKEN", ROOT / "data" / "pear.token"))
+    music = MusicDirector(memory, pear, media=media)
+    orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
+                                tablero=BoardDirector(SportsClient(), media=media), stt=stt,
+                                initiative=InitiativeDirector(memory, idle_reader=idle_seconds))
+    orchestrator.media = media
+    orchestrator.summary = DailySummary(memory, claude, claude_config)
+    return orchestrator
+
+
+async def watch_games(orchestrator):
+    """Detecta partidas también cuando se abren desde Steam o Lutris, no solo a través de Rina."""
+    games = orchestrator.games
+    if not games.catalog:
+        return
+    while True:
+        running = await asyncio.to_thread(scan_running, games.catalog)
+        games.tick(running)
+        await asyncio.sleep(games.config["poll_seconds"])
+
+
+def load_token():
+    """Lee o crea el token de `rina`. Una página web no puede leerlo, así que no puede hacerla hablar."""
+    path = Path(os.environ.get("RINA_TOKEN_FILE", ROOT / "data" / "event.token"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return path.read_text(encoding="ascii").strip()
+    token = secrets.token_urlsafe(32)
+    with os.fdopen(descriptor, "w", encoding="ascii") as file:
+        file.write(token)
+    return token
+
+
+async def watch_summaries(orchestrator):
+    """Comprueba cada hora, pero DailySummary solo llama a Claude una vez al día."""
+    summary = getattr(orchestrator, "summary", None)
+    if summary is None:
+        return
+    await asyncio.sleep(summary.config["summary_first_delay_seconds"])
+    while True:
+        await summary.run_if_due()
+        await asyncio.sleep(summary.config["summary_check_seconds"])
+
+
+async def watch_backups(orchestrator):
+    """Comprueba cada hora, pero solo hay una copia al día. Se guardan junto a la base de datos."""
+    await asyncio.sleep(BACKUP_FIRST_DELAY_S)
+    while True:
+        await run_backup(orchestrator.memory.path)
+        await asyncio.sleep(BACKUP_CHECK_S)
+
+
+async def run_backup(database):
+    try:
+        copy = await asyncio.to_thread(backup_database, database, Path(database).parent / "backups", CONFIG["backups_keep"])
+    except (sqlite3.Error, OSError, BackupError) as exc:
+        LOG.error("No se pudo hacer la copia de seguridad", exc_info=exc)  # Se reintenta en la próxima comprobación.
+    else:
+        if copy:
+            LOG.info("Copia de seguridad: %s", copy.name)
+
+
+async def watch_initiative(orchestrator):
+    """Cada minuto Rina decide si dice algo. La lectura de inactividad es un proceso externo: va fuera del bucle."""
+    initiative = orchestrator.initiative
+    await asyncio.sleep(initiative.config["first_check_seconds"])
+    while True:
+        await asyncio.to_thread(initiative.tick)
+        await asyncio.sleep(initiative.config["check_seconds"])
+
+
+async def watch_speech(orchestrator):
+    """Whisper ocupa memoria: se descarga si lleva un rato sin usarse."""
+    if orchestrator.stt is None:
+        return
+    while True:
+        await asyncio.sleep(SPEECH_CHECK_S)
+        await asyncio.to_thread(orchestrator.stt.unload_if_idle)
+
+
+async def watch_music(orchestrator):
+    """Registra lo que suena. Sin autorización previa no hace nada: el diálogo de Pear solo se abre si Sebas pide música."""
+    music = orchestrator.music
+    if music.client is None:
+        return
+    last_video = None
+    while True:
+        try:
+            song = await music.client.song(may_authorize=False)
+            music.tick(song)
+            video = (song or {}).get("videoId")
+            if video != last_video:
+                last_video = video
+                await asyncio.to_thread(orchestrator.initiative.song_changed, song)
+        except (PearUnavailable, PearDenied):
+            music.tick(None)
+        await asyncio.sleep(MUSIC_POLL_S)
+
+
+def log_failure(task):
+    """Sin esto, el error de una tarea no se ve hasta que Python la libera, a veces al cerrar."""
+    if not task.cancelled() and task.exception():
+        LOG.error("Falló la tarea %s", task.get_name(), exc_info=task.exception())
+
+
+def start_task(coroutine, name=None):
+    task = asyncio.create_task(coroutine, name=name)
+    task.add_done_callback(log_failure)
+    return task
+
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.orchestrator = build_orchestrator()
+    app.state.token = load_token()
+    watchers = [start_task(watch(app.state.orchestrator), watch.__name__)
+                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups)]
+    LOG.info("Backend listo")
+    yield
+    LOG.info("Backend detenido")
+    for watcher in watchers:
+        watcher.cancel()
+    await app.state.orchestrator.delegate.close()
+    if app.state.orchestrator.music.client:
+        await app.state.orchestrator.music.client.close()
+    if app.state.orchestrator.tablero.sports:
+        await app.state.orchestrator.tablero.sports.close()
+    if getattr(app.state.orchestrator, "media", None):
+        await app.state.orchestrator.media.close()
+    await app.state.orchestrator.llm.close()
+    app.state.orchestrator.memory.close()
+
+
+app = FastAPI(title="Rina", lifespan=lifespan)
+
+
+class CommandEvent(BaseModel):
+    via: Literal["hook", "run"]
+    command: str
+    exit_code: int
+    seconds: float = Field(ge=0)
+    cwd: str = ""
+    tail: str = ""
+
+
+class LogEvent(BaseModel):
+    name: str
+    tail: str = Field(min_length=1)
+
+
+def require_token(request: Request, token: str):
+    if not secrets.compare_digest(token.encode(), request.app.state.token.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED)
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True}
+
+
+@app.post("/events/command", status_code=status.HTTP_202_ACCEPTED)
+async def command_event(event: CommandEvent, request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    result = request.app.state.orchestrator.record_command(
+        event.command, event.exit_code, event.seconds, event.cwd, event.tail, event.via)
+    return {"result": result}
+
+
+@app.post("/events/log", status_code=status.HTTP_202_ACCEPTED)
+async def log_event(event: LogEvent, request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    return {"result": request.app.state.orchestrator.record_log(event.name, event.tail)}
+
+
+@app.post("/events/show", status_code=status.HTTP_202_ACCEPTED)
+async def show_event(request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    request.app.state.orchestrator.games.dismiss()
+    return {"result": "shown"}
+
+
+@app.post("/events/toggle", status_code=status.HTTP_202_ACCEPTED)
+async def toggle_event(request: Request, x_rina_token: str = Header(default="")):
+    """`rina alternar`: muestra u oculta a Rina."""
+    require_token(request, x_rina_token)
+    request.app.state.orchestrator.notices.put_nowait({"toggle": True})
+    return {"result": "queued"}
+
+
+@app.post("/events/look", status_code=status.HTTP_202_ACCEPTED)
+async def look_event(request: Request, x_rina_token: str = Header(default="")):
+    """`rina mira`: captura la pantalla y se la enseña a Claude. Solo se llega aquí si Sebas lo pide."""
+    require_token(request, x_rina_token)
+    request.app.state.orchestrator.notices.put_nowait({"look": True})
+    return {"result": "queued"}
+
+
+@app.post("/events/listen", status_code=status.HTTP_202_ACCEPTED)
+async def listen_event(request: Request, x_rina_token: str = Header(default="")):
+    """`rina escucha`: empieza o termina de escuchar sin que la ventana tenga el foco."""
+    require_token(request, x_rina_token)
+    request.app.state.orchestrator.notices.put_nowait({"listen": True})
+    return {"result": "queued"}
+
+
+@app.get("/memory")
+async def memory_view(request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    memory = request.app.state.orchestrator.memory
+    today = datetime.datetime.now().date()
+    return {"private": memory.private, "preferences": memory.preferences(), "summaries": memory.summaries(),
+            "music_log": memory.get_setting("music_log") != "off", "artists": memory.listening_totals(today - datetime.timedelta(days=30), today)[:10]}
+
+
+@app.delete("/memory/music")
+async def memory_delete_music(request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    return {"result": request.app.state.orchestrator.memory.delete_listening_history()}
+
+
+@app.delete("/memory/summaries/{summary_id}")
+async def memory_delete_summary(summary_id: int, request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    if not request.app.state.orchestrator.memory.delete_summary(summary_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return {"result": "deleted"}
+
+
+@app.delete("/memory/preferences")
+async def memory_delete_preference(key: str, request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    if not request.app.state.orchestrator.memory.delete_preference(key):
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return {"result": "deleted"}
+
+
+@app.get("/media/{media_id}")
+async def media_file(media_id: str, request: Request):
+    """Solo sirve imágenes que el propio backend registró. Las cabeceras permiten a la app leerlas para pasarlas a puntos."""
+    media = getattr(request.app.state.orchestrator, "media", None)
+    if media is None or not media_id.isalnum():
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    try:
+        data, media_type = await media.get(media_id)
+    except MediaError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND) from exc
+    return Response(data, media_type=media_type, headers={
+        "Access-Control-Allow-Origin": CONFIG["allowed_origins"][0], "Cross-Origin-Resource-Policy": "cross-origin",
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "max-age=86400"})
+
+
+@app.websocket("/ws")
+async def chat(socket: WebSocket):
+    # Sin esto, cualquier página abierta en el navegador podría conectarse a localhost.
+    if socket.headers.get("origin") not in CONFIG["allowed_origins"]:
+        await socket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+    await socket.accept()
+    orchestrator: Orchestrator = socket.app.state.orchestrator
+    orchestrator.initiative.connected = True
+    if orchestrator.initiative.quiet():
+        await socket.send_json({"type": "quiet_state", "on": True})
+    if orchestrator.games.active:  # La app se reabrió en plena partida.
+        await socket.send_json({"type": "game_mode", "on": True})
+    current: asyncio.Task | None = None
+    # Un aviso no se mezcla con una respuesta en curso: el JSON y su audio deben llegar seguidos.
+    turn = asyncio.Lock()
+
+    async def cancel_current():
+        nonlocal current
+        if current and not current.done():
+            current.cancel()
+            try:
+                await current
+            except asyncio.CancelledError:
+                pass
+        current = None
+
+    async def run(text):
+        try:
+            async with turn:
+                await orchestrator.handle(text, socket.send_json, socket.send_bytes)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def run_voice(pcm):
+        try:
+            async with turn:
+                await orchestrator.handle_voice(pcm, socket.send_json, socket.send_bytes)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def deliver_notices():
+        while True:
+            item = await orchestrator.notices.get()
+            try:
+                async with turn:
+                    await orchestrator.deliver(item, socket.send_json, socket.send_bytes)
+            except (WebSocketDisconnect, RuntimeError):
+                return
+
+    side_tasks = set()
+
+    def in_background(coroutine):
+        # Consultar Pear o ESPN no debe frenar la lectura de mensajes, como una cancelación.
+        task = start_task(coroutine)
+        side_tasks.add(task)
+        task.add_done_callback(side_tasks.discard)
+
+    async def refresh_widget(widget_id, spec):
+        try:
+            widget = await orchestrator.tablero.refresh(spec) if orchestrator.tablero.sports and isinstance(spec, dict) else None
+            await socket.send_json({"type": "widget_update", "id": widget_id, "widget": widget})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def player_command(action, seconds):
+        try:
+            await socket.send_json({"type": "player_state", "song": await orchestrator.music.player(action, seconds)})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    def preload_speech():
+        try:
+            orchestrator.stt.preload()
+        except SpeechError as exc:
+            LOG.warning("Voz: %s", exc)  # Se informa al intentar transcribir.
+
+    notices = start_task(deliver_notices(), "deliver_notices")
+    try:
+        while True:
+            frame = await socket.receive()
+            if frame["type"] == "websocket.disconnect":
+                raise WebSocketDisconnect(frame.get("code", 1000))
+            if frame.get("bytes") is not None:  # Audio del micrófono, solo en memoria.
+                await cancel_current()
+                current = start_task(run_voice(frame["bytes"]), "run_voice")
+                continue
+            message = json.loads(frame["text"])
+            if message.get("type") == "voice_start":
+                await cancel_current()
+                if orchestrator.stt is not None:
+                    in_background(asyncio.to_thread(preload_speech))
+            elif message.get("type") == "user":
+                await cancel_current()
+                current = start_task(run(str(message.get("text", ""))), "run")
+            elif message.get("type") == "quiet":
+                orchestrator.initiative.set_quiet(bool(message.get("on")))
+                await socket.send_json({"type": "quiet_state", "on": orchestrator.initiative.quiet()})
+            elif message.get("type") == "presence":
+                orchestrator.initiative.user_hidden = bool(message.get("hidden"))
+            elif message.get("type") == "board":
+                orchestrator.board_open = bool(message.get("open"))
+            elif message.get("type") == "refresh":
+                in_background(refresh_widget(message.get("id"), message.get("spec")))
+            elif message.get("type") == "player":
+                in_background(player_command(message.get("action"), message.get("seconds")))
+            elif message.get("type") == "cancel":
+                await cancel_current()
+                await socket.send_json({"type": "state", "state": "idle"})
+    except WebSocketDisconnect:
+        await cancel_current()
+    finally:
+        orchestrator.initiative.connected = False
+        notices.cancel()
+        for task in side_tasks:
+            task.cancel()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host=CONFIG["host"], port=CONFIG["port"], log_level="warning", log_config=None)

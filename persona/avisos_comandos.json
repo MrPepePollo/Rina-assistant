@@ -1,0 +1,41 @@
+{
+  "ok": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "終わったよ。{d}。", "es": "Ya terminó {c}. {d}." },
+      { "ja": "できた。{d}、かかった。", "es": "Listo, {c}. Tardó {d}." },
+      { "ja": "うん、終わった。{d}。", "es": "Sí, terminó {c}. {d}." },
+      { "ja": "成功。{d}。", "es": "Salió bien {c}. {d}." }
+    ]
+  },
+  "ok_long": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "やっと、終わった。{d}。", "es": "Por fin terminó {c}. {d}." },
+      { "ja": "長かったね。{d}。", "es": "Qué largo, {c}. {d}." },
+      { "ja": "おつかれ。{d}、かかった。", "es": "Buen trabajo. {c} tardó {d}." }
+    ]
+  },
+  "failed": {
+    "expression": "shun",
+    "lines": [
+      { "ja": "失敗した。コード{code}。", "es": "Falló {c}. Código {code}, tras {d}." },
+      { "ja": "だめだった。コード{code}。", "es": "No funcionó {c}. Código {code}, tras {d}." },
+      { "ja": "……失敗。コード{code}。", "es": "...Falló {c}. Código {code}, tras {d}." }
+    ]
+  },
+  "failed_long": {
+    "expression": "gaan",
+    "lines": [
+      { "ja": "{d}、待ったのに……失敗。コード{code}。", "es": "Esperaste {d}... y falló {c}. Código {code}." },
+      { "ja": "うそ。{d}かけて、失敗。コード{code}。", "es": "No puede ser. {d} y falló {c}. Código {code}." }
+    ]
+  },
+  "crashed": {
+    "expression": "gaan",
+    "lines": [
+      { "ja": "落ちた。コード{code}。", "es": "Se cayó {c}. Código {code}, tras {d}." },
+      { "ja": "強制終了された。コード{code}。", "es": "Se detuvo a la fuerza {c}. Código {code}, tras {d}." }
+    ]
+  }
+}

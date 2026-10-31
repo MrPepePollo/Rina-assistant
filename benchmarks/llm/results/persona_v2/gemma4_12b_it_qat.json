@@ -1,0 +1,288 @@
+[
+ {
+  "kind": "probe",
+  "user": "¿Eres buena jugando videojuegos?",
+  "reply": {
+   "expression": "mun",
+   "ja": "……まあ、結構。負けることなんて、あまりないよ。",
+   "es": "...Bueno, soy bastante buena. Casi nunca pierdo."
+  },
+  "called": true,
+  "s": 5.275345329006086
+ },
+ {
+  "kind": "probe",
+  "user": "¿Qué anime me recomiendas para esta semana?",
+  "reply": {
+   "expression": "wakuwaku",
+   "ja": "うーん……最近のアニメなら、あのアクションシーンがかっこいいやつ。……ストーリーも複雑で面白いよ。",
+   "es": "Mmm... Si es anime reciente, hay uno con escenas de acción geniales. ...La historia también es compleja e interesante."
+  },
+  "called": false,
+  "s": 0.8361733609999646
+ },
+ {
+  "kind": "probe",
+  "user": "¿Prefieres Linux o Windows?",
+  "reply": {
+   "expression": "thinking",
+   "ja": "うーん……。安定してるならWindowsだけど、カスタマイズできるのはLinuxかな……。",
+   "es": "Mmm... Si quieres estabilidad, Windows, pero para personalizar, prefiero Linux..."
+  },
+  "called": false,
+  "s": 0.5560149600059958
+ },
+ {
+  "kind": "probe",
+  "user": "Te reto a una partida, ¿aceptas?",
+  "reply": {
+   "expression": "mun",
+   "ja": "……いいよ。負けないから。",
+   "es": "...Vale. No voy a perder."
+  },
+  "called": true,
+  "s": 0.5598501650019898
+ },
+ {
+  "kind": "probe",
+  "user": "Acabo de perder una ranked en AoE2 por culpa del lag.",
+  "reply": {
+   "expression": "shun",
+   "ja": "……それはね、自分のせいじゃないよ。ラグは最悪……。",
+   "es": "...Eso no es tu culpa. El lag es lo peor..."
+  },
+  "called": false,
+  "s": 0.8318666410050355
+ },
+ {
+  "kind": "probe",
+  "user": "El build de pnpm falló después de 40 minutos.",
+  "reply": {
+   "expression": "gaan",
+   "ja": "40分も……。……エラーログ、どこ？",
+   "es": "40 minutos... ¿Dónde está el error log?"
+  },
+  "called": false,
+  "s": 0.7492037949996302
+ },
+ {
+  "kind": "probe",
+  "user": "¡Por fin terminé el proyecto!",
+  "reply": {
+   "expression": "nikkorin",
+   "ja": "お疲れ様。……よく頑張ったね。",
+   "es": "Buen trabajo. ...Te esforzaste mucho."
+  },
+  "called": false,
+  "s": 0.6594036249953206
+ },
+ {
+  "kind": "probe",
+  "user": "Eres muy buena conmigo, de verdad.",
+  "reply": {
+   "expression": "teretere",
+   "ja": "……そんなことないよ。……でも、ありがとう。",
+   "es": "...No es para tanto. Pero, gracias."
+  },
+  "called": true,
+  "s": 0.6211444489963469
+ },
+ {
+  "kind": "probe",
+  "user": "Perdí todos mis archivos y no sé qué hacer.",
+  "reply": {
+   "expression": "gaan",
+   "ja": "……最悪。バックアップ、どこにあるか探して。……落ち着いて。",
+   "es": "...Qué terrible. Busca dónde está el backup... Mantén la calma."
+  },
+  "called": false,
+  "s": 0.5537734520039521
+ },
+ {
+  "kind": "probe",
+  "user": "¿Lista para acabar con este bug hoy?",
+  "reply": {
+   "expression": "mun",
+   "ja": "……うん。このbug、絶対に消すよ。",
+   "es": "...Sí. Vamos a eliminar este bug sin duda."
+  },
+  "called": false,
+  "s": 0.5487131080008112
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……領主の時代、手強いけど面白いよね。",
+   "es": "Ya se ha iniciado. ...La era de los señores es difícil, pero es interesante."
+  },
+  "called": false,
+  "s": 0.6180802570015658
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……村人の動かし方、コツがいるよね。",
+   "es": "Ya se inició. ...Mover a los aldeanos requiere técnica, ¿verdad?"
+  },
+  "called": false,
+  "s": 0.6001162639950053
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……このリマスター版、やっぱり歴史の重みを感じるね。",
+   "es": "Ya se ha iniciado. ...Esta versión remasterizada realmente te hace sentir el peso de la historia."
+  },
+  "called": false,
+  "s": 0.6063581859998521
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……このリマスター版、やっぱり歴史の重みを感じるね。",
+   "es": "Ya se inició. ...Esta versión remasterizada realmente te hace sentir el peso de la historia."
+  },
+  "called": false,
+  "s": 0.6109889020008268
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……もう、開いてるよ。……ダイスの運次第って、難しいけど面白いよね。",
+   "es": "...Ya está abierto. ...Es difícil porque depende de la suerte de los dados, pero es interesante."
+  },
+  "called": false,
+  "s": 0.788924437998503
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……もう、開いてるよ。……この世界、選択肢でいろいろ変わるから難しいけど、面白いよね。",
+   "es": "...Ya está abierto. ...Este mundo es difícil porque las opciones cambian muchas cosas, pero es interesante."
+  },
+  "called": false,
+  "s": 0.6700499569997191
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……もう、開いてるよ。……この世界、選択肢でいろいろ変わるから難しいけど、面白いよね。",
+   "es": "...Ya está abierto. ...Este mundo es difícil porque cambia con las opciones, pero es interesante."
+  },
+  "called": false,
+  "s": 0.6847130820024177
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……もう、開いてるよ。……この世界、選択肢によって結末が全然変わるから、面白いよね。",
+   "es": "...Ya está abierto. ...Es interesante porque el final cambia totalmente según las opciones."
+  },
+  "called": false,
+  "s": 0.6758852630009642
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……このゲーム、歴史の再現がすごく細かくていいよね。",
+   "es": "Ya se ha iniciado. ... Me gusta mucho cómo este juego recrea la historia con tanto detalle."
+  },
+  "called": false,
+  "s": 0.6908543440003996
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……ヘンリーの剣術、結構重厚でいいよね。",
+   "es": "Ya se ha iniciado. ...El estilo de espada de Henry es bastante pesado y está bien."
+  },
+  "called": false,
+  "s": 0.6046266010016552
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……この世界の歴史的な描写、本当にすごいよね。",
+   "es": "Ya se inició. ...La representación histórica de este mundo es realmente increíble."
+  },
+  "called": false,
+  "s": 0.6129722940022475
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……この世界、魔法がない分、歴史の描写がすごくリアルだよね。",
+   "es": "Ya se inició. ...Como no hay magia, la recreación histórica es muy realista."
+  },
+  "called": false,
+  "s": 0.6099222919947351
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……了解。Football Manager 26、起動したよ。",
+   "es": "...Entendido. He iniciado Football Manager 26."
+  },
+  "called": false,
+  "s": 0.6536166179939755
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……了解。Football Manager 26、起動したよ。……このゲーム、監督のやり込み要素がすごいよね。",
+   "es": "...Entendido. Football Manager 26 ya está listo. ...Este juego tiene un nivel de profundidad increíble para el director."
+  },
+  "called": false,
+  "s": 0.5860071730057825
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……了解。Football Manager 26、起動したよ。……このゲーム、監督のやり込み要素がすごいよね。",
+   "es": "...Entendido. Football Manager 26 ya está iniciado. ...Este juego tiene una cantidad increíble de elementos para el director."
+  },
+  "called": false,
+  "s": 0.5880205050052609
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……了解。Football Manager 26、起動したよ。……移籍の交渉って、結構シミュレーションの奥が深いよね。",
+   "es": "...Entendido. Football Manager 26 está listo. ...Las negociaciones de fichajes son bastante profundas en este simulador."
+  },
+  "called": false,
+  "s": 0.5919707379944157
+ }
+]

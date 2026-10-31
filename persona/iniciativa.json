@@ -1,0 +1,195 @@
+{
+ "morning": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "おはよう、セバス。",
+    "es": "Buenos días, Sebas."
+   },
+   {
+    "ja": "おはよう。今日は、何する？",
+    "es": "Buenos días. ¿Qué harás hoy?"
+   }
+  ]
+ },
+ "afternoon": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "こんにちは、セバス。",
+    "es": "Hola, Sebas."
+   },
+   {
+    "ja": "来たね。今日は、どう？",
+    "es": "Llegaste. ¿Cómo va el día?"
+   }
+  ]
+ },
+ "evening": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "こんばんは、セバス。",
+    "es": "Buenas noches, Sebas."
+   },
+   {
+    "ja": "おつかれ。今日も、がんばったね。",
+    "es": "Buen trabajo. Hoy también te esforzaste."
+   }
+  ]
+ },
+ "late": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "もう{h}時だよ。寝なくて、大丈夫？",
+    "es": "Ya son las {h}. ¿No deberías dormir?"
+   },
+   {
+    "ja": "{h}時。まだ、起きてるの？",
+    "es": "Las {h}. ¿Sigues despierto?"
+   }
+  ]
+ },
+ "chatter": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "水、飲んだ？",
+    "es": "¿Tomaste agua?"
+   },
+   {
+    "ja": "ちょっと、休憩したら？",
+    "es": "¿Y si descansas un poco?"
+   },
+   {
+    "ja": "肩、まわしてみて。",
+    "es": "Prueba a mover los hombros."
+   },
+   {
+    "ja": "今、ゲームのこと、考えてた。",
+    "es": "Estaba pensando en juegos."
+   },
+   {
+    "ja": "新しいボスの倒し方、思いついた。",
+    "es": "Se me ocurrió cómo vencer a un boss."
+   },
+   {
+    "ja": "コードは、順調？",
+    "es": "¿Va bien el código?"
+   },
+   {
+    "ja": "そのバグ、もう直った？",
+    "es": "¿Ya arreglaste ese bug?"
+   },
+   {
+    "ja": "また、夜ふかししないでね。",
+    "es": "No te desveles otra vez."
+   },
+   {
+    "ja": "次の試合、見る？",
+    "es": "¿Vas a ver el próximo partido?"
+   },
+   {
+    "ja": "一緒に、音楽でも聴く？",
+    "es": "¿Escuchamos algo de música?"
+   },
+   {
+    "ja": "なんでもない。呼んでみただけ。",
+    "es": "Nada. Solo quería llamarte."
+   },
+   {
+    "ja": "ここにいるよ。",
+    "es": "Aquí estoy."
+   },
+   {
+    "ja": "今日のごはん、もう決めた？",
+    "es": "¿Ya decidiste qué comer hoy?"
+   },
+   {
+    "ja": "ボード、新しい顔の練習中。",
+    "es": "Estoy practicando caras nuevas en el tablero."
+   }
+  ]
+ },
+ "favorite": {
+  "expression": "wakuwaku",
+  "lines": [
+   {
+    "ja": "{a}だ。いいね。",
+    "es": "¡{n}! Buena elección."
+   },
+   {
+    "ja": "あ、{a}。これ、好きでしょ。",
+    "es": "Ah, {n}. Esta te gusta, ¿verdad?"
+   }
+  ]
+ },
+ "quiet_on": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "わかった、静かにするね。",
+    "es": "Entendido, me quedo en silencio."
+   }
+  ]
+ },
+ "quiet_for": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "うん、しばらく静かにするね。",
+    "es": "Sí, me quedo en silencio un rato."
+   }
+  ]
+ },
+ "quiet_off": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "うん、また話すね。",
+    "es": "Sí, vuelvo a hablar."
+   }
+  ]
+ },
+ "outfit_uniform": {
+  "expression": "teretere",
+  "lines": [
+   {
+    "ja": "制服に、着替えるね。",
+    "es": "Me pongo el uniforme."
+   }
+  ]
+ },
+ "outfit_runners": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "いつもの服に、着替えるね。",
+    "es": "Me pongo mi ropa de siempre."
+   }
+  ]
+ },
+ "look_ack": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "見せて。ちょっと、待ってね。",
+    "es": "A ver. Espera un momento."
+   },
+   {
+    "ja": "うん、見てみる。",
+    "es": "Sí, voy a mirar."
+   }
+  ]
+ },
+ "outfit_change": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "うん、着替えるね。",
+    "es": "Sí, me cambio de ropa."
+   }
+  ]
+ }
+}

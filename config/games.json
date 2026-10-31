@@ -1,0 +1,24 @@
+{
+  "poll_seconds": 5,
+  "end_misses": 2,
+  "launch_wait_seconds": 600,
+  "brief_session_seconds": 120,
+  "resume_window_seconds": 600,
+  "bank_model": "sonnet",
+  "exclude": ["^Proton\\b", "^Steam Linux Runtime", "^Steamworks ", "^EA App$", "^Epic Games Store$"],
+  "aliases": {
+    "steam:813780": ["age", "aoe", "aoe2", "age 2", "age of empires", "age of empires 2"],
+    "steam:1295660": ["civ", "civ 7", "civ7", "civilization", "civilization 7"],
+    "steam:3551340": ["fm", "fm26", "fm 26", "football manager"],
+    "steam:1086940": ["bg3", "baldur", "baldurs gate", "baldurs gate 3"],
+    "steam:1771300": ["kcd", "kcd2", "kingdom come"],
+    "steam:550": ["l4d2", "left 4 dead", "left for dead"],
+    "steam:1790600": ["dragon ball", "sparking zero"],
+    "steam:3717070": ["wwe"],
+    "lutris:crusader-kings-iii": ["ck3", "crusader kings"],
+    "lutris:star-wars-battlefront-ii-2017": ["battlefront", "battlefront 2"],
+    "lutris:assassins-creed-shadows": ["ac shadows", "assassins creed"],
+    "lutris:marvels-spider-man-remastered": ["spiderman", "spider man"],
+    "lutris:solo-leveling-arise-overdrive": ["solo leveling"]
+  }
+}

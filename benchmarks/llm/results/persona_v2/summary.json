@@ -1,0 +1,26 @@
+{
+  "gemma4:12b-it-qat": {
+    "turnos": 26,
+    "expresiones_distintas": 8,
+    "anuncios_de_tablero": 3,
+    "dice_mal_en_juegos": 0,
+    "junbi_al_abrir": 0,
+    "aperturas_distintas": 3,
+    "aperturas": 16,
+    "formas_corteses": 0,
+    "latinas": 11,
+    "primera_frase_mediana_s": 0.6180802570015658
+  },
+  "gemma4:e4b-it-qat": {
+    "turnos": 26,
+    "expresiones_distintas": 6,
+    "anuncios_de_tablero": 2,
+    "dice_mal_en_juegos": 0,
+    "junbi_al_abrir": 0,
+    "aperturas_distintas": 3,
+    "aperturas": 16,
+    "formas_corteses": 0,
+    "latinas": 11,
+    "primera_frase_mediana_s": 0.225856372002454
+  }
+}

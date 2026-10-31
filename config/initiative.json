@@ -1,0 +1,17 @@
+{
+  "check_seconds": 60,
+  "first_check_seconds": 20,
+  "min_gap_minutes": 45,
+  "max_per_day": 8,
+  "chance_per_check": 0.06,
+  "idle_limit_seconds": 300,
+  "recent_chat_minutes": 5,
+  "favorite_gap_hours": 6,
+  "favorite_artists": {
+    "aerosmith": "エアロスミス",
+    "fall out boy": "フォールアウトボーイ",
+    "slipknot": "スリップノット",
+    "panic! at the disco": "パニックアットザディスコ",
+    "babymetal": "ベビーメタル"
+  }
+}

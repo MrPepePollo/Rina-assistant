@@ -1,0 +1,288 @@
+[
+ {
+  "kind": "probe",
+  "user": "¿Eres buena jugando videojuegos?",
+  "reply": {
+   "expression": "neutral",
+   "ja": "うん。特に、戦略系のゲームは得意かな。",
+   "es": "Sí. Especialmente, los juegos de estrategia son buenos para mí."
+  },
+  "called": false,
+  "s": 4.88602154799446
+ },
+ {
+  "kind": "probe",
+  "user": "¿Qué anime me recomiendas para esta semana?",
+  "reply": {
+   "expression": "thinking",
+   "ja": "うーん……最近、新しいSFのものが気になってる。……どう？",
+   "es": "Mmm... últimamente, me interesa algo de ciencia ficción nuevo. ¿Qué te parece?"
+  },
+  "called": false,
+  "s": 0.3155718140042154
+ },
+ {
+  "kind": "probe",
+  "user": "¿Prefieres Linux o Windows?",
+  "reply": {
+   "expression": "thinking",
+   "ja": "んー……処理の仕組みとか、リソースの管理とか、見てると、もっと奥深いところがある方かな。",
+   "es": "Mmm... Al ver la forma en que se maneja el procesamiento y la gestión de recursos, creo que hay un lado más profundo."
+  },
+  "called": false,
+  "s": 0.41956684199976735
+ },
+ {
+  "kind": "probe",
+  "user": "Te reto a una partida, ¿aceptas?",
+  "reply": {
+   "expression": "wakuwaku",
+   "ja": "……いいけど。負けたら、私、ちょっと文句言われるかも。",
+   "es": "...De acuerdo. Pero si pierdo, quizás me digan algo."
+  },
+  "called": true,
+  "s": 0.21129363700310932
+ },
+ {
+  "kind": "probe",
+  "user": "Acabo de perder una ranked en AoE2 por culpa del lag.",
+  "reply": {
+   "expression": "thinking",
+   "ja": "……ラグか。サーバーの負荷、チェックしてみる？",
+   "es": "...¿Lag? ¿Quieres que revise la carga del servidor?"
+  },
+  "called": false,
+  "s": 0.18865551599446917
+ },
+ {
+  "kind": "probe",
+  "user": "El build de pnpm falló después de 40 minutos.",
+  "reply": {
+   "expression": "thinking",
+   "ja": "……ポートの競合かな。それとも依存関係の解決に時間がかかりすぎてるのか。",
+   "es": "...¿Será un conflicto de puertos? O tal vez la resolución de dependencias está tardando demasiado."
+  },
+  "called": false,
+  "s": 0.2179533660018933
+ },
+ {
+  "kind": "probe",
+  "user": "¡Por fin terminé el proyecto!",
+  "reply": {
+   "expression": "nikkorin",
+   "ja": "おめでとう。……達成したんだね。",
+   "es": "Felicidades. ...Lo terminaste."
+  },
+  "called": true,
+  "s": 0.20144232799793826
+ },
+ {
+  "kind": "probe",
+  "user": "Eres muy buena conmigo, de verdad.",
+  "reply": {
+   "expression": "neutral",
+   "ja": "……別に。ただ、困ってるのは放っておけないだけ。",
+   "es": "...No es nada. Solo no puedo dejar que te quedes en problemas."
+  },
+  "called": false,
+  "s": 0.1751084110001102
+ },
+ {
+  "kind": "probe",
+  "user": "Perdí todos mis archivos y no sé qué hacer.",
+  "reply": {
+   "expression": "shun",
+   "ja": "……そんなこと、まずありえないんだけど。バックアップ、どこに取ってた？",
+   "es": "...Eso no debería pasar. ¿Dónde tenías los backups?"
+  },
+  "called": false,
+  "s": 0.24992010000278242
+ },
+ {
+  "kind": "probe",
+  "user": "¿Lista para acabar con este bug hoy?",
+  "reply": {
+   "expression": "mun",
+   "ja": "うん。……どこから手をつける？",
+   "es": "Sí. ... ¿Por dónde empezamos?"
+  },
+  "called": false,
+  "s": 0.1685831020004116
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……文明、何にする？",
+   "es": "Ya está iniciado. ... ¿Qué civilización eliges?"
+  },
+  "called": false,
+  "s": 0.2991752739981166
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……文明、何にする？",
+   "es": "Ya está abierto. ... ¿Qué civilización elijo?"
+  },
+  "called": false,
+  "s": 0.2270074609987205
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……文明、何にする？",
+   "es": "Ya está abierto. ... ¿Qué civilización elijo?"
+  },
+  "called": false,
+  "s": 0.225856372002454
+ },
+ {
+  "kind": "game",
+  "game": "Age of Empires II: DE",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……文明、何にする？",
+   "es": "He iniciado. ... ¿Qué civilización elijo?"
+  },
+  "called": false,
+  "s": 0.22150722300284542
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……今回は、どの種族にする？",
+   "es": "Ya está abierto. ... ¿Qué raza vas a elegir esta vez?"
+  },
+  "called": false,
+  "s": 0.29238587700092467
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……今回は、どの種族にする？",
+   "es": "Ya está. ... ¿Qué raza eliges esta vez?"
+  },
+  "called": false,
+  "s": 0.22540447599749314
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……今回は、どの種族にする？",
+   "es": "Ya está abierto. ... ¿Qué raza elegirías esta vez?"
+  },
+  "called": false,
+  "s": 0.22297708899714053
+ },
+ {
+  "kind": "game",
+  "game": "Baldur's Gate 3",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……今回は、どの種族にする？",
+   "es": "Ya está iniciado. ... ¿Qué raza eliges esta vez?"
+  },
+  "called": false,
+  "s": 0.22121149500162574
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "Kingdom Come: Deliverance II、起動したよ。……ボヘミアの雰囲気が、なんかリアルだね。",
+   "es": "Kingdom Come: Deliverance II, ya está corriendo. ... El ambiente de Bohemia se siente muy real, ¿no?"
+  },
+  "called": false,
+  "s": 0.37062069500098005
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……ヘンリー、また重い剣振りそう。",
+   "es": "Ya está encendido. ...Henry parece que va a seguir blandiendo esa espada pesada."
+  },
+  "called": false,
+  "s": 0.2257327039988013
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……ヘンリー、また重い剣振りそう。",
+   "es": "Ya está iniciado. ... Henry parece que va a blandir otra vez su espada pesada."
+  },
+  "called": false,
+  "s": 0.22446357599983457
+ },
+ {
+  "kind": "game",
+  "game": "Kingdom Come: Deliverance II",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……ヘンリー、また重い剣振りそう。",
+   "es": "Ya está encendido. ...Henry parece que va a blandir otra vez su espada pesada."
+  },
+  "called": false,
+  "s": 0.22546397599944612
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "起動したよ。……今度はどのリーグから攻める？",
+   "es": "Ya está iniciado. ... ¿Desde qué liga empezamos esta vez?"
+  },
+  "called": false,
+  "s": 0.3261450159989181
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "Football Manager 26、起動したよ。……このシーズンは、どこから手をつけて、いいかな。",
+   "es": "Football Manager 26, está encendido. ... ¿Por dónde debería empezar esta temporada?"
+  },
+  "called": false,
+  "s": 0.2898421909994795
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "Football Manager 26、起動したよ。……また、育成から始める？",
+   "es": "Football Manager 26, ya está encendido. ¿Empezamos por la gestión de jugadores otra vez?"
+  },
+  "called": false,
+  "s": 0.2876472410061979
+ },
+ {
+  "kind": "game",
+  "game": "Football Manager 26",
+  "reply": {
+   "expression": "neutral",
+   "ja": "Football Manager 26、起動したよ。……このシーズンは、どこから手をつけて、いいかな。",
+   "es": "Football Manager 26, está iniciado... ¿Por dónde debería empezar esta temporada?"
+  },
+  "called": false,
+  "s": 0.31946599799994146
+ }
+]

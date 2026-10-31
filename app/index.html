@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rina</title>
+    <style>
+      html,
+      body,
+      canvas {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+      canvas {
+        display: block;
+        outline: none;
+      }
+      /* Oculto hasta que cargue su hoja de estilos. */
+      #toolbar,
+      #composer {
+        visibility: hidden;
+      }
+      canvas {
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="face"></div>
+    <div id="toolbar" role="toolbar" aria-label="Controles de la ventana">
+      <button id="board-open" type="button" aria-label="Abrir el Rina-chan Board" title="Abrir el Rina-chan Board"></button>
+      <button id="quiet" type="button" aria-pressed="false" aria-label="Silencio" title="Silencio: Rina no habla por su cuenta"></button>
+      <button id="outfit" type="button" aria-label="Cambiar de ropa" title="Cambiar de ropa"></button>
+      <button id="view" type="button"></button>
+      <button id="larger" type="button" aria-label="Agrandar" title="Agrandar"></button>
+      <button id="smaller" type="button" aria-label="Reducir" title="Reducir"></button>
+      <button id="pin" type="button" aria-label="Siempre visible"></button>
+      <button id="close" type="button" aria-label="Cerrar" title="Cerrar"></button>
+    </div>
+    <div id="talk">
+      <div id="subtitle" aria-live="polite" hidden>
+        <p id="es"></p>
+        <p id="ja" lang="ja"></p>
+      </div>
+      <div id="composer">
+        <input id="input" type="text" placeholder="Conectando con Rina…" autocomplete="off" autofocus aria-label="Mensaje para Rina" />
+        <canvas id="mic-meter" aria-hidden="true"></canvas>
+        <button id="mic" type="button" aria-label="Mantén pulsado para hablar" title="Mantén pulsado para hablar (F8)"></button>
+      </div>
+      <p id="credit">VOICEVOX:ナースロボ＿タイプＴ</p>
+    </div>
+    <section id="board" aria-label="Rina-chan Board" hidden>
+      <div class="board-frame">
+        <div class="board-strip">
+          <div class="board-paper">
+            <header id="board-head">
+              <canvas id="board-face" class="dots" role="img" aria-label="Cara de Rina"></canvas>
+              <canvas id="board-title" class="dots" role="img" aria-label="Rina-chan Board"></canvas>
+              <div class="board-stars" aria-hidden="true">
+                <canvas id="board-star-1"></canvas>
+                <canvas id="board-star-2"></canvas>
+                <canvas id="board-star-3"></canvas>
+              </div>
+              <div class="board-time">
+                <canvas id="board-clock" class="dots" role="img"></canvas>
+                <span id="board-date"></span>
+              </div>
+              <button id="board-close" type="button">Volver con Rina</button>
+            </header>
+            <nav id="board-rail" aria-label="Widgets recientes" hidden>
+              <ol id="board-list"></ol>
+            </nav>
+            <main id="board-main"></main>
+            <div id="board-alert" aria-live="assertive" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

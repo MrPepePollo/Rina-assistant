@@ -1,0 +1,16 @@
+{
+  "base_url": "https://site.api.espn.com/apis/site/v2/sports/soccer",
+  "lookahead_days": 7,
+  "max_rows": 20,
+  "leagues": [
+    { "id": "eng.1", "name": "Premier League", "aliases": ["premier league", "premier", "liga inglesa"] },
+    { "id": "uefa.champions", "name": "Champions League", "aliases": ["champions league", "champions", "liga de campeones"] },
+    { "id": "per.1", "name": "Liga 1", "aliases": ["liga 1", "liga uno", "liga peruana", "futbol peruano"] },
+    { "id": "esp.1", "name": "LaLiga", "aliases": ["laliga", "la liga", "liga espanola"] },
+    { "id": "uefa.europa", "name": "Europa League", "aliases": ["europa league"] },
+    { "id": "conmebol.libertadores", "name": "Copa Libertadores", "aliases": ["copa libertadores", "libertadores"] },
+    { "id": "conmebol.sudamericana", "name": "Copa Sudamericana", "aliases": ["copa sudamericana", "sudamericana"] },
+    { "id": "ita.1", "name": "Serie A", "aliases": ["serie a", "liga italiana"] },
+    { "id": "ger.1", "name": "Bundesliga", "aliases": ["bundesliga", "liga alemana"] }
+  ]
+}

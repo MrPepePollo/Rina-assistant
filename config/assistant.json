@@ -1,0 +1,14 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "allowed_origins": ["rina://app"],
+  "ollama_url": "http://127.0.0.1:11434",
+  "model": "gemma4:12b-it-qat",
+  "keep_alive": "15m",
+  "num_ctx": 8192,
+  "temperature": 0.7,
+  "voicevox_url": "http://127.0.0.1:50021",
+  "history_messages": 16,
+  "database": "data/rina.db",
+  "backups_keep": 7
+}

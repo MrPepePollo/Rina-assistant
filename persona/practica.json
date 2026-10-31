@@ -1,0 +1,212 @@
+[
+ {
+  "level": 1,
+  "ja": "おはよう",
+  "reading": "おはよう",
+  "romaji": "ohayou",
+  "es": "Buenos días."
+ },
+ {
+  "level": 1,
+  "ja": "おやすみ",
+  "reading": "おやすみ",
+  "romaji": "oyasumi",
+  "es": "Buenas noches."
+ },
+ {
+  "level": 1,
+  "ja": "ありがとう",
+  "reading": "ありがとう",
+  "romaji": "arigatou",
+  "es": "Gracias."
+ },
+ {
+  "level": 1,
+  "ja": "ごめんね",
+  "reading": "ごめんね",
+  "romaji": "gomen ne",
+  "es": "Perdón."
+ },
+ {
+  "level": 1,
+  "ja": "ただいま",
+  "reading": "ただいま",
+  "romaji": "tadaima",
+  "es": "Ya volví."
+ },
+ {
+  "level": 1,
+  "ja": "おかえり",
+  "reading": "おかえり",
+  "romaji": "okaeri",
+  "es": "Bienvenido de vuelta."
+ },
+ {
+  "level": 1,
+  "ja": "がんばって",
+  "reading": "がんばって",
+  "romaji": "ganbatte",
+  "es": "Ánimo, tú puedes."
+ },
+ {
+  "level": 1,
+  "ja": "ちょっと待って",
+  "reading": "ちょっとまって",
+  "romaji": "chotto matte",
+  "es": "Espera un momento."
+ },
+ {
+  "level": 1,
+  "ja": "わかった",
+  "reading": "わかった",
+  "romaji": "wakatta",
+  "es": "Entendido."
+ },
+ {
+  "level": 1,
+  "ja": "わからない",
+  "reading": "わからない",
+  "romaji": "wakaranai",
+  "es": "No entiendo."
+ },
+ {
+  "level": 2,
+  "ja": "もう一回お願い",
+  "reading": "もういっかいおねがい",
+  "romaji": "mou ikkai onegai",
+  "es": "Otra vez, por favor."
+ },
+ {
+  "level": 2,
+  "ja": "今日は暑いね",
+  "reading": "きょうはあついね",
+  "romaji": "kyou wa atsui ne",
+  "es": "Hoy hace calor, ¿verdad?"
+ },
+ {
+  "level": 2,
+  "ja": "お腹がすいた",
+  "reading": "おなかがすいた",
+  "romaji": "onaka ga suita",
+  "es": "Tengo hambre."
+ },
+ {
+  "level": 2,
+  "ja": "このゲームは面白い",
+  "reading": "このゲームはおもしろい",
+  "romaji": "kono geemu wa omoshiroi",
+  "es": "Este juego es divertido."
+ },
+ {
+  "level": 2,
+  "ja": "一緒に遊ぼう",
+  "reading": "いっしょにあそぼう",
+  "romaji": "issho ni asobou",
+  "es": "Juguemos juntos."
+ },
+ {
+  "level": 2,
+  "ja": "今日は負けた",
+  "reading": "きょうはまけた",
+  "romaji": "kyou wa maketa",
+  "es": "Hoy perdí."
+ },
+ {
+  "level": 2,
+  "ja": "勝ったよ",
+  "reading": "かったよ",
+  "romaji": "katta yo",
+  "es": "¡Gané!"
+ },
+ {
+  "level": 2,
+  "ja": "音楽が好き",
+  "reading": "おんがくがすき",
+  "romaji": "ongaku ga suki",
+  "es": "Me gusta la música."
+ },
+ {
+  "level": 2,
+  "ja": "このアニメは最高",
+  "reading": "このアニメはさいこう",
+  "romaji": "kono anime wa saikou",
+  "es": "Este anime es lo máximo."
+ },
+ {
+  "level": 2,
+  "ja": "バグを見つけた",
+  "reading": "バグをみつけた",
+  "romaji": "bagu o mitsuketa",
+  "es": "Encontré un bug."
+ },
+ {
+  "level": 3,
+  "ja": "明日は友達と遊びます",
+  "reading": "あしたはともだちとあそびます",
+  "romaji": "ashita wa tomodachi to asobimasu",
+  "es": "Mañana saldré con mis amigos."
+ },
+ {
+  "level": 3,
+  "ja": "プログラムが動かない",
+  "reading": "プログラムがうごかない",
+  "romaji": "puroguramu ga ugokanai",
+  "es": "El programa no funciona."
+ },
+ {
+  "level": 3,
+  "ja": "もう少しゆっくり話して",
+  "reading": "もうすこしゆっくりはなして",
+  "romaji": "mou sukoshi yukkuri hanashite",
+  "es": "Habla un poco más despacio."
+ },
+ {
+  "level": 3,
+  "ja": "日本語を勉強しています",
+  "reading": "にほんごをべんきょうしています",
+  "romaji": "nihongo o benkyou shite imasu",
+  "es": "Estoy estudiando japonés."
+ },
+ {
+  "level": 3,
+  "ja": "サッカーの試合を見たい",
+  "reading": "サッカーのしあいをみたい",
+  "romaji": "sakkaa no shiai o mitai",
+  "es": "Quiero ver el partido de fútbol."
+ },
+ {
+  "level": 3,
+  "ja": "このチームは強いね",
+  "reading": "このチームはつよいね",
+  "romaji": "kono chiimu wa tsuyoi ne",
+  "es": "Este equipo es fuerte, ¿verdad?"
+ },
+ {
+  "level": 3,
+  "ja": "昨日は遅くまで働いた",
+  "reading": "きのうはおそくまではたらいた",
+  "romaji": "kinou wa osoku made hataraita",
+  "es": "Ayer trabajé hasta tarde."
+ },
+ {
+  "level": 3,
+  "ja": "次はもっと頑張る",
+  "reading": "つぎはもっとがんばる",
+  "romaji": "tsugi wa motto ganbaru",
+  "es": "La próxima me esforzaré más."
+ },
+ {
+  "level": 3,
+  "ja": "おすすめの曲を教えて",
+  "reading": "おすすめのきょくをおしえて",
+  "romaji": "osusume no kyoku o oshiete",
+  "es": "Recomiéndame una canción."
+ },
+ {
+  "level": 3,
+  "ja": "どのゲームが一番好き?",
+  "reading": "どのゲームがいちばんすき",
+  "romaji": "dono geemu ga ichiban suki",
+  "es": "¿Qué juego te gusta más?"
+ }
+]

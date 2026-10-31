@@ -1,0 +1,26 @@
+{
+  "search_model": "haiku",
+  "verify_model": "sonnet",
+  "diagnose_model": "sonnet",
+  "summary_model": "haiku",
+  "look_model": "sonnet",
+  "look_timeout_seconds": 120,
+  "search_timeout_seconds": 180,
+  "diagnose_timeout_seconds": 300,
+  "summary_timeout_seconds": 180,
+  "max_jobs": 3,
+  "offer_minutes": 10,
+  "diagnose_tail_chars": 8000,
+  "detail_chars": 2500,
+  "max_sources": 6,
+  "summary_first_delay_seconds": 300,
+  "summary_check_seconds": 3600,
+  "summary_days_back": 7,
+  "summary_min_user_messages": 4,
+  "summary_transcript_chars": 12000,
+  "read_deny": [
+    "Read(**/.env*)", "Read(**/*.pem)", "Read(**/*.key)", "Read(**/*.p12)", "Read(**/id_rsa*)", "Read(**/id_ed25519*)",
+    "Read(**/.ssh/**)", "Read(**/.aws/**)", "Read(**/.gnupg/**)", "Read(**/secrets/**)", "Read(**/credentials*)", "Read(**/*token*)",
+    "Grep(**/.env*)", "Grep(**/*.pem)", "Grep(**/*.key)", "Grep(**/secrets/**)", "Grep(**/credentials*)"
+  ]
+}

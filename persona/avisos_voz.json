@@ -1,0 +1,90 @@
+{
+ "not_heard": {
+  "expression": "thinking",
+  "lines": [
+   {
+    "ja": "ごめん、聞こえなかった。",
+    "es": "Perdón, no te escuché."
+   }
+  ]
+ },
+ "stt_failed": {
+  "expression": "shun",
+  "lines": [
+   {
+    "ja": "ごめん、今、耳が聞こえない。",
+    "es": "Perdón, ahora no puedo escucharte. Revisa el modelo de voz."
+   }
+  ]
+ },
+ "practice_on": {
+  "expression": "wakuwaku",
+  "lines": [
+   {
+    "ja": "うん、一緒に、練習しよう。",
+    "es": "Sí, practiquemos juntos."
+   }
+  ]
+ },
+ "practice_off": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "おつかれ。また、やろうね。",
+    "es": "Buen trabajo. Practiquemos otra vez."
+   }
+  ]
+ },
+ "great": {
+  "expression": "nikkorin",
+  "lines": [
+   {
+    "ja": "すごい。完璧。",
+    "es": "Excelente. Perfecto."
+   },
+   {
+    "ja": "うん、ばっちり。",
+    "es": "Sí, te salió muy bien."
+   },
+   {
+    "ja": "いいね、きれいだよ。",
+    "es": "Muy bien, sonó claro."
+   }
+  ]
+ },
+ "good": {
+  "expression": "wakuwaku",
+  "lines": [
+   {
+    "ja": "いいね、もう少し。",
+    "es": "Bien, ya casi."
+   },
+   {
+    "ja": "おしい。もう一回、いける？",
+    "es": "Casi. ¿Otra vez?"
+   }
+  ]
+ },
+ "retry": {
+  "expression": "mun",
+  "lines": [
+   {
+    "ja": "がんばって。もう一回。",
+    "es": "Ánimo. Otra vez."
+   },
+   {
+    "ja": "大丈夫。ゆっくり、言ってみて。",
+    "es": "Tranquilo. Dilo despacio."
+   }
+  ]
+ },
+ "game_busy": {
+  "expression": "neutral",
+  "lines": [
+   {
+    "ja": "ゲーム中だから、あとでね。",
+    "es": "Estás en partida: te respondo después. Ahora puedo mirar tu pantalla o cambiar la música."
+   }
+  ]
+ }
+}

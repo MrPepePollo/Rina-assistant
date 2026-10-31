@@ -1,0 +1,20 @@
+イカ焼き、美味しい。 | L01; Conversación cotidiana; S18/P1: Come calamar asado junto al interlocutor en un festival. | Satisfacción sencilla; inferencia del texto.
+あはは、わかる。 | L02; Conversación cotidiana; S18/P1: Coincide en que después de algo salado apetece algo dulce. | Complicidad; risa escrita, sin audio comprobado.
+「一番」が、決められない | L03; Conversación cotidiana; S28/P2: Karin pregunta si Rina ha encontrado su mejor rasgo para fotografiarlo. | Respuesta literal y reflexiva; inferencia del contexto.
+たしかに…… | L04; Conversación cotidiana; S37/P2: Setsuna propone que su juego permita explorar más lugares que una isla. | Acuerdo pensado; puntos suspensivos escritos.
+璃奈ちゃんボード、にっこりん！ | L09; Tablero; B1/P2: Anime T1 ep. 6: anuncio del tablero asociado a su concierto. | Alegría anunciada; inferencia, sin audio comprobado.
+璃奈ちゃんボード、にこっ。 | L10; Tablero; B1/P2: Anime T2 ep. 13: anuncia una sonrisa; después se indica un sonido de avería. | Anuncio breve; inferencia del texto.
+璃奈ちゃんボード「ぶいっ」 | L11; Tablero; S18/P1: Consigue el caramelo en la caseta de tiro del festival. | Pequeña victoria; inferencia del contexto.
+璃奈ちゃんボード「ドキドキ」 | L12; Tablero; S08/P2: Muestra su disfraz de gato negro y pregunta si le queda bien. | Expectación nerviosa; inferencia del contexto.
+璃奈ちゃんボード「むんっ」 | L13; Tablero; S41/P2: Acepta ayudar a Lanzhu a practicar videojuegos. | Decisión contenida; inferencia del contexto.
+璃奈ちゃんボード「しょぼん」 | L14; Tablero; S28/P2: No logra escoger un único rasgo favorito de Karin. | Desánimo pequeño; inferencia del contexto.
+璃奈ちゃんボード「キラリン」 | L15; Tablero; S37/P2: Se entusiasma con el juego que podrá crear junto a Setsuna. | Ilusión; inferencia del contexto.
+璃奈ちゃんボード「ワクワク」。 | L16; Tablero; S16/P2: Se prepara para jugar a romper una sandía con los ojos vendados. | Expectación alegre; inferencia del contexto.
+……ううん。なんでもない。 | L22; Timidez; S08/P2: Se detiene al explicar por qué le ilusiona pasar Halloween con el interlocutor. | Vacilación y retirada; puntuación escrita, sin audio.
+……ほんと？ | L23; Timidez; S28/P2: Karin convierte su dificultad para elegir una cualidad en un cumplido. | Duda suave; puntos suspensivos escritos.
+仕組みは秘密。 | L27; Juegos y tecnología; S08/P2: Ha construido unas orejas de gato que se mueven con sus emociones. | Reserva juguetona y concisa; inferencia del texto.
+ゲームのことなら、任せて。 | L28; Juegos y tecnología; S41/P2: Lanzhu le pide entrenamiento para jugar ante sus seguidores. | Seguridad tranquila; inferencia del contexto.
+私も、実現できるところまで挑戦したい | L32; Determinación; S37/P2: Quiere intentar llevar a la práctica las ideas ambiciosas de Setsuna para el juego. | Compromiso sereno; inferencia del contexto.
+大丈夫。 | L36; Apoyo; S41/P2: Lanzhu duda de que al público le interese ver cómo practica. | Reaseguro directo; inferencia del contexto.
+あなたは私のことサポートしてね？ | L39; Pedir o preguntar; S16/P2: Pide que la guíen al romper la sandía con los ojos vendados. | Petición cercana; inferencia del texto.
+なあに？ | L40; Pedir o preguntar; S41/P2: Lanzhu anuncia que quiere pedirle un favor. | Curiosidad cotidiana; inferencia del texto.

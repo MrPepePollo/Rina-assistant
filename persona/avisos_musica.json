@@ -1,0 +1,68 @@
+{
+  "play": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、かけるね。", "es": "Sí, pongo «{t}» de {a}." },
+    { "ja": "これ、いいよね。", "es": "Esta es buena. Suena «{t}» de {a}." },
+    { "ja": "はい、どうぞ。", "es": "Aquí tienes «{t}» de {a}." }
+  ] },
+  "best_guess": { "expression": "thinking", "lines": [
+    { "ja": "同じのは、なかった。これかな？", "es": "No encontré eso exacto. Probé con «{t}» de {a}." }
+  ] },
+  "queued": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、次に入れたよ。", "es": "Añadí «{t}» de {a} a la cola." },
+    { "ja": "入れておくね。", "es": "Dejo «{t}» de {a} en la cola." }
+  ] },
+  "not_found": { "expression": "shun", "lines": [
+    { "ja": "ごめん、見つからない。", "es": "Perdón, no encontré «{t}»." }
+  ] },
+  "paused": { "expression": "neutral", "lines": [
+    { "ja": "止めたよ。", "es": "Música en pausa." },
+    { "ja": "うん、一時停止。", "es": "Sí, la pausé." }
+  ] },
+  "resumed": { "expression": "nikkorin", "lines": [
+    { "ja": "続きから、かけるね。", "es": "Sigo con la música." }
+  ] },
+  "next": { "expression": "neutral", "lines": [
+    { "ja": "次の曲。", "es": "Siguiente canción." },
+    { "ja": "うん、飛ばすね。", "es": "Sí, la salto." }
+  ] },
+  "previous": { "expression": "neutral", "lines": [
+    { "ja": "前の曲に、戻すね。", "es": "Vuelvo a la anterior." }
+  ] },
+  "volume": { "expression": "neutral", "lines": [
+    { "ja": "音量、{v}にしたよ。", "es": "Volumen en {v}." }
+  ] },
+  "volume_unknown": { "expression": "thinking", "lines": [
+    { "ja": "今の音量、分からない。数字で、言って。", "es": "No sé el volumen actual. Dime un número, como «volumen 40»." }
+  ] },
+  "muted": { "expression": "neutral", "lines": [
+    { "ja": "音を、切り替えたよ。", "es": "Cambié el silencio." }
+  ] },
+  "now": { "expression": "wakuwaku", "lines": [
+    { "ja": "今は、これだよ。", "es": "Suena «{t}» de {a}." },
+    { "ja": "これが、かかってる。", "es": "Está sonando «{t}» de {a}." }
+  ] },
+  "nothing_playing": { "expression": "thinking", "lines": [
+    { "ja": "今は、何もかかってないよ。", "es": "Ahora no suena nada." }
+  ] },
+  "unavailable": { "expression": "shun", "lines": [
+    { "ja": "ピアに、つながらない。", "es": "No puedo conectarme a Pear. Revisa que esté abierto y con el API Server activo." }
+  ] },
+  "denied": { "expression": "shun", "lines": [
+    { "ja": "ピアに、断られちゃった。", "es": "Pear no autorizó a Rina." }
+  ] },
+  "log_off": { "expression": "neutral", "lines": [
+    { "ja": "記録、止めたよ。", "es": "Dejo de registrar lo que escuchas." }
+  ] },
+  "log_on": { "expression": "neutral", "lines": [
+    { "ja": "記録、再開するね。", "es": "Vuelvo a registrar lo que escuchas." }
+  ] },
+  "history": { "expression": "neutral", "lines": [
+    { "ja": "{p}、{d}聴いてたよ。", "es": "{P}: {D}. {x}." }
+  ] },
+  "no_history": { "expression": "thinking", "lines": [
+    { "ja": "記録に、ないよ。", "es": "No tengo registro de música {p}." }
+  ] },
+  "exposed": { "expression": "gaan", "lines": [
+    { "ja": "ピアが、外から見えてる。", "es": "Ojo: Pear escucha en toda la red. Cambia su Hostname a 127.0.0.1." }
+  ] }
+}

@@ -336,7 +336,7 @@ export class Chat {
       else void this.startListening(true);
     } else if (event.type === "heard") {
       if (event.text) this.showLine(`«${event.text}»`, "");
-    } else if (event.type === "widget_update" || event.type === "player_state") {
+    } else if (event.type === "widget_update" || event.type === "player_state" || event.type === "memory_data") {
       this.board.onServer(event);
     } else if (event.type === "game_mode") {
       // Al entrar termina primero lo que estaba diciendo; al salir aparece enseguida.

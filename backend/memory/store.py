@@ -74,11 +74,60 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TRIGGER IF NOT EXISTS summary_source_gone AFTER DELETE ON summary_sources BEGIN
   UPDATE summaries SET stale = 1 WHERE id = old.summary_id;
 END;
+CREATE TABLE IF NOT EXISTS captures (
+  token TEXT PRIMARY KEY,
+  game TEXT,
+  ja TEXT NOT NULL,
+  es TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  message_id INTEGER REFERENCES messages(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
 """
+# Los mensajes de Rina se guardan como JSON: se indexa lo que dijo, no las claves.
+_SPOKEN_SQL = """CASE WHEN {row}role = 'assistant' AND json_valid({row}text)
+  THEN coalesce(json_extract({row}text, '$.es'), '') || ' ' || coalesce(json_extract({row}text, '$.ja'), '')
+  ELSE {row}text END"""
+FTS_SCHEMA = f"""
+CREATE VIRTUAL TABLE memory_fts USING fts5(text, tokenize = 'trigram remove_diacritics 1');
+INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1);
+INSERT INTO memory_fts(rowid, text) SELECT id, {_SPOKEN_SQL.format(row="")} FROM messages;
+CREATE TRIGGER messages_fts_insert AFTER INSERT ON messages BEGIN
+  INSERT INTO memory_fts(rowid, text) VALUES (new.id, {_SPOKEN_SQL.format(row="new.")});
+END;
+CREATE TRIGGER messages_fts_delete AFTER DELETE ON messages BEGIN
+  DELETE FROM memory_fts WHERE rowid = old.id;
+END;
+"""
+TRIGRAM = 3  # Lo más corto que encuentra el índice: lo demás, como el japonés de dos caracteres, usa LIKE.
+STOPWORDS = frozenset("a al con de del el en la las lo los mi mis o para por que su sus tu tus un una y".split())
 
 
 def _now():
     return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+
+
+def search_terms(query):
+    """Palabras que deben aparecer todas. Si solo hay palabras vacías, se buscan tal cual."""
+    words = query.lower().split()
+    return [word for word in words if word not in STOPWORDS] or words
+
+
+def _spoken(row):
+    """Devuelve (subtítulo, japonés) de un mensaje."""
+    if row["role"] != "assistant":
+        return row["text"], None
+    try:
+        data = json.loads(row["text"])
+        return data.get("es", ""), data.get("ja")
+    except (json.JSONDecodeError, AttributeError):
+        return row["text"], None
+
+
+def _message_view(row):
+    es, ja = _spoken(row)
+    return {"id": row["id"], "role": row["role"], "es": es, "ja": ja, "day": row["day"], "at": row["created_at"],
+            "private": bool(row["private"]), "capture": row["capture"]}
 
 
 class MemoryStore:
@@ -89,9 +138,12 @@ class MemoryStore:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
+        self.db.execute("PRAGMA secure_delete = ON")  # Lo borrado se sobrescribe en vez de quedar en páginas libres.
         self.db.executescript(SCHEMA)
         if "private" not in {row["name"] for row in self.db.execute("PRAGMA table_info(messages)")}:
             self.db.execute("ALTER TABLE messages ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone():
+            self.db.executescript(FTS_SCHEMA)
         self.db.commit()
         self.private = self.get_setting("private") == "1"
         if path != ":memory:":
@@ -110,6 +162,104 @@ class MemoryStore:
             "SELECT role, text FROM messages WHERE role IN ('user','assistant') ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
         return [{"role": row["role"], "content": row["text"]} for row in reversed(rows)]
+
+    def message_days(self):
+        """Días con conversación, del más reciente al más antiguo."""
+        rows = self.db.execute(
+            "SELECT date(created_at, 'localtime') AS day, COUNT(*) AS messages FROM messages "
+            "WHERE role IN ('user','assistant') GROUP BY day ORDER BY day DESC").fetchall()
+        return [dict(row) for row in rows]
+
+    _MESSAGE_ROW = ("SELECT messages.id, messages.role, messages.text, messages.created_at, messages.private, "
+                    "date(messages.created_at, 'localtime') AS day, captures.token AS capture "
+                    "FROM messages LEFT JOIN captures ON captures.message_id = messages.id ")
+
+    def messages_of_day(self, day):
+        rows = self.db.execute(self._MESSAGE_ROW + "WHERE messages.role IN ('user','assistant') "
+                               "AND date(messages.created_at, 'localtime') = ? ORDER BY messages.id", (day,)).fetchall()
+        return [_message_view(row) for row in rows]
+
+    def search_messages(self, query, since=None, until=None, before_id=None, shareable=False, limit=50):
+        """Coincidencias de la más reciente a la más antigua. `shareable` deja fuera lo que no puede acabar en un resumen."""
+        terms = search_terms(query)
+        indexed = [term for term in terms if len(term) >= TRIGRAM]
+        short = [term for term in terms if len(term) < TRIGRAM]
+        sql, params = self._MESSAGE_ROW + "JOIN memory_fts ON memory_fts.rowid = messages.id WHERE messages.role IN ('user','assistant')", []
+        if indexed:
+            sql += " AND memory_fts MATCH ?"
+            params.append(" ".join('"' + term.replace('"', '""') + '"' for term in indexed))
+        for term in short:
+            sql += " AND memory_fts.text LIKE ? ESCAPE '\\'"
+            params.append("%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
+        if not terms:
+            sql += " AND 0"
+        if since:
+            sql += " AND date(messages.created_at, 'localtime') >= ?"
+            params.append(since)
+        if until:
+            sql += " AND date(messages.created_at, 'localtime') <= ?"
+            params.append(until)
+        if before_id:
+            sql += " AND messages.id < ?"
+            params.append(before_id)
+        if shareable:
+            sql += " AND messages.private = 0 AND captures.token IS NULL"
+        return [_message_view(row) for row in self.db.execute(sql + " ORDER BY messages.id DESC LIMIT ?", (*params, limit)).fetchall()]
+
+    def messages_around(self, message_id, shareable=False):
+        """El mensaje anterior y el siguiente: una coincidencia suelta no se entiende sin su pregunta o su respuesta."""
+        allowed = " AND messages.private = 0 AND captures.token IS NULL" if shareable else ""
+        where = f"WHERE messages.role IN ('user','assistant'){allowed} AND messages.id "
+        previous = self.db.execute(self._MESSAGE_ROW + where + "< ? ORDER BY messages.id DESC LIMIT 1", (message_id,)).fetchone()
+        following = self.db.execute(self._MESSAGE_ROW + where + "> ? ORDER BY messages.id LIMIT 1", (message_id,)).fetchone()
+        return [_message_view(row) for row in (previous, following) if row]
+
+    def spoken_line(self, message_id):
+        """Lo que Rina dijo en ese mensaje, para repetirlo. Solo los suyos tienen voz."""
+        row = self.db.execute("SELECT role, text FROM messages WHERE id = ? AND role = 'assistant'", (message_id,)).fetchone()
+        if not row:
+            return None
+        try:
+            data = json.loads(row["text"])
+            return {"expression": data.get("expression", "neutral"), "ja": data["ja"], "es": data["es"]}
+        except (json.JSONDecodeError, KeyError, TypeError):
+            return None
+
+    def delete_day(self, day):
+        """Borra la conversación de un día y su resumen. Fuerza el volcado del WAL para que no quede allí."""
+        cursor = self.db.execute("DELETE FROM messages WHERE date(created_at, 'localtime') = ?", (day,))
+        self.db.execute("DELETE FROM summaries WHERE scope = 'day' AND scope_key = ?", (day,))
+        self.db.commit()
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return cursor.rowcount
+
+    def add_capture(self, token, game, ja, es, detail):
+        self.db.execute("INSERT INTO captures (token, game, ja, es, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                        (token, game, ja, es, detail, _now()))
+        self.db.commit()
+
+    def link_capture(self, token, message_id):
+        self.db.execute("UPDATE captures SET message_id = ? WHERE token = ?", (message_id, token))
+        self.db.commit()
+
+    def captures(self):
+        rows = self.db.execute("SELECT token, game, ja, es, detail, created_at AS at, date(created_at, 'localtime') AS day "
+                               "FROM captures ORDER BY created_at DESC, rowid DESC").fetchall()
+        return [dict(row) for row in rows]
+
+    def captures_of_day(self, day):
+        return [row["token"] for row in self.db.execute("SELECT token FROM captures WHERE date(created_at, 'localtime') = ?", (day,))]
+
+    def captures_before(self, moment):
+        return [row["token"] for row in self.db.execute("SELECT token FROM captures WHERE created_at < ?", (moment.isoformat(timespec="seconds"),))]
+
+    def capture_tokens(self):
+        return {row["token"] for row in self.db.execute("SELECT token FROM captures")}
+
+    def delete_capture(self, token):
+        cursor = self.db.execute("DELETE FROM captures WHERE token = ?", (token,))
+        self.db.commit()
+        return cursor.rowcount > 0
 
     def set_preference(self, key, value, origin="explicit", source_message_id=None):
         self.db.execute(
@@ -177,8 +327,10 @@ class MemoryStore:
         """Mensajes no privados por fecha local, los únicos que pueden salir del PC."""
         start = datetime.datetime.combine(since, datetime.time(), datetime.UTC) - datetime.timedelta(days=1)
         rows = self.db.execute(
+            # Lo que Rina comentó de una captura describe la pantalla: tampoco sale del PC en un resumen.
             "SELECT id, role, text, created_at FROM messages WHERE private = 0 AND role IN ('user','assistant') "
-            "AND created_at >= ? ORDER BY id", (start.isoformat(timespec="seconds"),)).fetchall()
+            "AND created_at >= ? AND id NOT IN (SELECT message_id FROM captures WHERE message_id IS NOT NULL) ORDER BY id",
+            (start.isoformat(timespec="seconds"),)).fetchall()
         days = {}
         for row in rows:
             day = datetime.datetime.fromisoformat(row["created_at"]).astimezone().date()
@@ -206,6 +358,12 @@ class MemoryStore:
         query = "SELECT id, scope_key AS day, text, model, stale FROM summaries WHERE scope = 'day' ORDER BY scope_key DESC"
         rows = self.db.execute(query + (" LIMIT ?" if limit else ""), (limit,) if limit else ()).fetchall()
         return [dict(row) for row in rows]
+
+    def delete_play_history(self, name):
+        """Borra el tiempo jugado de un juego. Una partida en curso se conserva: sigue contándose."""
+        cursor = self.db.execute("DELETE FROM events WHERE kind = 'game' AND name = ? AND outcome != 'running'", (name,))
+        self.db.commit()
+        return cursor.rowcount
 
     def delete_summary(self, summary_id):
         cursor = self.db.execute("DELETE FROM summaries WHERE id = ?", (summary_id,))

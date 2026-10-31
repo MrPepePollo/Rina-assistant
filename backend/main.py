@@ -27,6 +27,7 @@ from core.game_comments import CommentBank
 from core.games import GameDirector
 from core.games import load_config as load_games_config
 from core.orchestrator import Orchestrator
+from core.recall import RecallDirector
 from core.initiative import InitiativeDirector
 from core.music import MusicDirector
 from core.persona import character_prompt, load_board_calls
@@ -34,6 +35,7 @@ from core.summaries import DailySummary
 from core.widgets import BoardDirector
 from llm.ollama import OllamaClient
 from memory.backups import BackupError, backup_database
+from memory.captures import CaptureStore
 from memory.store import MemoryStore
 from stt.whisper import SpeechError, Transcriber
 from tools.games import launch, load_catalog, scan_running
@@ -50,6 +52,7 @@ MUSIC_POLL_S = 15
 SPEECH_CHECK_S = 60
 BACKUP_FIRST_DELAY_S = 60
 BACKUP_CHECK_S = 3600
+CAPTURES_CHECK_S = 3600
 
 
 class Voice:
@@ -88,12 +91,13 @@ def build_orchestrator():
     def current_game():
         return next((session.game.name for session in games.sessions.values()), None)
 
-    delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game)
+    captures = CaptureStore(memory, os.environ.get("RINA_CAPTURES", ROOT / "data" / "capturas"), CONFIG["captures_keep_days"])
+    delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game, captures=captures)
     pear = PearClient(os.environ.get("RINA_PEAR_TOKEN", ROOT / "data" / "pear.token"))
     music = MusicDirector(memory, pear, media=media)
     orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
                                 tablero=BoardDirector(SportsClient(), media=media), stt=stt,
-                                initiative=InitiativeDirector(memory, idle_reader=idle_seconds))
+                                initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures))
     orchestrator.media = media
     orchestrator.summary = DailySummary(memory, claude, claude_config)
     return orchestrator
@@ -141,6 +145,16 @@ async def watch_backups(orchestrator):
     while True:
         await run_backup(orchestrator.memory.path)
         await asyncio.sleep(BACKUP_CHECK_S)
+
+
+async def watch_captures(orchestrator):
+    """Las capturas caducan aunque nadie abra el widget."""
+    while True:
+        try:
+            orchestrator.recall.captures.purge()
+        except (sqlite3.Error, OSError) as exc:
+            LOG.error("No se pudieron caducar las capturas", exc_info=exc)
+        await asyncio.sleep(CAPTURES_CHECK_S)
 
 
 async def run_backup(database):
@@ -207,7 +221,7 @@ async def lifespan(app):
     app.state.orchestrator = build_orchestrator()
     app.state.token = load_token()
     watchers = [start_task(watch(app.state.orchestrator), watch.__name__)
-                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups)]
+                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures)]
     LOG.info("Backend listo")
     yield
     LOG.info("Backend detenido")
@@ -342,6 +356,17 @@ async def media_file(media_id: str, request: Request):
         "X-Content-Type-Options": "nosniff", "Cache-Control": "max-age=86400"})
 
 
+@app.get("/captures/{token}")
+async def capture_file(token: str, request: Request):
+    """Solo para la app: su identificador aleatorio se entrega por el WebSocket, que también comprueba el origen."""
+    origin = request.headers.get("origin")
+    data = request.app.state.orchestrator.recall.captures.read(token) if origin in CONFIG["allowed_origins"] else None
+    if data is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return Response(data, media_type="image/png", headers={
+        "Access-Control-Allow-Origin": origin, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
 @app.websocket("/ws")
 async def chat(socket: WebSocket):
     # Sin esto, cualquier página abierta en el navegador podría conectarse a localhost.
@@ -407,6 +432,19 @@ async def chat(socket: WebSocket):
         except (WebSocketDisconnect, RuntimeError):
             pass
 
+    async def replay_message(message_id):
+        try:
+            async with turn:
+                await orchestrator.replay(message_id, socket.send_json, socket.send_bytes)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def send_memory(message):
+        """Tras borrar, la misma respuesta deja el widget al día."""
+        view = message.get("view")
+        await socket.send_json({"type": "memory_data", "view": view, "seq": message.get("seq"),
+                                "data": orchestrator.recall.view(view, message.get("day"), message.get("query"))})
+
     async def player_command(action, seconds):
         try:
             await socket.send_json({"type": "player_state", "song": await orchestrator.music.player(action, seconds)})
@@ -446,6 +484,14 @@ async def chat(socket: WebSocket):
                 orchestrator.board_open = bool(message.get("open"))
             elif message.get("type") == "refresh":
                 in_background(refresh_widget(message.get("id"), message.get("spec")))
+            elif message.get("type") == "memory":
+                await send_memory(message)
+            elif message.get("type") == "memory_delete":
+                orchestrator.recall.delete(message.get("what"), message.get("target"))
+                await send_memory(message)
+            elif message.get("type") == "replay" and isinstance(message.get("id"), int):
+                await cancel_current()
+                current = start_task(replay_message(message["id"]), "replay")
             elif message.get("type") == "player":
                 in_background(player_command(message.get("action"), message.get("seconds")))
             elif message.get("type") == "cancel":

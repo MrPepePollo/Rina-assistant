@@ -1,7 +1,7 @@
 // Rina-chan Board: ocupa toda la ventana mientras el modelo descansa. Los datos llegan como texto y se dibujan aquí.
 import "@fontsource/dotgothic16/400.css";
 import "./board.css";
-import { dotIcon, dotImage, dotText, dotWidth, faceRows, paintDots, paintStar, paintText } from "./dotFont";
+import { dotIcon, dotImage, dotText, dotWidth, faceRows, forgetImage, paintDots, paintStar, paintText } from "./dotFont";
 
 const MEDIA_BASE = "http://127.0.0.1:8765";
 
@@ -57,17 +57,67 @@ export type Widget = { open: boolean; title: string } & (
   | { type: "command"; ok: boolean; code: number; duration: string; lines: string[] }
   | { type: "practice"; ja: string; reading: string; romaji: string; es: string; level: number; heard: string | null; score: number | null;
       parts: { text: string; ok: boolean }[]; streak: number; mastered: number; total: number }
+  | { type: "history"; query?: string; day?: string | null }
+  | { type: "captures" }
+  | { type: "memory" }
 );
+
+interface TalkLine {
+  id: number;
+  role: "user" | "assistant";
+  es: string;
+  ja: string | null;
+  day: string;
+  at: string;
+  private: boolean;
+  capture: string | null;
+}
+
+type MemoryView = "history" | "captures" | "memory";
+
+interface HistoryData {
+  days: { day: string; messages: number }[];
+  day: string | null;
+  query: string;
+  messages?: TalkLine[];
+  results?: TalkLine[];
+}
+
+interface CapturesData {
+  captures: { token: string; game: string | null; ja: string; es: string; detail: string; at: string; day: string }[];
+  keepDays: number | null;
+  private: boolean;
+}
+
+interface MemoryData {
+  private: boolean;
+  preferences: { key: string; value: string; origin: string }[];
+  summaries: { id: number; day: string; text: string; stale: number }[];
+  musicLog: boolean;
+  musicDays: number;
+  artists: { artist: string; seconds: number }[];
+  games: { name: string; seconds: number }[];
+}
 
 export type ServerUpdate =
   | { type: "widget_update"; id: number; widget: Widget | null }
-  | { type: "player_state"; song: SongState | null };
+  | { type: "player_state"; song: SongState | null }
+  | { type: "memory_data"; view: MemoryView; seq: number; data: unknown };
 
 const SUGGESTIONS = ["¿Qué partidos hay hoy de la Premier?", "¿Cuándo sale GTA 6?", "¿Qué noticias hay de Age of Empires?", "¿Qué suena?"];
 const MAX_HISTORY = 30;
 const OPEN_MS = 460;
 const CLOSE_MS = 220;
 const REFRESH_MS = 30000;
+const MEMORY_WIDGETS: { type: MemoryView; title: string }[] = [
+  { type: "history", title: "Historial" },
+  { type: "captures", title: "Lo que vi" },
+  { type: "memory", title: "Memoria" },
+];
+const MEMORY_TIMEOUT_MS = 4000;
+const SEARCH_DELAY_MS = 250;
+const ARM_MS = 4000;
+const BACKUP_NOTE = "Lo que borres sigue en las copias de seguridad hasta que caduquen, como máximo 7 días.";
 const PLAYER_POLL_MS = 3000;
 const NEWS_CYCLE_MS = 7000;
 const BLINK_EVERY_MS = 4200;
@@ -89,6 +139,38 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: stri
 function clockOf(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function isMemoryView(type: string): type is MemoryView {
+  return MEMORY_WIDGETS.some((widget) => widget.type === type);
+}
+
+function timeOf(iso: string): string {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function dayLabel(day: string): string {
+  const date = new Date(`${day}T12:00:00`);
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`;
+}
+
+function minutesLabel(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/** Marca las palabras buscadas sin pasar por HTML: el texto viene de la conversación. */
+function highlighted(node: HTMLElement, text: string, query: string): HTMLElement {
+  const words = query.trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) {
+    node.textContent = text;
+    return node;
+  }
+  text.split(new RegExp(`(${words.join("|")})`, "gi")).forEach((part, index) => {
+    node.append(index % 2 ? element("mark", undefined, part) : part);
+  });
+  return node;
 }
 
 function reducedMotion(): boolean {
@@ -116,6 +198,8 @@ export class RinaBoard {
   private running: (() => void)[] = [];
   private readonly expanded = new Set<string>();
   private songView: ((song: SongState | null) => void) | null = null;
+  private memorySeq = 0;
+  private memoryView: ((data: unknown) => void) | null = null;
   isOpen = false;
 
   constructor(
@@ -133,6 +217,7 @@ export class RinaBoard {
     (document.getElementById("board-close") as HTMLElement).addEventListener("click", () => void this.close());
     this.enableDrag(document.getElementById("board-head") as HTMLElement);
     this.renderEmpty();
+    this.renderMemoryLinks();
     window.addEventListener("resize", () => this.layoutOrigin());
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.isOpen && !(event.target instanceof HTMLInputElement)) void this.close();
@@ -164,7 +249,7 @@ export class RinaBoard {
   /** Lo pedido se abre y pasa al frente. Lo que ocurrió por su cuenta solo queda en la lista. */
   receive(widget: Widget): void {
     // Un solo reproductor: una canción nueva actualiza el que ya estaba en la lista.
-    const single = widget.type === "song" || widget.type === "practice";
+    const single = widget.type === "song" || widget.type === "practice" || isMemoryView(widget.type);
     const existing = single ? this.history.findIndex((entry) => entry.widget.type === widget.type) : -1;
     if (existing >= 0) this.history.splice(existing, 1);
     const entry = { id: this.nextId++, widget, at: new Date() };
@@ -180,6 +265,10 @@ export class RinaBoard {
   onServer(update: ServerUpdate): void {
     if (update.type === "player_state") {
       this.songView?.(update.song);
+      return;
+    }
+    if (update.type === "memory_data") {
+      if (update.seq === this.memorySeq) this.memoryView?.(update.data);
       return;
     }
     const entry = this.history.find((candidate) => candidate.id === update.id);
@@ -235,6 +324,8 @@ export class RinaBoard {
     for (const stop of this.running) stop();
     this.running = [];
     this.songView = null;
+    this.memoryView = null;
+    this.memorySeq++;
   }
 
   async close(): Promise<void> {
@@ -323,11 +414,33 @@ export class RinaBoard {
     main.scrollTop = 0;
   }
 
+  /** Historial, Lo que vi y Memoria siempre están a mano; no se mezclan con lo reciente. */
+  private renderMemoryLinks(): void {
+    (document.getElementById("board-memory") as HTMLElement).replaceChildren(
+      ...MEMORY_WIDGETS.map(({ type, title }) => {
+        const button = element("button", "rail-item");
+        button.type = "button";
+        if (this.active?.widget.type === type) button.setAttribute("aria-current", "true");
+        button.append(dotIcon(type, 2), element("span", "rail-title", title));
+        button.addEventListener("click", () => this.openMemory(type));
+        const item = element("li");
+        item.append(button);
+        return item;
+      }),
+    );
+  }
+
+  /** Sin voz: abrirlo con un clic no necesita que Rina lo anuncie. */
+  private openMemory(type: MemoryView): void {
+    const existing = this.history.find((entry) => entry.widget.type === type);
+    if (existing) this.select(existing);
+    else this.receive({ type, open: true, title: MEMORY_WIDGETS.find((widget) => widget.type === type)?.title ?? type } as Widget);
+  }
+
   private renderRail(): void {
-    const rail = document.getElementById("board-rail") as HTMLElement;
-    rail.hidden = this.history.length === 0;
+    this.renderMemoryLinks();
     (document.getElementById("board-list") as HTMLElement).replaceChildren(
-      ...this.history.map((entry) => {
+      ...this.history.filter((entry) => !isMemoryView(entry.widget.type)).map((entry) => {
         const button = element("button", "rail-item");
         button.type = "button";
         button.title = entry.widget.title;
@@ -359,7 +472,6 @@ export class RinaBoard {
     }
     box.append(list);
     (document.getElementById("board-main") as HTMLElement).replaceChildren(box);
-    (document.getElementById("board-rail") as HTMLElement).hidden = true;
   }
 
   private heading(title: string, side?: string, logo?: string | null): HTMLElement {
@@ -435,6 +547,15 @@ export class RinaBoard {
         break;
       case "practice":
         this.renderPractice(root, widget);
+        break;
+      case "history":
+        this.renderHistory(root, widget);
+        break;
+      case "captures":
+        this.renderCaptures(root);
+        break;
+      case "memory":
+        this.renderMemory(root);
         break;
     }
     return root;
@@ -894,6 +1015,258 @@ export class RinaBoard {
       root.append(result);
     }
     root.append(element("p", "practice-note", "Mide si se te entiende, no tu acento: compara lo que el reconocimiento oyó con la frase."));
+  }
+
+  // Memoria
+
+  /** Pide los datos de un widget; también tras borrar, porque la respuesta trae la vista ya actualizada. */
+  private memoryRequest<T>(view: MemoryView, extra: Record<string, unknown>, show: (data: T) => void, box: HTMLElement): void {
+    const seq = ++this.memorySeq;
+    const timer = window.setTimeout(() => {
+      if (seq === this.memorySeq) box.replaceChildren(element("p", "memory-empty", "No pude leer la memoria. Revisa que Rina siga conectada."));
+    }, MEMORY_TIMEOUT_MS);
+    this.running.push(() => clearTimeout(timer));
+    this.memoryView = (data) => {
+      clearTimeout(timer);
+      show(data as T);
+    };
+    this.api.request({ type: extra.what ? "memory_delete" : "memory", view, seq, ...extra });
+  }
+
+  /** Borrar no se puede deshacer: el primer clic arma el botón y solo el segundo borra. */
+  private dangerButton(label: string, armedLabel: string, action: () => void): HTMLButtonElement {
+    const button = element("button", "danger-button", label);
+    button.type = "button";
+    let disarm = 0;
+    button.addEventListener("click", () => {
+      if (button.classList.contains("is-armed")) {
+        clearTimeout(disarm);
+        action();
+        return;
+      }
+      button.classList.add("is-armed");
+      button.textContent = armedLabel;
+      disarm = window.setTimeout(() => {
+        button.classList.remove("is-armed");
+        button.textContent = label;
+      }, ARM_MS);
+    });
+    return button;
+  }
+
+  private talkRow(line: TalkLine, query: string): HTMLElement {
+    const rina = line.role === "assistant";
+    const item = element("li", rina ? "is-rina" : "is-sebas");
+    const body = element("div");
+    body.append(highlighted(element("p", "talk-text"), line.es, query));
+    if (line.ja) {
+      const ja = highlighted(element("p", "talk-ja"), line.ja, query);
+      ja.lang = "ja";
+      body.append(ja);
+    }
+    if (line.private || line.capture) {
+      const tags = element("div", "talk-tags");
+      if (line.private) tags.append(element("span", "tag", "Modo privado"));
+      if (line.capture) {
+        const open = element("button", "tag", "Ver captura");
+        open.type = "button";
+        open.addEventListener("click", () => this.openMemory("captures"));
+        tags.append(open);
+      }
+      body.append(tags);
+    }
+    item.append(element("span", "talk-time", timeOf(line.at)), body);
+    if (rina && line.ja) {
+      const play = element("button", "icon-button talk-play");
+      play.type = "button";
+      play.setAttribute("aria-label", "Escuchar de nuevo");
+      play.title = "Escuchar de nuevo";
+      play.append(dotIcon("play", 2));
+      play.addEventListener("click", () => this.api.request({ type: "replay", id: line.id }));
+      item.append(play);
+    }
+    return item;
+  }
+
+  private renderHistory(root: HTMLElement, widget: Extract<Widget, { type: "history" }>): void {
+    const head = this.heading("HISTORIAL");
+    const input = element("input", "memory-input");
+    input.type = "search";
+    input.placeholder = "Buscar en lo que hablamos…";
+    input.setAttribute("aria-label", "Buscar en el historial");
+    input.value = widget.query ?? "";
+    const picker = element("div", "day-picker");
+    const tools = element("div", "history-tools");
+    tools.append(input, picker);
+    const list = element("div");
+    const foot = element("div");
+    root.append(head, tools, list, foot);
+    let day = widget.day ?? null;
+    const load = (extra: Record<string, unknown> = {}): void => {
+      this.memoryRequest<HistoryData>("history", { day, query: input.value, ...extra }, show, list);
+    };
+    const show = (data: HistoryData): void => {
+      day = data.day;
+      widget.day = day;
+      widget.query = data.query;
+      this.renderDayPicker(picker, data, (next) => {
+        day = next;
+        input.value = "";
+        load();
+      });
+      const rows = element("ul", "talk-list");
+      if (data.query) {
+        const results = data.results ?? [];
+        let shown = "";
+        for (const line of results) {
+          if (line.day !== shown) rows.append(element("li", "group-label", dayLabel(line.day)));
+          shown = line.day;
+          rows.append(this.talkRow(line, data.query));
+        }
+        list.replaceChildren(results.length ? rows : element("p", "memory-empty", `Nada sobre «${data.query}».`));
+        foot.replaceChildren(element("p", "memory-note", results.length ? `${results.length} ${results.length === 1 ? "mensaje" : "mensajes"}, del más reciente al más antiguo.` : ""));
+        return;
+      }
+      for (const line of data.messages ?? []) rows.append(this.talkRow(line, ""));
+      list.replaceChildren((data.messages ?? []).length ? rows : element("p", "memory-empty", "Todavía no hay conversaciones."));
+      const nodes: HTMLElement[] = [element("p", "memory-note", `Rina repite cada frase con voz nueva: el audio nunca se guarda. ${BACKUP_NOTE}`)];
+      if (day) {
+        const target = day;
+        const row = element("div", "capture-foot");
+        row.append(this.dangerButton("Borrar este día", "¿Conversación, resumen y capturas? Pulsa otra vez", () => load({ what: "day", target })));
+        nodes.push(row);
+      }
+      foot.replaceChildren(...nodes);
+    };
+    let typing = 0;
+    this.running.push(() => clearTimeout(typing));
+    input.addEventListener("input", () => {
+      clearTimeout(typing);
+      typing = window.setTimeout(load, SEARCH_DELAY_MS);
+    });
+    // Aquí Esc limpia la búsqueda; cerrar el tablero queda para el resto de la ventana.
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && input.value) {
+        event.stopPropagation();
+        input.value = "";
+        load();
+      }
+    });
+    load();
+  }
+
+  private renderDayPicker(picker: HTMLElement, data: HistoryData, go: (day: string) => void): void {
+    const days = data.days.map((item) => item.day);
+    const index = data.day ? days.indexOf(data.day) : -1;
+    const step = (icon: string, label: string, target: string | undefined): HTMLButtonElement => {
+      const button = element("button", "icon-button");
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.disabled = !target;
+      button.append(dotIcon(icon, 2));
+      if (target) button.addEventListener("click", () => go(target));
+      return button;
+    };
+    if (data.query) {
+      picker.replaceChildren();
+      return;
+    }
+    picker.replaceChildren(step("previous", "Día anterior", days[index + 1]), element("span", "day-label", data.day ? dayLabel(data.day) : "Sin días"), step("next", "Día siguiente", index > 0 ? days[index - 1] : undefined));
+  }
+
+  private renderCaptures(root: HTMLElement): void {
+    const list = element("div");
+    root.append(this.heading("LO QUE VI"), list);
+    const load = (extra: Record<string, unknown> = {}): void => {
+      this.memoryRequest<CapturesData>("captures", extra, show, list);
+    };
+    const show = (data: CapturesData): void => {
+      const notes = [
+        data.keepDays ? `Solo las que pediste. Se borran solas a los ${data.keepDays} días y no vuelven a salir del PC.` : "",
+        data.private ? "Modo privado activo: lo que mires ahora no se guarda." : "",
+      ].filter(Boolean).join(" ");
+      const note = element("p", "memory-note", notes);
+      if (!data.captures.length) {
+        list.replaceChildren(element("p", "memory-empty", "Aún no hay capturas. Dile a Rina «mira mi pantalla»."), note);
+        return;
+      }
+      const rows = element("ul", "capture-list");
+      for (const capture of data.captures) rows.append(this.captureRow(capture, (token) => load({ what: "capture", target: token })));
+      list.replaceChildren(rows, note);
+    };
+    load();
+  }
+
+  private captureRow(capture: CapturesData["captures"][number], remove: (token: string) => void): HTMLElement {
+    const url = `${MEDIA_BASE}/captures/${capture.token}`;
+    const item = element("li", "capture-item");
+    const shot = element("button", "capture-shot");
+    shot.type = "button";
+    shot.setAttribute("aria-label", "Ver la captura a tamaño real");
+    shot.setAttribute("aria-expanded", "false");
+    shot.append(dotImage(url, { columns: 184, rows: 104, dot: 1, gap: 0, cover: true, fallback: () => element("span", "meta", "No disponible") }));
+    // La imagen real solo se pide al ampliarla.
+    shot.addEventListener("click", () => {
+      if (!shot.querySelector("img")) {
+        const photo = element("img");
+        photo.alt = capture.detail;
+        photo.crossOrigin = "anonymous";
+        photo.src = url;
+        shot.append(photo);
+      }
+      const open = item.classList.toggle("is-open");
+      shot.setAttribute("aria-expanded", String(open));
+    });
+    const info = element("div", "capture-info");
+    info.append(element("h3", undefined, capture.game ?? "Escritorio"), element("p", "talk-text", capture.es));
+    const ja = element("p", "talk-ja", capture.ja);
+    ja.lang = "ja";
+    info.append(ja);
+    if (capture.detail) info.append(element("p", "prose", capture.detail));
+    const foot = element("div", "capture-foot");
+    foot.append(element("span", "meta", `${dayLabel(capture.day)} · ${timeOf(capture.at)}`), this.dangerButton("Borrar", "¿Seguro? Pulsa otra vez", () => {
+      forgetImage(url);
+      remove(capture.token);
+    }));
+    info.append(foot);
+    item.append(shot, info);
+    return item;
+  }
+
+  private renderMemory(root: HTMLElement): void {
+    const body = element("div");
+    root.append(this.heading("MEMORIA"), body);
+    const load = (extra: Record<string, unknown> = {}): void => {
+      this.memoryRequest<MemoryData>("memory", extra, show, body);
+    };
+    const section = (title: string, rows: HTMLElement[], empty: string, action?: HTMLElement): HTMLElement => {
+      const box = element("section", "memory-section");
+      const heading = element("h3", undefined, title);
+      if (action && rows.length) heading.append(action);
+      const list = element("ul", "memory-rows");
+      list.append(...rows);
+      box.append(heading, rows.length ? list : element("p", "memory-empty", empty));
+      return box;
+    };
+    const row = (text: string, value: string | null, action: HTMLElement | null): HTMLElement => {
+      const item = element("li");
+      item.append(element("p", undefined, text));
+      if (value) item.append(element("span", "memory-value", value));
+      if (action) item.append(action);
+      return item;
+    };
+    const show = (data: MemoryData): void => {
+      const erase = (what: string, target?: string | number): HTMLElement => this.dangerButton("Borrar", "¿Seguro?", () => load({ what, target }));
+      body.replaceChildren(
+        section("Lo que me pediste recordar", data.preferences.map((item) => row(item.value, item.origin === "inferred" ? "Deducido" : null, erase("preference", item.key))), "Dime «recuerda que…» y aparecerá aquí."),
+        section("Resúmenes diarios", data.summaries.map((item) => row(`${dayLabel(item.day)}: ${item.text}`, item.stale ? "Incompleto: Rina ya no lo usa" : null, erase("summary", item.id))), "Rina resume cada día terminado, sin lo dicho en modo privado."),
+        section(`Música, últimos ${data.musicDays} días${data.musicLog ? "" : " (registro en pausa)"}`, data.artists.map((item) => row(item.artist, minutesLabel(item.seconds), null)), "Aún no hay música registrada.", this.dangerButton("Borrar todo", "¿Seguro?", () => load({ what: "music" }))),
+        section("Tiempo jugado", data.games.map((item) => row(item.name, minutesLabel(item.seconds), erase("game", item.name))), "Aún no hay partidas registradas."),
+        element("p", "memory-note", `${data.private ? "Modo privado activo. " : ""}${BACKUP_NOTE}`),
+      );
+    };
+    load();
   }
 
   // Comando

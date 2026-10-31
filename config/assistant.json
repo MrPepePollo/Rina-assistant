@@ -10,5 +10,6 @@
   "voicevox_url": "http://127.0.0.1:50021",
   "history_messages": 16,
   "database": "data/rina.db",
-  "backups_keep": 7
+  "backups_keep": 7,
+  "captures_keep_days": 30
 }

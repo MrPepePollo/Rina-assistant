@@ -134,6 +134,10 @@ const ICONS: Record<string, string> = {
   close: ".......|.#...#.|..#.#..|...#...|..#.#..|.#...#.|.......",
   practice: "#######|#.....#|#..#..#|#.###.#|#..#..#|#.#.#.#|#######",
   mic: "..###..|..###..|..###..|#.###.#|#..#..#|.#####.|...#...",
+  history: ".#####.|#.....#|#.#.#.#|#.....#|.####.#|.....##|.......",
+  captures: ".......|.##....|#######|#..#..#|#.###.#|#..#..#|#######",
+  memory: "..###..|.#...#.|#.#.#.#|#..#..#|.#.#.#.|..###..|...#...",
+  trash: "..###..|#######|.#.#.#.|.#.#.#.|.#.#.#.|.#.#.#.|.#####.",
   ok: ".......|......#|.....#.|#...#..|.#.#...|..#....|.......",
   bad: ".......|#.....#|.#...#.|..#.#..|...#...|..#.#..|.#...#.",
 };
@@ -183,6 +187,13 @@ function loadPixels(url: string, columns: number, rows: number, cover: boolean):
   imageCache.set(key, job);
   job.catch(() => imageCache.delete(key));
   return job;
+}
+
+/** Una captura borrada no debe seguir en memoria, ni siquiera reducida. */
+export function forgetImage(url: string): void {
+  for (const key of imageCache.keys()) {
+    if (key.startsWith(`${url}|`)) imageCache.delete(key);
+  }
 }
 
 /** Una imagen real convertida en LED: cada punto toma el color de su zona y se enciende al azar, una sola vez. */

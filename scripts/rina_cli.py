@@ -6,7 +6,7 @@
   rina show                Muestra a Rina durante una partida, por si la detección se quedó colgada.
   rina escucha             Empieza o termina de escuchar. Pensado para un atajo de teclado del sistema.
   rina alternar            Muestra u oculta a Rina.
-  rina mira                Le enseña tu pantalla a Rina: la captura sale hacia Claude y luego se borra.
+  rina mira                Le enseña tu pantalla a Rina: la captura sale hacia Claude y queda una copia en «Lo que vi».
   rina memoria [borrar]    Muestra lo que Rina recuerda de ti y permite borrarlo.
   rina notify ...          Lo usa el hook de zsh; lee el comando por la entrada estándar.
 """

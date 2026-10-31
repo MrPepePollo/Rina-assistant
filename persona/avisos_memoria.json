@@ -1,0 +1,18 @@
+{
+  "open_history": { "expression": "nikkorin", "lines": [
+    { "ja": "今までの話、出すね。", "es": "Aquí está lo que hemos hablado." }
+  ] },
+  "open_captures": { "expression": "nikkorin", "lines": [
+    { "ja": "見たもの、出すね。", "es": "Esto es lo que he visto." }
+  ] },
+  "open_memory": { "expression": "nikkorin", "lines": [
+    { "ja": "覚えていること、出すね。", "es": "Esto es lo que recuerdo de ti." }
+  ] },
+  "not_found": { "expression": "thinking", "lines": [
+    { "ja": "うーん、記録にないよ。", "es": "No tengo nada de eso en el historial." },
+    { "ja": "探したけど、見つからない。", "es": "Lo busqué, pero no lo encuentro." }
+  ] },
+  "found_in_game": { "expression": "neutral", "lines": [
+    { "ja": "{d}の話だよ。ボードに、残しておくね。", "es": "Fue {w}. Te lo dejo en el tablero." }
+  ] }
+}

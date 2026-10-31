@@ -525,7 +525,7 @@ Se eligió turbo porque `small` confundía justo lo que Sebas dirá: «Premier»
 - **Iniciativa sin LLM:** saludo diario según la hora, aviso de madrugada, comentario si suena un artista favorito y charlas breves. Como máximo 8 al día, con 45 minutos entre charlas y al azar.
 - **Cuándo calla:** en silencio, durante partidas o práctica, oculta, a menos de 5 minutos de conversar o si Sebas lleva más de 5 minutos sin usar teclado ni ratón (`GetIdletime` de GNOME).
 - **El silencio calla lo no pedido:** los avisos de comandos y partidas se ven y se guardan, pero sin voz. Lo que Sebas pide siempre suena. «Silencio por 30 minutos» termina solo y sobrevive a un reinicio.
-- **Captura:** nunca sin pedirla. `gnome-screenshot` escribe en una carpeta temporal, Claude (Sonnet) solo puede leer esa carpeta y la imagen se borra al terminar. **La imagen sale del PC y puede contener cualquier cosa que haya en pantalla:** el filtro de secretos no funciona con imágenes.
+- **Captura:** nunca sin pedirla. `gnome-screenshot` escribe en una carpeta temporal, Claude (Sonnet) solo puede leer esa carpeta y esa carpeta se borra al terminar. Desde la Fase B queda una copia local en «Lo que vi». **La imagen sale del PC y puede contener cualquier cosa que haya en pantalla:** el filtro de secretos no funciona con imágenes.
 - **Durante una partida:** la respuesta se oye, sin abrir el tablero sobre el juego.
 - **Cada traje es un PMX:** cambiar de ropa recarga la página, y con ello se vacía la lista de widgets.
 - **`setShape` con lista vacía:** en X11 deja la ventana invisible, al contrario de lo que indica la documentación. Siempre se envía el rectángulo completo.
@@ -587,13 +587,30 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 ### Fase B — Memoria que se puede ver
 
-Encaja con «preferencias y resúmenes visibles y borrables», que hoy solo se cumple con `rina memoria`.
+**Estado:** terminada el 2026-10-31. Se probó con la app real, datos de ejemplo, Gemma y VOICEVOX, y Sebas la probó y le gustó.
 
-- [ ] **Widget «Historial»:** conversaciones por día, con voz y subtítulos, y búsqueda (FTS5, ya prevista en el plan).
-- [ ] **Widget «Lo que vi»:** capturas guardadas junto al comentario de Rina y la partida.
-- [ ] **Reglas de las capturas:** solo las que Sebas pida, en `data/capturas/` con permisos privados; nada en modo privado; nunca entran en los resúmenes ni se reenvían; borrado individual y caducidad.
-- [ ] **Widget «Memoria»:** preferencias, resúmenes, música y tiempo jugado, con borrado.
-- [ ] **Que Rina lo use:** «¿qué me dijiste ayer de los mongoles?» responde buscando en el historial, y el código da las fechas.
+- [x] **Widget «Historial»:** conversaciones por día, con voz y subtítulos, y búsqueda FTS5 (`memory_fts`, `trigram` sin acentos; los términos de menos de tres caracteres usan `LIKE`).
+- [x] **Widget «Lo que vi»:** capturas guardadas junto al comentario de Rina y la partida, en puntos y a tamaño real al pulsarlas.
+- [x] **Reglas de las capturas:** solo las que Sebas pida, en `data/capturas/` con permisos privados; nada en modo privado; nunca entran en los resúmenes ni se reenvían; borrado individual y caducidad a los 30 días.
+- [x] **Widget «Memoria»:** preferencias, resúmenes, música y tiempo jugado, con borrado.
+- [x] **Que Rina lo use:** «¿qué me dijiste ayer de los mongoles?» responde buscando en el historial, y el código da las fechas (`backend/core/recall.py`).
+
+**Decisiones de implementación**
+
+- **«Con voz»:** el audio nunca se guarda, así que cada frase de Rina se sintetiza de nuevo al pulsar. Lo que Sebas dijo por micrófono solo existe como texto.
+- **Lo privado se ve en el historial,** marcado, porque está en el disco y debe poder borrarse. No se usa para responder fuera del modo privado: esa respuesta podría acabar en un resumen.
+- **Sin registro no se consulta al modelo:** es la forma segura de que no invente un recuerdo. En partida, Rina da la fecha y deja el historial en el tablero, sin cargar a Gemma.
+- **Responder sobre el historial no abre el tablero:** el resultado queda en «Historial», ya filtrado.
+- **«Borrar este día»** se lleva la conversación, su resumen y sus capturas. Borrar pide un segundo clic. La base usa `secure_delete` y un volcado del WAL, pero lo borrado sigue en las copias hasta que caducan.
+- **Imagen de una captura:** su ruta lleva un identificador aleatorio que solo se entrega por el WebSocket, y el servidor exige el origen de la app.
+- **Diagnóstico con Claude:** ahora tiene prohibido leer `data/`. Antes, un fallo de un comando de este proyecto le daba acceso a la conversación y los tokens.
+- **Modo privado y captura:** no guarda nada, pero si Sebas pide mirar la pantalla, la imagen sí va a Claude. Es el comportamiento previo y se pide expresamente.
+
+**Limitaciones**
+
+- Los últimos 16 mensajes del prompt incluyen lo privado y los comentarios de capturas. Rina podría repetir algo de eso en una respuesta normal y, si no está en modo privado, esa respuesta sí podría entrar en un resumen. Ya ocurría con lo privado antes de esta fase.
+- Las fechas se reconocen en expresiones comunes: «ayer», «el lunes», «hace 3 días», «la semana pasada», «el mes pasado». Una fecha exacta como «el 29 de octubre» no se reconoce.
+- El comentario de una captura pasa a las copias de `rina.db`; la imagen, no.
 
 ### Fase C — Compañera del día a día
 

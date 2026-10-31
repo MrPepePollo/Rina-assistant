@@ -22,7 +22,7 @@ def idle_seconds():
 
 
 def capture_screen(path):
-    """Solo se llama cuando Sebas lo pide. El archivo vive en una carpeta temporal y se borra al terminar."""
+    """Solo se llama cuando Sebas lo pide. El archivo se escribe en una carpeta temporal, la única que Claude puede leer."""
     try:
         done = subprocess.run(["gnome-screenshot", "-f", str(path)], capture_output=True, timeout=SCREENSHOT_TIMEOUT_S)
     except (OSError, subprocess.SubprocessError) as exc:

@@ -161,7 +161,7 @@ rina alternar
 rina mira
 ```
 
-`rina alternar` muestra u oculta a Rina. `rina mira`, igual que escribir `mira mi pantalla`, **envía una captura de toda tu pantalla a Claude** y la borra al terminar. El filtro de secretos no funciona con imágenes: úsalo solo si en pantalla no hay nada privado.
+`rina alternar` muestra u oculta a Rina. `rina mira`, igual que escribir `mira mi pantalla`, **envía una captura de toda tu pantalla a Claude**. El filtro de secretos no funciona con imágenes: úsalo solo si en pantalla no hay nada privado. Fuera del modo privado queda una copia local en el widget «Lo que vi», que nunca vuelve a salir del PC.
 
 ### Practicar japonés
 
@@ -189,7 +189,21 @@ Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, 
 
 Una vez al día, Rina resume con Claude el último día terminado, sin lo que digas en modo privado. Escribe `modo privado` para activarlo y `fin del modo privado` para salir; sigue activo tras reiniciar.
 
-Con Rina abierta:
+En el tablero hay tres widgets siempre a mano. También se abren con la voz o el chat:
+
+| Widget | Órdenes | Qué contiene |
+|---|---|---|
+| **Historial** | `abre el historial`, `busca en el historial mongoles` | Conversaciones por día, búsqueda y botón para volver a oír cada frase de Rina. El audio no se guarda: se sintetiza de nuevo. |
+| **Lo que vi** | `¿qué viste?`, `muestra tus capturas` | Las capturas que pediste, con su comentario y la partida. Se guardan en `data/capturas/`, solo para tu usuario, y caducan a los 30 días (`captures_keep_days` en `config/assistant.json`). |
+| **Memoria** | `abre tu memoria`, `¿qué recuerdas de mí?` | Preferencias, resúmenes, música y tiempo jugado. |
+
+Cada cosa se borra desde su widget, con un segundo clic de confirmación. «Borrar este día» elimina la conversación, su resumen y sus capturas.
+
+Rina también consulta el historial al preguntarle: `¿qué me dijiste ayer de los mongoles?`, `¿de qué hablamos la semana pasada?` o `¿cuándo hablamos de GTA 6?`. Las fechas las calcula el código y, si no hay registro, lo dice sin preguntar al modelo. Durante una partida responde con la fecha y deja el resultado en el tablero, sin cargar a Gemma.
+
+**Lo que no sale del PC:** las capturas guardadas y los comentarios de Rina sobre ellas quedan fuera de los resúmenes de Claude y de las respuestas sobre el historial, igual que lo dicho en modo privado. El modo privado no guarda capturas, pero **si pides mirar la pantalla en modo privado, la imagen sí se envía a Claude**, porque lo pediste expresamente.
+
+Con Rina abierta, también desde la terminal:
 
 ```bash
 rina memoria
@@ -233,7 +247,8 @@ No queda constancia si el sistema mata el backend con la ventana abierta. Tampoc
 
 Con Rina abierta, cada día se guarda una copia de `data/rina.db` en `data/backups/`, con el nombre `rina-AAAA-MM-DD.db`. Se conservan las últimas 7 (`backups_keep` en `config/assistant.json`).
 
-- **Lo que borres sigue en las copias** hasta que caduquen, como máximo 7 copias después. Eso incluye `rina memoria borrar` y lo dicho en modo privado.
+- **Lo que borres sigue en las copias** hasta que caduquen, como máximo 7 copias después. Eso incluye `rina memoria borrar`, lo que borres en el tablero y lo dicho en modo privado.
+- **Las imágenes de `data/capturas/` no se copian;** el texto de sus comentarios sí, porque está en la base de datos. Haz tu propia copia de esa carpeta si quieres conservarlas.
 - **Las copias están en el mismo disco.** Protegen de un error o una base dañada, no de perder el disco. Para eso, guarda `data/backups/` en otro lugar.
 
 ### Restaurar una copia

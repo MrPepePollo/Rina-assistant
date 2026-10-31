@@ -9,6 +9,7 @@ import time
 import uuid
 
 from core.delegate import Delegate
+from core.recall import RecallDirector
 from core.game_comments import CommentBank
 from core.initiative import InitiativeDirector
 from core.games import GameDirector
@@ -21,7 +22,7 @@ from core.redact import clip_tail, redact, safe_tail
 from llm.ollama import LlmError
 from stt.whisper import SpeechError
 
-REMEMBER = re.compile(r"^\s*(?:rina[,:]?\s*)?(?:recuerda|acuérdate|acuerdate|no olvides)\s*(?:de\s+)?(?:que\s+)?(.+?)\s*[.!]?\s*$", re.I)
+REMEMBER = re.compile(r"^\s*(?:rina[,:]?\s*)?(?:recuerda|acuérdate|acuerdate|no olvides)\b\s*(?:de\s+)?(?:que\s+)?(.+?)\s*[.!]?\s*$", re.I)
 LLM_FAILURE = {"expression": "gaan", "ja": "ごめん、今、考えられない。", "es": "Perdón, ahora no puedo pensar."}
 BAD_REPLY = {"expression": "thinking", "ja": "ごめん、もう一回、言って。", "es": "Perdón, repítelo otra vez."}
 MAX_ATTEMPTS = 2
@@ -55,7 +56,7 @@ def _utcnow():
 
 
 class Orchestrator:
-    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None):
+    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None):
         self.llm, self.voice, self.memory = llm, voice, memory
         self.history_messages = history_messages
         self.calls = load_board_calls()
@@ -79,6 +80,7 @@ class Orchestrator:
         self.initiative = initiative or InitiativeDirector(memory, self.games, self.practice, seed=seed)
         self.initiative.games, self.initiative.practice = self.games, self.practice
         self.initiative.notices = self.notices
+        self.recall = recall or RecallDirector(memory, seed=seed)
         self.held = []
 
     def _remember(self, text, message_id):
@@ -87,7 +89,7 @@ class Orchestrator:
             value = match.group(1)
             self.memory.set_preference(value.lower()[:80], value, "explicit", message_id)
 
-    def _messages(self):
+    def _messages(self, recalled=None):
         remembered = [item["value"] for item in self.memory.preferences()]
         today = datetime.datetime.now().date()
         summaries = [f"{relative_day(item['day'], today)}: {item['text']}" for item in self.memory.summaries(SUMMARIES_IN_PROMPT) if not item["stale"]]
@@ -96,7 +98,7 @@ class Orchestrator:
         now = _utcnow()
         since = now - datetime.timedelta(minutes=self.commands["memo_minutes"])
         memo = command_memo(self.memory.recent_commands(since, self.commands["memo_commands"]), now, self.commands["memo_tail_chars"])
-        memo = "\n\n".join(note for note in (memo, self.practice.memo()) if note)
+        memo = "\n\n".join(note for note in (memo, self.practice.memo(), recalled) if note)
         if memo and history and history[-1]["role"] == "user":
             history[-1] = {"role": "user", "content": f"{history[-1]['content']}\n\n{memo}"}
         month_ago = today - datetime.timedelta(days=ARTISTS_DAYS)
@@ -107,9 +109,9 @@ class Orchestrator:
             *history,
         ]
 
-    async def _generate(self):
+    async def _generate(self, recalled=None):
         """Devuelve (respuesta, detalle del fallo). Reintenta una vez si el JSON no sirve."""
-        messages = self._messages()
+        messages = self._messages(recalled)
         for _ in range(MAX_ATTEMPTS):
             try:
                 content = await self.llm.chat(messages, self.schema)
@@ -165,36 +167,52 @@ class Orchestrator:
         message_id = self.memory.add_message(self.session_id, "user", text, "es")
         self._remember(text, message_id)
 
-        direct = self.initiative.respond(text) or await self.practice.respond(text) or (await self.tablero.respond(text) if BOARD_FIRST.search(text) else None) or self.delegate.respond(text) or self.games.respond(text) \
+        direct = self.initiative.respond(text) or await self.practice.respond(text) or (await self.tablero.respond(text) if BOARD_FIRST.search(text) else None) \
+            or self.recall.respond(text, message_id) or self.delegate.respond(text) or self.games.respond(text) \
             or await self.music.respond(text) or await self.tablero.respond(text)
-        if direct:
+        recalled = direct if direct and "recall" in direct else None
+        if direct and not recalled:
             await self._say_direct(direct, send_json, send_bytes)
             return
 
         if self.games.active:
             # Cargar Gemma quitaría VRAM al juego: en partida solo se atienden órdenes directas.
-            await self._say_direct({**self.practice.line("game_busy"), "plain": True}, send_json, send_bytes)
+            line = self.recall.found_in_game(recalled) if recalled else {**self.practice.line("game_busy"), "plain": True}
+            await self._say_direct(line, send_json, send_bytes)
             return
 
-        reply, failure = await self._generate()
+        reply, failure = await self._generate(recalled["recall"] if recalled else None)
         llm_ms = round((time.perf_counter() - started) * 1000)
 
         if failure is None:
             reply["ja"] = limit_ellipsis(reply["ja"], self.random)
             reply["es"] = fix_gender(reply["es"])
+            if recalled and recalled["add_date"]:  # La fecha la pone el código, no el modelo.
+                reply["ja"] = f"{recalled['lead_ja']}の話。{reply['ja']}"
+                reply["es"] = f"Fue {recalled['lead_es']}. {reply['es']}"
             self.memory.add_message(self.session_id, "assistant", json.dumps(reply, ensure_ascii=False))
             ja, es, call = self.board.apply(reply["expression"], reply["ja"], reply["es"])
         else:
             ja, es, call = reply["ja"], reply["es"], None
+        if recalled:
+            reply = {**reply, "widget": recalled["widget"]}
 
         await self._say(reply, ja, es, call, failure, llm_ms, send_json, send_bytes)
+
+    async def replay(self, message_id, send_json, send_bytes):
+        """Vuelve a decir un mensaje del historial. El audio nunca se guardó: se sintetiza de nuevo, y no cuenta como conversación."""
+        line = self.memory.spoken_line(message_id)
+        if line:
+            await self._say(line, line["ja"], line["es"], None, None, 0, send_json, send_bytes)
 
     async def _say_direct(self, reply, send_json, send_bytes, notice=False, silent=False):
         """Lo que decide el código, sin modelo: abrir juegos, avisos y datos."""
         if "quiet" in reply:
             await send_json({"type": "quiet_state", "on": reply["quiet"]})
-        self.memory.add_message(self.session_id, "assistant", json.dumps(
+        message_id = self.memory.add_message(self.session_id, "assistant", json.dumps(
             {key: reply[key] for key in ("expression", "ja", "es")}, ensure_ascii=False))
+        if reply.get("capture"):
+            self.memory.link_capture(reply["capture"], message_id)
         if self.games.active:  # El tablero no se abre sobre el juego: queda en la lista para después.
             reply = {**reply, "board_action": None}
             if reply.get("widget"):

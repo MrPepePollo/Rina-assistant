@@ -92,6 +92,12 @@ def news_prompt(question, expressions, now=None):
         "Si no hay noticias recientes, deja la lista vacía y dilo. En detail resume lo más importante en dos o tres frases.")
 
 
+def private_deny(folder):
+    """Si falla un comando de este proyecto, su diagnóstico no debe alcanzar conversaciones, capturas ni tokens."""
+    path = f"/{Path(folder).resolve()}/**"
+    return [f"{tool}({path})" for tool in ("Read", "Grep", "Glob")]
+
+
 def look_prompt(game, expressions):
     context = f"Sebas está jugando a {game}. " if game else ""
     return (
@@ -147,8 +153,8 @@ def clean_headlines(headlines, limit):
 
 
 class Delegate:
-    def __init__(self, memory, claude=None, expressions=frozenset({"neutral"}), config=None, system_prompt=None, seed=None, readable=readable_folder, media=None, capture=None, current_game=None):
-        self.capture, self.current_game = capture, current_game or (lambda: None)
+    def __init__(self, memory, claude=None, expressions=frozenset({"neutral"}), config=None, system_prompt=None, seed=None, readable=readable_folder, media=None, capture=None, current_game=None, captures=None):
+        self.capture, self.current_game, self.captures = capture, current_game or (lambda: None), captures
         self.memory, self.claude, self.expressions, self.media = memory, claude, set(expressions), media
         self.config = config or load_config()
         self.system_prompt = system_prompt or (lambda: "")
@@ -210,7 +216,7 @@ class Delegate:
         return None
 
     def look(self):
-        """Solo tras pedirlo Sebas. La imagen sale del PC hacia Claude y se borra al terminar."""
+        """Solo tras pedirlo Sebas. La imagen sale del PC hacia Claude una sola vez; fuera del modo privado queda una copia local."""
         if self.capture is None or self.claude is None:
             return None
         if len(self.jobs) >= self.config["max_jobs"]:
@@ -219,14 +225,23 @@ class Delegate:
         return self._line("diagnose_ack")
 
     async def _look(self):
+        was_private = self.memory.private
+        game = self.current_game()
         with tempfile.TemporaryDirectory(prefix="rina-mira-") as folder:
+            shot = Path(folder) / "captura.png"
             try:
-                await asyncio.to_thread(self.capture, Path(folder) / "captura.png")
+                await asyncio.to_thread(self.capture, shot)
             except ScreenError as exc:
                 raise ClaudeError(f"Captura: {exc}") from exc
-            return await self.claude.structured(
-                look_prompt(self.current_game(), self.expressions), self.config["look_model"], self.system_prompt(), SCHEMA,
+            result = await self.claude.structured(
+                look_prompt(game, self.expressions), self.config["look_model"], self.system_prompt(), SCHEMA,
                 tools=("Read",), cwd=folder, timeout_s=self.config["look_timeout_seconds"])
+            # Si Claude falla no se llega aquí: sin comentario no hay nada que recordar.
+            if self.captures is None or was_private or not isinstance(result, dict):
+                return result
+            reply = self._checked(result)
+            token = self.captures.save(shot, game, reply["ja"], redact(reply["es"]), self._text(result))
+            return {**result, **reply, "capture": token} if token else result
 
     def _answer(self, title):
         def build(result):
@@ -289,7 +304,7 @@ class Delegate:
         target = {**target, "tail": (target.get("tail") or "")[-self.config["diagnose_tail_chars"]:]}
         self._start(self.claude.structured(
             diagnose_prompt(target, folder is not None, self.expressions), self.config["diagnose_model"], self.system_prompt(), SCHEMA,
-            tools=("Read", "Grep", "Glob") if folder else (), deny=self.config["read_deny"], cwd=folder,
+            tools=("Read", "Grep", "Glob") if folder else (), deny=[*self.config["read_deny"], *private_deny(ROOT / "data")], cwd=folder,
             timeout_s=self.config["diagnose_timeout_seconds"],
         ), self._answer(f"Revisión: {target['name']}"))
         return self._line("diagnose_ack")
@@ -310,15 +325,18 @@ class Delegate:
             return
         self.notices.put_nowait({"say": self._finish(result, build_widget), "claude": True, "now": now, "queued_at": time.monotonic()})
 
-    def _finish(self, result, build_widget):
-        """No se confía en la forma del resultado: lo inválido cae a una frase genérica y el widget sigue en pantalla."""
-        result = result if isinstance(result, dict) else {}
+    def _checked(self, result):
         fallback = self._line("done_fallback")
         checked = (valid_lines([result], self.expressions, MAX_JA_CHARS, MAX_ES_CHARS)
                    # Un nombre de archivo basta para invalidar la voz: el subtítulo sí sirve y se conserva.
                    or valid_lines([{**result, "ja": fallback["ja"]}], self.expressions, MAX_JA_CHARS, MAX_ES_CHARS))
-        reply = checked[0] if checked else fallback
-        return {**reply, "widget": build_widget(result)}
+        return checked[0] if checked else fallback
+
+    def _finish(self, result, build_widget):
+        """No se confía en la forma del resultado: lo inválido cae a una frase genérica y el widget sigue en pantalla."""
+        result = result if isinstance(result, dict) else {}
+        finished = {**self._checked(result), "widget": build_widget(result)}
+        return {**finished, "capture": result["capture"]} if result.get("capture") else finished
 
     async def close(self):
         for job in list(self.jobs):

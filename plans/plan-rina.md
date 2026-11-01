@@ -2,7 +2,7 @@
 
 **Versión:** 2.0 — Plan revisado tras interrogatorio, investigación y benchmark
 **Fecha:** 2026-10-31; última revisión: 2026-11-01
-**Estado:** las 9 etapas y las fases A a C3 construidas, y en marcha la D (movimiento) y la D2 (Discord); faltan pruebas de Sebas (clics que atraviesan, Lutris, enrutador de órdenes); hoja de ruta en la sección 11
+**Estado:** las 9 etapas y las fases A a C5 construidas, y en marcha la D (movimiento), la D2 (Discord) y la D3 (WhatsApp, construida y apagada); faltan pruebas de Sebas (clics que atraviesan, Lutris, enrutador de órdenes); hoja de ruta en la sección 11
 **Plataforma:** CachyOS Linux / GNOME / Wayland
 **Enfoque:** Conversación local con personaje; trabajo pesado delegado a Claude Code por suscripción
 
@@ -562,7 +562,7 @@ Rina-assitant/
 └── README.md
 ```
 
-Planes por área: [plan-aoe2.md](plan-aoe2.md) (Age of Empires II) y [plan-discord.md](plan-discord.md) (música en Discord).
+Planes por área: [plan-aoe2.md](plan-aoe2.md) (Age of Empires II), [plan-discord.md](plan-discord.md) (música en Discord) y [plan-whatsapp.md](plan-whatsapp.md) (WhatsApp).
 
 ## 10. Riesgos
 
@@ -579,6 +579,7 @@ Planes por área: [plan-aoe2.md](plan-aoe2.md) (Age of Empires II) y [plan-disco
 | Voz monótona que canse | Pruebas de escucha de sesiones largas y ajuste por oído |
 | Licencias del avatar o de las voces | Uso privado, sin redistribuir, con créditos |
 | Discord cambia su cifrado de voz o las normas de YouTube | Bot opcional: sin él, Rina funciona igual. Ver [plan-discord.md](plan-discord.md) |
+| WhatsApp bloquea el número vinculado a Green API, o el tercero ve sus chats | Canal apagado por defecto, solo con un número secundario y sin datos en modo privado. Ver [plan-whatsapp.md](plan-whatsapp.md) |
 
 ## 11. Hoja de ruta
 
@@ -796,6 +797,16 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - [x] **Bot:** captura solo de Pear, comandos `/play` y otros, saludo y despedida con la voz de Rina.
 - **Varias órdenes en una frase (fallo que vio Sebas):** «Pausa y sal del canal» solo sacó al bot: la primera regla que coincidía se quedaba con la frase. `core/compound.py` la separa si cada parte empieza por una acción, las ejecuta en orden y responde una sola vez. «Pon Simon y Garfunkel» sigue siendo una orden. Un título con conector seguido de un verbo, como «pon Sube y baja», se separaría por error.
 
+### Fase D3 — WhatsApp
+
+**Plan propio:** [plan-whatsapp.md](plan-whatsapp.md).
+
+**Estado:** construida el 2026-11-01 y probada solo con un servidor simulado. Está apagada: **falta** que Sebas vincule su número secundario y la pruebe de verdad.
+
+- [x] **Cliente de Green API** (`backend/tools/whatsapp.py`): envío y recepción por sondeo, sin webhook público.
+- [x] **Avisos** (`backend/core/whatsapp.py`): comandos largos, resultados de Claude y goles, si Sebas lleva más de 5 minutos ausente.
+- [x] **Consultas de solo lectura:** estado, Claude, Hoy y pendientes, solo desde su número.
+
 ### Fase E — Solo si hace falta
 
 - whisper.cpp con Vulkan, si la latencia molesta.
@@ -803,6 +814,6 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - Comentarios en vivo durante la partida: costosos en VRAM y en cuota de Claude.
 - Grafo de memoria: solo si se cumple la condición de la sección 5.
 
-**Orden recomendado:** A → B → C → D. La D2 se adelantó a pedido de Sebas.
+**Orden recomendado:** A → B → C → D. La D2 y la D3 se adelantaron a pedido de Sebas.
 
 **Principio del proyecto:** primero, una Rina que se sienta presente y hable como ella. Después, más capacidades.

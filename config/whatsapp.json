@@ -1,0 +1,11 @@
+{
+  "away_seconds": 300,
+  "receive_timeout_seconds": 50,
+  "poll_gap_seconds": 1,
+  "retry_seconds": 60,
+  "max_sends_per_hour": 20,
+  "max_order_age_seconds": 600,
+  "max_chars": 1000,
+  "commands_shown": 5,
+  "todos_shown": 10
+}

@@ -20,6 +20,7 @@ PATTERNS = [
     (re.compile(r"\b(?:sk-(?:ant-)?[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{16,}|xox[abeoprs]-[\w-]{10,}"
                 r"|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{30,}|ya29\.[\w.-]{16,}|sbp_\w{16,}|sb_secret_\w{10,}|npm_\w{20,}"
                 r"|pypi-[\w-]{16,}|hf_\w{20,}|dop_v1_\w{20,}|SG\.[\w-]{16,}\.[\w-]{16,}|[sr]k_(?:live|test)_\w{10,})"), MASK),
+    (re.compile(r"(waInstance\d+/\w+/)[\w-]+"), rf"\1{MASK}"),  # Green API lleva el token en la URL.
     (re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*"), MASK),
     (re.compile(r"(?i)\b(authorization|proxy-authorization)(\s*[:=]\s*)[^\n\"']+"), rf"\1\2{MASK}"),
     (re.compile(r"(?i)\b(set-cookie|cookie|x-api-key)(\s*:\s*)[^\n\"']+"), rf"\1\2{MASK}"),

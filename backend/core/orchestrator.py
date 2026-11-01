@@ -110,6 +110,7 @@ class Orchestrator:
         self.claude_code.notices, self.claude_code.games = self.notices, self.games
         self.held = []
         self.router = Router(llm, memory, self.music, self.games, self.tablero, self.sports, self.today, self.recall, self.delegate, seed=seed) if router else None
+        self.whatsapp = None
 
     def _remember(self, text, message_id):
         match = REMEMBER.match(text)
@@ -383,6 +384,8 @@ class Orchestrator:
         if reply is None:
             reply = {**self.notice_bank.compose(item["outcome"], item["command"], item["exit_code"], item["seconds"]),
                      "widget": command_widget(item["command"], item["exit_code"], item["seconds"], item.get("tail"))}
+        if self.whatsapp:  # Antes de ofrecer revisar el log: esa pregunta solo se contesta en el PC.
+            self.whatsapp.notify(item, reply)
         if item.get("review") and self.delegate.claude:
             reply = {**reply, "ja": f"{reply['ja']}ログ、見る？", "es": f"{reply['es']} ¿Reviso el log?"}
             self.delegate.offer_review({**item["review"], "at": time.time()})

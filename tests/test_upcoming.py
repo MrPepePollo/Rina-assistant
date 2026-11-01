@@ -10,7 +10,7 @@ import pytest
 from core.orchestrator import Orchestrator
 from core.releases import ReleaseTracker
 from core.today import TodayDirector
-from core.upcoming import UpcomingDirector, load_config, next_season, season_of, start_label, title_score, wanted_day, wanted_month, wanted_season
+from core.upcoming import UpcomingDirector, load_config, next_season, search_terms, season_of, start_label, store_options, title_score, wanted_day, wanted_month, wanted_season
 from memory.store import MemoryStore
 from test_backend import FakeLlm, FakeVoice, GOOD
 from test_sports import Presence, said
@@ -126,9 +126,13 @@ class Web:
         if path.startswith("/search/results"):
             return httpx.Response(200, json={"success": 1, "results_html": COMING if params["filter"] == "popularcomingsoon" else WISHED})
         if path.endswith("storesearch/"):
-            games = [(3159330, "Assassin’s Creed Shadows"), (3362570, "Assassin's Creed Shadows - Premium Starter Pack"), (1030300, "Hollow Knight: Silksong"), (1158310, "Crusader Kings III"), (9, "Black Clover Quartet Knights")]
+            games = [(3159330, "Assassin’s Creed Shadows"), (3362570, "Assassin's Creed Shadows - Premium Starter Pack"), (1030300, "Hollow Knight: Silksong"), (1158310, "Crusader Kings III"), (9, "Black Clover Quartet Knights"),
+                     (4356430, "NBA 2K27"), (4357610, "NBA 2K27 Hall of Fame Pass: Season 2"), (4357600, "NBA 2K27 Pro Pass: Season 2"), (2050650, "Resident Evil 4"), (418370, "Resident Evil 7 Biohazard"), (3764200, "Resident Evil Requiem")]
             wanted = normalize(params["term"])
-            return httpx.Response(200, json={"items": [{"type": "app", "id": app, "name": name, "tiny_image": f"https://shared.akamai.steamstatic.com/{app}.jpg"} for app, name in games if wanted in normalize(name)]})
+            found = [(app, name) for app, name in games if wanted in normalize(name) or (wanted == "nba 2k 27" and "2K27" in name)]
+            if wanted == "civ 7":  # La tienda entiende lo que Rina no puede comparar.
+                found = [(1295660, "Sid Meier's Civilization VII"), (5032500, "Sid Meier's Civilization® VII: Earthrise")]
+            return httpx.Response(200, json={"items": [{"type": "app", "id": app, "name": name, "tiny_image": f"https://shared.akamai.steamstatic.com/{app}.jpg", "price": self._search_price(app)} for app, name in found]})
         if path.endswith("featuredcategories"):
             return httpx.Response(200, json={"specials": {"items": [{"id": 77, "name": "Destacado", "discounted": True, "discount_percent": 50, "original_price": 2000, "final_price": 1000, "currency": "PEN", "small_capsule_image": "https://shared.akamai.steamstatic.com/77.jpg"}]}})
         if params.get("filters") == "release_date":
@@ -139,6 +143,11 @@ class Web:
             percent = self.percent.get(app, 0)
             answer[app] = {"success": True, "data": {"price_overview": {"currency": "PEN", "initial": 25900, "final": 25900 - 25900 * percent // 100, "discount_percent": percent, "final_formatted": "x"}}}
         return httpx.Response(200, json=answer)
+
+    def _search_price(self, app):
+        percent = self.percent.get(str(app), 0)
+        initial = 25900 if percent else 26000
+        return {"currency": "PEN", "initial": initial, "final": initial - initial * percent // 100}
 
     def _cheapshark(self, request):
         path, params = request.url.path, request.url.params
@@ -653,6 +662,154 @@ async def test_nombre_de_alias():
     assert len(item.followed()) == 1
 
 
+# Añadir: Rina busca y, si no está claro, pregunta
+
+@pytest.mark.parametrize("wanted, title, score", [("nba 2k 27", "NBA 2K27", 3), ("NBA 2K27", "NBA 2K27", 3), ("2k 27", "NBA 2K27", 2), ("nba 2k 27", "NBA 2K27 Pro Pass", 2), ("ea sports fc 26", "EA SPORTS FC™ 26", 3), ("civilization 7", "Sid Meier's Civilization® VII", 2), ("nba 2k 26", "NBA 2K27", 0)])
+def test_titulos_con_otra_separacion(wanted, title, score):
+    assert title_score(wanted, title) == score
+
+
+def test_lo_que_se_le_pregunta_a_la_tienda():
+    assert search_terms("nba dos k 27")[-1] == "nba 2k27" and search_terms("nba 2k 27") == ["nba 2k 27", "nba 2k27"] and search_terms("Hades") == ["Hades", "hades"]
+
+
+def test_solo_los_juegos_entre_lo_que_da_la_tienda():
+    rows = [{"name": name} for name in ("NBA 2K27", "NBA 2K27 Hall of Fame Pass: Season 2", "NBA 2K27 MyTEAM Mode", "Hades Original Soundtrack")]
+    assert [row["name"] for row in store_options("nba 2k 27", rows)] == ["NBA 2K27"]
+    assert [row["name"] for row in store_options("hades", [{"name": "Hades"}, {"name": "Hades II"}, {"name": "Hades Harem"}])] == ["Hades", "Hades II"]
+    assert [row["name"] for row in store_options("hades harem", [{"name": "Hades"}, {"name": "Hades Harem"}])] == ["Hades", "Hades Harem"]
+    assert store_options("banda sonora", []) == []
+    both = [{"name": "Hollow Knight"}, {"name": "Hollow Knight: Silksong"}, {"name": "Hollow Knight Soundtrack"}]
+    assert [row["name"] for row in store_options("hollow knight", both)] == ["Hollow Knight"]
+    assert [row["name"] for row in store_options("hollow knight", both, addons=True)] == ["Hollow Knight", "Hollow Knight: Silksong"]
+
+
+@pytest.mark.parametrize("text", ["añade nba 2k 27 a mi lista de deseos", "Añade NBA 2K27 a mi lista de deseos.", "agrega el juego nba 2k27 a mis deseados", "pon nba 2k 27 en mi lista de deseo", "agrégame nba 2k 27 a la wishlist", "avísame si baja nba 2k 27", "añade nba 2k 27 a mi lista", "quiero nba 2k 27 en mi lista de deseos"])
+async def test_si_es_claro_lo_anade_y_abre_el_tablero(text):
+    item, _ = director()
+    reply = await item.respond(text)
+    assert [row["appid"] for row in item.wishlist()] == [4356430] and reply["widget"]["open"] and reply["widget"]["tab"] == "deals" and "NBA 2K27 queda" in reply["es"] and "S/ 260.00" in reply["es"] and "NBA" not in reply["ja"]
+    view = await item.games_view("deals")
+    assert view["notice"]["appid"] == 4356430 and view["wish"][0]["name"] == "NBA 2K27"
+    assert "notice" not in await item.games_view("deals")  # Se dice una vez.
+
+
+async def test_si_hay_varios_pregunta_en_el_widget_y_no_anade_nada():
+    item, _ = director()
+    reply = await item.respond("añade resident evil a mi lista de deseos")
+    assert item.wishlist() == [] and reply["widget"]["open"] and "¿Cuál" in reply["es"]
+    view = await item.games_view("deals")
+    assert [row["name"] for row in view["pick"]["options"]] == ["Resident Evil 4", "Resident Evil 7 Biohazard", "Resident Evil Requiem"] and view["pick"]["query"] == "resident evil" and view["transient"]
+
+
+@pytest.mark.parametrize("answer, appid", [("el primero", 2050650), ("el segundo", 418370), ("la tercera", 3764200), ("3", 3764200), ("opción 2", 418370), ("Resident Evil Requiem", 3764200), ("el Resident Evil 7", 418370)])
+async def test_responder_a_la_pregunta(answer, appid):
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    reply = await item.respond(answer)
+    assert [row["appid"] for row in item.wishlist()] == [appid] and item.pick is None and reply["widget"]["open"]
+
+
+@pytest.mark.parametrize("answer", ["no", "ninguno", "cancela", "olvídalo"])
+async def test_cancelar_la_pregunta(answer):
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    reply = await item.respond(answer)
+    assert item.wishlist() == [] and item.pick is None and "no añado" in reply["es"]
+
+
+async def test_si_con_varios_opciones_vuelve_a_preguntar():
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    assert "¿Cuál" in (await item.respond("sí"))["es"] and item.wishlist() == [] and item.pick
+    assert "¿Cuál" in (await item.respond("el quinto"))["es"] and item.wishlist() == []
+
+
+async def test_lo_que_entiende_la_tienda_pero_no_rina_se_confirma():
+    item, _ = director()
+    reply = await item.respond("añade civ 7 a mi lista de deseos")
+    assert item.wishlist() == [] and "¿Es Sid Meier's Civilization VII?" in reply["es"]
+    await item.respond("sí")
+    assert item.wishlist()[0]["appid"] == 1295660
+
+
+async def test_otra_orden_durante_la_pregunta_sigue_su_camino():
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    assert (await item.respond("calendario de anime"))["widget"]["type"] == "anime" and item.pick and item.wishlist() == []
+    assert await item.respond("hola") is None
+
+
+async def test_la_pregunta_caduca():
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    item.pick["at"] -= 3600
+    assert "pick" not in await item.games_view("deals")
+    assert await item.respond("el primero") is None and item.wishlist() == []
+
+
+async def test_sin_pregunta_abierta_si_y_el_primero_no_hacen_nada():
+    item, web = director()
+    assert await item.respond("sí") is None and await item.respond("el primero") is None and web.requests == []
+
+
+async def test_ya_estaba_en_la_lista():
+    item, _ = director()
+    await item.respond("añade nba 2k 27 a mi lista de deseos")
+    assert "ya está" in (await item.respond("añade NBA 2K27 a mi lista de deseos"))["es"] and len(item.wishlist()) == 1
+
+
+async def test_a_mi_lista_sin_ningun_juego_no_es_una_orden_de_juegos():
+    item, _ = director()
+    assert await item.respond("añade leche a mi lista") is None
+
+
+async def test_la_caja_busca_sin_anadir_y_el_clic_anade():
+    item, _ = director()
+    view = await item.games_view("deals", query="nba 2k 27")
+    assert [row["name"] for row in view["results"]] == ["NBA 2K27"] and view["results"][0]["price"] == "S/ 260.00" and view["results"][0]["image"].startswith("/media/") and item.wishlist() == []
+    await item.act("wish_pick", 4356430)
+    view = await item.games_view("deals")
+    assert view["wish"][0]["name"] == "NBA 2K27" and view["notice"]["text"] == "NBA 2K27 queda en tu lista de deseos." and "results" not in view
+    assert (await item.games_view("deals", query="nba 2k 27"))["results"][0]["wished"]
+
+
+async def test_la_caja_sin_resultados_lo_dice():
+    item, _ = director()
+    view = await item.games_view("deals", query="zzzz")
+    assert view["results"] == [] and view["query"] == "zzzz" and item.wishlist() == []
+
+
+async def test_una_letra_no_busca():
+    web = Web()
+    item, _ = director(web)
+    await item.games_view("deals", query="n")
+    assert not any(request.url.path.endswith("storesearch/") for request in web.requests)
+
+
+async def test_steam_caido_al_buscar_lo_dice():
+    web = Web()
+    item, _ = director(web)
+    await item.games_view("deals")
+    web.down.add("store.steampowered.com")
+    assert (await item.games_view("deals", query="hades"))["searchFailed"]
+    assert (await item.respond("añade hades a mi lista de deseos"))["es"].startswith("Perdón")
+
+
+async def test_el_clic_solo_acepta_lo_ofrecido():
+    item, _ = director()
+    await item.act("wish_pick", 4356430)
+    await item.act("wish_pick", "cualquier cosa")
+    assert item.wishlist() == []
+
+
+async def test_el_clic_en_ninguno_cierra_la_pregunta():
+    item, _ = director()
+    await item.respond("añade resident evil a mi lista de deseos")
+    await item.act("wish_cancel", None)
+    assert "pick" not in await item.games_view("deals") and item.wishlist() == []
+
+
 # Ofertas
 
 @pytest.mark.parametrize("text", ["añade Crusader Kings III a mi lista de deseos", "agrega Crusader Kings III a mis deseados", "pon Crusader Kings III en mi lista de deseos", "avísame si baja Crusader Kings III", "avísame cuando baje de precio Crusader Kings III", "avísame cuando Crusader Kings III esté en oferta", "guarda Crusader Kings III en la wish list"])
@@ -678,7 +835,7 @@ async def test_lista_de_deseos_elige_el_juego_y_no_su_edicion():
 async def test_lista_de_deseos_tiene_limite():
     item, _ = director()
     item.config = {**item.config, "wishlist_max": 0}
-    assert "llena" in (await item.respond("añade Crusader Kings III a mi lista de deseos"))["es"]
+    assert "llena" in (await item.respond("añade Crusader Kings III a mi lista de deseos"))["es"] and item.wishlist() == []
 
 
 async def test_juego_que_no_esta_en_steam():

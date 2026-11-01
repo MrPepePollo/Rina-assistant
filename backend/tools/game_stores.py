@@ -190,7 +190,10 @@ class GameStores:
         rows = []
         for item in (data or {}).get("items") or []:
             if item.get("type") == "app" and item.get("id"):
-                rows.append({"appid": int(item["id"]), "name": item.get("name") or "?", "image": item.get("tiny_image")})
+                price = item.get("price") or {}
+                initial, final = price.get("initial"), price.get("final")
+                rows.append({"appid": int(item["id"]), "name": item.get("name") or "?", "image": item.get("tiny_image"),
+                             "price": {"final": final, "initial": initial, "percent": round((initial - final) * 100 / initial) if initial else 0, "currency": price.get("currency")} if final is not None else None})
         return rows
 
     async def release(self, app_id):

@@ -23,6 +23,9 @@ TOLD_PREFIX = "upcoming_told_"
 MAX_WORDS = 14
 FOLLOW_UP_MINUTES = 10
 MANY_ALERTS = 3
+PICK_OPTIONS = 5
+RESULT_ROWS = 6
+MIN_QUERY_CHARS = 2
 SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"]
 # Temporadas de Japón: el verano de AniList no es el de Lima, por eso siempre van con sus meses.
 SEASON_NAMES = {"WINTER": ("Invierno", "ene-mar", "冬", "invierno"), "SPRING": ("Primavera", "abr-jun", "春", "primavera"), "SUMMER": ("Verano", "jul-sep", "夏", "verano"), "FALL": ("Otoño", "oct-dic", "秋", "otono")}
@@ -42,9 +45,17 @@ FOLLOW_LIST = re.compile(LEAD + r"(?:agrega|anade|pon|mete) (?:el |la |a )?(?P<n
 # «Sigue trabajando» o «sigue con la música» no son títulos.
 NOT_A_TITLE = re.compile(r"^(?:con\b|asi\b|adelante\b|ahi\b|aqui\b|por\b|en\b|tu\b|tus\b|igual\b|\w+ando\b|\w+iendo\b|lanzamiento\b)|\b(?:musica|cancion|canciones|playlist|reproduccion|conversacion|tema|video)\b")
 STOP = re.compile(LEAD + r"(?:deja de seguir|dejes de seguir|ya no (?:sigas|quiero seguir)|no sigas|olvida|olvidate de|no me avises (?:mas )?de|quita|saca|borra|elimina)(?: a| al)? (?:el |la |los |las )?(?:anime |juego |capitulos de )?(?P<name>.+?)(?: (?:de|en) (?:mi |mis |la )?(?:lista de deseos|wish ?list|deseados|deseos|animes?|lanzamientos))?$")
-WISH_ADD = re.compile(LEAD + r"(?:(?:agrega|anade|pon|mete|guarda|apunta) (?:el |la |los |las |a )?(?P<a>.+?) (?:a|en) (?:mi |mis |la |los )?(?:lista de deseos|wish ?list|deseados|deseos)"
+WISH_ADD = re.compile(LEAD + r"(?:(?:agrega|agregame|anade|anademe|pon|ponme|mete|guarda|apunta|quiero) (?:el |la |los |las |a )?(?:juego |videojuego )?(?P<a>.+?) (?:a|en) (?:mi |mis |la |los )?(?:lista de (?:deseos?|juegos)|w?h?ish ?list|deseados?|deseos?)"
                       r"|avisame (?:si|cuando) (?:baja|bajan|baje|bajen|rebajan|rebajen)(?: de precio)? (?:el |la )?(?P<b>.+)"
                       r"|avisame (?:si|cuando) (?:el |la )?(?P<c>.+?) (?:este|esta|estan|baja|baje|tenga|tiene)(?: en)?(?: de)? (?:oferta|descuento|rebaja|precio))$")
+# «A mi lista» puede ser la de la compra: solo vale si aparece un juego con ese nombre.
+WISH_SOFT = re.compile(LEAD + r"(?:agrega|agregame|anade|anademe|pon|ponme|mete|guarda) (?:el |la |los |las |a )?(?:juego |videojuego )?(?P<name>.+?) (?:a|en) (?:mi|la) lista$")
+# Lo que se oye justo después de que Rina pregunte cuál.
+PICK_NUMBER = re.compile(r"^(?:rina )?(?:(?:el|la|opcion|numero) )*(?P<n>primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|1|2|3|4|5|uno|dos|tres|cuatro|cinco)(?: (?:opcion|juego|de la lista))?$")
+PICK_YES = re.compile(r"^(?:rina )?(?:si|si (?:ese|este|por favor)|ese|este|ese mismo|exacto|correcto|claro|dale|hazlo|ok|okay|anadelo|agregalo)$")
+PICK_NO = re.compile(r"^(?:rina )?(?:no|no gracias|ninguno|ninguna|ninguno de (?:esos|ellos)|cancela|cancelar|olvidalo|dejalo)$")
+PICK_WORDS = {"primer": 0, "primero": 0, "primera": 0, "1": 0, "uno": 0, "segundo": 1, "segunda": 1, "2": 1, "dos": 1, "tercer": 2, "tercero": 2, "tercera": 2, "3": 2, "tres": 2, "cuarto": 3, "cuarta": 3, "4": 3, "cuatro": 3, "quinto": 4, "quinta": 4, "5": 4, "cinco": 4}
+NOT_A_GAME = re.compile(r"\b(?:soundtrack|ost|artbook|dlc|pass|bonus|points|upgrade|pack|demo|dedicated server|sdk|wallpapers?)\b")
 ASK = re.compile(LEAD + r"(?:(?:muestra|mostrar|ensena|ensenar|abre|abrir|ver|mira|revisa|busca|buscar|dime|decir|dame|dar|pon|poner|pasame|pasar|quiero ver|quiero saber|quiero)(?:me|las|los|nos)? |(?:que|cual|cuales|cuando|como|cuantos|cuantas|hay|tienes|sabes si hay|a que hora|en que|el|la|los|las|mis|de|del|y|calendario|agenda|horarios?|estrenos?|lista|proximos?|proximas?|temporadas?|animes?|capitulos?|episodios?|lanzamientos?|juegos?|videojuegos?|ofertas?|descuentos?|rebajas?)\b)")
 NOT_ASK = re.compile(r"\b(?:recomiend\w*|opinas|piensas|favoritos?|gustan?|gusto|gustaria|viste|visto|vi|fue|estuvo|era|mejor|peor|conoces|hablame|cuentame|trabajo|empleo|celular|telefono|ropa|pelicula|peliculas|cine|netflix)\b")
 DEAL_WORDS = re.compile(r"\b(?:ofertas?|descuentos?|rebajas?|rebajados?|promociones|promocion)\b")
@@ -66,7 +77,8 @@ ANSWER_BOTH = re.compile(r"^(?:rina )?(?:los dos|ambos|las dos)$")
 
 
 def title_words(text):
-    return [ROMAN.get(word) or NUMBERS.get(word) or word for word in normalize(text).split()]
+    """Las marcas se quitan antes: «FC™» se descompone en «FCTM» y dejaría de parecerse a «FC»."""
+    return [ROMAN.get(word) or NUMBERS.get(word) or word for word in normalize(re.sub("[™®©]", "", text)).split()]
 
 
 def title_score(wanted, title):
@@ -74,14 +86,41 @@ def title_score(wanted, title):
     want, have = title_words(wanted), title_words(title)
     if not want or not have:
         return 0
-    if want == have:
+    joined = "".join(want)
+    # Whisper y la gente separan distinto: «NBA 2K 27» es «NBA 2K27».
+    if want == have or joined == "".join(have):
         return 3
     letters = want[0]
     if 2 <= len(letters) <= len(have) and letters.isalpha() and "".join(word[0] for word in have[:len(letters)]) == letters and want[1:] == have[len(letters):]:
         return 3
-    if all(word in have for word in want) and (len(want) > 1 or len(want[0]) >= 4):
+    if len(want) == 1 and len(want[0]) < 4:
+        return 0
+    if all(word in have for word in want):
         return 2
-    return 0
+    return 2 if any("".join(have[start:end]) == joined for start in range(len(have)) for end in range(start + 1, len(have) + 1)) else 0
+
+
+def search_terms(name):
+    """Lo que se le pregunta a la tienda: tal como se dijo y, si no sale nada, con los números juntos («dos k 27» es «2k27»)."""
+    spaced = " ".join(title_words(name))
+    terms = [name, spaced, re.sub(r"\b(\d+) ?([a-z]) ?(\d+)\b", r"\1\2\3", spaced)]
+    return list(dict.fromkeys(term for term in terms if term))
+
+
+def store_options(name, rows, addons=False):
+    """Los juegos entre lo que dio la tienda, sin bandas sonoras. Para decidir por voz, tampoco lo que parece un añadido de otro de la lista. Conserva su orden."""
+    wanted = normalize(name)
+    games = [row for row in rows if not NOT_A_GAME.search(normalize(row["name"])) or NOT_A_GAME.search(wanted)]
+    if addons:
+        return games
+    words = [title_words(row["name"]) for row in games]
+
+    def is_addon(index):
+        # «Hades II» empieza por «Hades», pero es otro juego.
+        own = words[index]
+        return any(other != own and own[:len(other)] == other and not own[len(other)].isdigit() for other in words)
+
+    return [row for index, row in enumerate(games) if title_score(name, row["name"]) == 3 or not is_addon(index)]
 
 
 def best_score(wanted, names):
@@ -189,6 +228,9 @@ class UpcomingDirector:
         self.clock = clock or (lambda: datetime.datetime.now().astimezone())
         self.notices, self.initiative = None, None
         self.pending = None
+        self.pick = None
+        self.offered = {}
+        self.notice = None
         self.last_anime_at = None
 
     def _line(self, group, **values):
@@ -322,8 +364,16 @@ class UpcomingDirector:
             answer = await self._answer_which(plain, pending)
             if answer:
                 return answer
+        if self.pick and time.monotonic() - self.pick["at"] < FOLLOW_UP_MINUTES * 60:
+            answer = self._answer_pick(plain)
+            if answer:
+                return await answer if asyncio.iscoroutine(answer) else answer
         if match := WISH_ADD.match(plain):
             return await self._wish_add(match["a"] or match["b"] or match["c"])
+        if match := WISH_SOFT.match(plain):
+            answer = await self._wish_add(match["name"], soft=True)
+            if answer:
+                return answer
         if match := STOP.match(plain):
             stopped = self._stop(match["name"])
             if stopped:
@@ -616,23 +666,68 @@ class UpcomingDirector:
 
     # Ofertas
 
-    async def _wish_add(self, name):
+    def _deals_widget(self, opens=True):
+        return {"type": "games", "open": opens, "title": "Juegos", "tab": "deals"}
+
+    async def _store_search(self, name):
+        """Se prueba con otra escritura solo si la primera no da nada."""
+        for term in search_terms(name):
+            rows = await self.stores.search(term)
+            if rows:
+                return rows
+        return []
+
+    async def _wish_add(self, name, soft=False):
+        """Rina busca. Si es claro lo añade, y el tablero se abre para que se vea. Si no, pregunta: nunca adivina en silencio."""
         name = " ".join(name.split())[:80]
+        if self.stores is None:
+            return self._line("failed")
         try:
-            match = self._best_store_match(name, await self.stores.search(name)) if self.stores else None
+            options = store_options(name, await self._store_search(name))[:PICK_OPTIONS]
         except FeedError:
             return self._line("failed")
-        widget = {"type": "games", "open": False, "title": "Juegos", "tab": "deals"}
-        if not match:
-            return self._line("not_found", n=name.title())
-        if not self._add_wish(match):
+        if not options:
+            return None if soft else self._line("wish_not_found", n=name.title())
+        exact = [row for row in options if title_score(name, row["name"]) == 3]
+        if len(exact) == 1:
+            return await self._wish_store(exact[0])
+        if len(options) == 1 and title_score(name, options[0]["name"]):
+            return await self._wish_store(options[0])
+        self.pick = {"at": time.monotonic(), "query": name, "options": options}
+        self.offered.update({row["appid"]: row for row in options})
+        group = "wish_confirm" if len(options) == 1 else "wish_which"
+        return {**self._line(group, n=options[0]["name"], q=name), "widget": self._deals_widget()}
+
+    async def _wish_store(self, row):
+        self.pick = None
+        if any(item.get("appid") == row["appid"] for item in self.wishlist()):
+            return {**self._line("wish_already", n=row["name"]), "widget": self._deals_widget()}
+        if not self._add_wish(row):
             return self._line("wish_full")
-        try:
-            price = (await self.stores.prices([match["appid"]])).get(str(match["appid"]))
-        except FeedError:
-            price = None
-        detail = f"Ahora tiene {price['percent']} % de descuento: {money(price['final'], price['currency'])}." if price and price["percent"] else "Te aviso cuando baje de precio."
-        return {**self._line("wish_added", n=match["name"], x=detail), "widget": widget}
+        price = row.get("price")
+        if price is None and self.stores:
+            try:
+                price = (await self.stores.prices([row["appid"]])).get(str(row["appid"]))
+            except FeedError:
+                price = None
+        detail = f"Ahora tiene {price['percent']} % de descuento: {money(price['final'], price['currency'])}." if price and price["percent"] else f"Cuesta {money(price['final'], price['currency'])}. Te aviso cuando baje." if price else "Te aviso cuando baje de precio."
+        self.notice = {"text": f"{row['name']} queda en tu lista de deseos.", "appid": row["appid"]}
+        return {**self._line("wish_added", n=row["name"], x=detail), "widget": self._deals_widget()}
+
+    def _answer_pick(self, plain):
+        """Devuelve una corutina si la frase responde a la pregunta, o None para que siga como cualquier otra orden."""
+        options = self.pick["options"]
+        if PICK_NO.match(plain):
+            self.pick = None
+            return self._line("wish_cancelled")
+        number = PICK_NUMBER.match(plain)
+        if number:
+            index = PICK_WORDS.get(number["n"], len(options))
+            return self._wish_store(options[index]) if index < len(options) else self._line("wish_which_again")
+        if PICK_YES.match(plain):
+            return self._wish_store(options[0]) if len(options) == 1 else self._line("wish_which_again")
+        named = [row for row in options if title_score(re.sub(r"^(?:rina )?(?:el |la )", "", plain), row["name"])]
+        return self._wish_store(named[0]) if len(named) == 1 else None
 
     async def _deal_of(self, name):
         """«Cuánto cuesta un café» también llega aquí: sin juego parecido, sigue la conversación."""
@@ -899,7 +994,29 @@ class UpcomingDirector:
         rows = [self._price_row(row["appid"], row["name"], data["prices"].get(str(row["appid"]))) for row in data["library"] if row["appid"] not in wished]
         return sorted((row for row in rows if row["percent"]), key=lambda row: -row["percent"])
 
-    async def games_view(self, tab, month=None):
+    def _offer_rows(self, rows):
+        wished = {item.get("appid") for item in self.wishlist()}
+        return [{**self._price_row(row["appid"], row["name"], row.get("price"), row.get("image")), "wished": row["appid"] in wished} for row in rows]
+
+    async def _deals_extras(self, query):
+        """Lo que solo vale en este momento: la pregunta abierta, lo recién añadido y lo que se está buscando. No se guarda."""
+        extras = {}
+        if self.pick and time.monotonic() - self.pick["at"] < FOLLOW_UP_MINUTES * 60:
+            extras["pick"] = {"query": self.pick["query"], "options": self._offer_rows(self.pick["options"])}
+        if self.notice:
+            extras["notice"], self.notice = self.notice, None
+        query = " ".join(query.split())[:80] if isinstance(query, str) else ""
+        if len(query) >= MIN_QUERY_CHARS and self.stores:
+            extras["query"] = query
+            try:
+                rows = store_options(query, await self._store_search(query), addons=True)[:RESULT_ROWS]  # Se ve y se elige: «Silksong» no debe esconderse tras «Hollow Knight».
+            except FeedError:
+                return {**extras, "results": [], "searchFailed": True}
+            self.offered.update({row["appid"]: row for row in rows})
+            extras["results"] = self._offer_rows(rows)
+        return extras
+
+    async def games_view(self, tab, month=None, query=None):
         now = self.clock()
         try:
             if tab == "deals":
@@ -907,7 +1024,8 @@ class UpcomingDirector:
                 wish = self._wish_rows(data)
                 library = self._library_rows(data)
                 featured = [] if any(row["percent"] for row in [*wish, *library]) else [self._price_row(row["appid"], row["name"], row["price"], row["image"]) for row in data["featured"][:6]]
-                return {"tab": tab, "wish": wish, "library": library, "featured": featured}
+                extras = await self._deals_extras(query)
+                return {"tab": tab, "wish": wish, "library": library, "featured": featured, **extras, "transient": bool(extras)}
             return {"tab": tab, **self._calendar_view(await self._calendar(background=True), month, now)}
         except FeedError as exc:
             LOG.warning("Juegos: %s", exc)
@@ -929,8 +1047,10 @@ class UpcomingDirector:
             row = next((item for item in self.cache.peek("game_calendar") or [] if item["id"] == target), None)
             if row:
                 self._stop(row["name"])
-        elif action == "wish_add" and isinstance(target, str) and target.strip():
-            await self._wish_add(target)
+        elif action == "wish_pick" and target in self.offered:
+            await self._wish_store(self.offered[target])
+        elif action == "wish_cancel":
+            self.pick = None
         elif action == "wish_remove" and isinstance(target, str):
             self._save_wishlist([item for item in self.wishlist() if item["id"] != target])
 

@@ -149,6 +149,8 @@ interface DealRow {
   price: string | null;
   old: string | null;
   best?: { store: string; price: number; retail: number; lowest: number; atLowest: boolean; url: string } | null;
+  appid?: number;
+  wished?: boolean;
 }
 
 interface StoreData {
@@ -162,6 +164,12 @@ interface StoreData {
   wish?: DealRow[];
   library?: DealRow[];
   featured?: DealRow[];
+  pick?: { query: string; options: DealRow[] };
+  notice?: { text: string; appid: number };
+  query?: string;
+  results?: DealRow[];
+  searchFailed?: boolean;
+  transient?: boolean;
 }
 
 interface GamesData {
@@ -1472,7 +1480,7 @@ export class RinaBoard {
   }
 
   /** Una consulta con lo último visto al instante. Si lo que llega es igual no se redibuja, y nada parpadea. */
-  private upcomingLoader<T extends { error?: boolean }>(message: Record<string, unknown>, key: string, body: HTMLElement, placeholder: () => HTMLElement, paint: (data: T) => void, retry: () => void): void {
+  private upcomingLoader<T extends { error?: boolean; transient?: boolean }>(message: Record<string, unknown>, key: string, body: HTMLElement, placeholder: () => HTMLElement, paint: (data: T) => void, retry: () => void): void {
     const seen = this.upcomingSeen.get(key);
     if (seen) paint(JSON.parse(seen) as T);
     else body.replaceChildren(placeholder());
@@ -1484,6 +1492,10 @@ export class RinaBoard {
         again.type = "button";
         again.addEventListener("click", retry);
         body.replaceChildren(element("p", "memory-empty", "No pude consultarlo ahora."), again);
+        return;
+      }
+      if (data.transient) { // Una pregunta o un aviso solo valen ahora: al volver no deben reaparecer.
+        paint(data);
         return;
       }
       this.upcomingSeen.set(key, text);
@@ -1700,20 +1712,64 @@ export class RinaBoard {
     return item;
   }
 
+  /** Una opción para añadir: con su portada y su precio, y solo se añade al pulsar. */
+  private offerRow(row: DealRow, label: string, choose: () => void): HTMLElement {
+    const item = element("li", "deal-row");
+    const price = element("div", "deal-price");
+    if (row.percent) price.append(dotText(`-${row.percent}%`, { dot: 2, gap: 1 }));
+    price.append(element("span", undefined, row.price ?? "Sin precio"));
+    item.append(this.artBox(row.image, 92, 44, row.name, "games"), this.titleOf(row.name, row.url), price);
+    if (row.wished) item.append(element("span", "memory-value", "Ya está"));
+    else {
+      const add = element("button", "led-button", label);
+      add.type = "button";
+      add.setAttribute("aria-label", `${label}: ${row.name}`);
+      add.addEventListener("click", choose);
+      item.append(add);
+    }
+    return item;
+  }
+
   private showDeals(strip: HTMLElement, body: HTMLElement, data: StoreData, input: HTMLInputElement, load: (extra?: Record<string, unknown>) => void): void {
     strip.replaceChildren();
     const focused = document.activeElement === input;
     const nodes: HTMLElement[] = [input];
+    const choose = (row: DealRow) => () => {
+      input.value = "";
+      load({ action: "wish_pick", target: row.appid });
+    };
+    if (data.notice) nodes.push(element("p", "deal-notice", data.notice.text));
+    if (data.results) {
+      const list = element("ul", "memory-rows");
+      list.append(...data.results.map((row) => this.offerRow(row, "Añadir", choose(row))));
+      nodes.push(data.results.length ? list : element("p", "memory-empty", data.searchFailed ? "No pude buscar en Steam ahora." : `No encontré «${data.query}» en Steam.`));
+    }
+    if (data.pick) {
+      const panel = element("section", "pick-panel");
+      const options = data.pick.options;
+      panel.append(element("h3", "sport-group", options.length === 1 ? `¿Es este? Buscaste «${data.pick.query}»` : `¿Cuál querías? Buscaste «${data.pick.query}»`));
+      const list = element("ul", "memory-rows");
+      list.append(...options.map((row) => this.offerRow(row, options.length === 1 ? "Sí, añadir" : "Este", choose(row))));
+      const none = element("button", "led-button", options.length === 1 ? "No es este" : "Ninguno");
+      none.type = "button";
+      none.addEventListener("click", () => load({ action: "wish_cancel" }));
+      panel.append(list, none);
+      nodes.push(panel);
+    }
     const section = (title: string, rows: DealRow[] | undefined, removable: boolean): void => {
       if (!rows?.length) return;
       const list = element("ul", "memory-rows");
-      list.append(...rows.map((row) => this.dealRow(row, removable ? () => load({ action: "wish_remove", target: row.id }) : undefined)));
+      list.append(...rows.map((row) => {
+        const item = this.dealRow(row, removable ? () => load({ action: "wish_remove", target: row.id }) : undefined);
+        if (removable && row.appid === data.notice?.appid) item.classList.add("is-new");
+        return item;
+      }));
       nodes.push(element("h3", "sport-group", title), list);
     };
     section("Lista de deseos", data.wish, true);
     section("En tu biblioteca, ya los tienes", data.library, false);
     section("Destacadas en Steam", data.featured, false);
-    if (!data.wish?.length) nodes.splice(1, 0, element("p", "memory-empty", "Tu lista de deseos está vacía. Escribe un juego o dile a Rina «añade… a mi lista de deseos»."));
+    if (!data.wish?.length && !data.pick && !data.results) nodes.splice(1, 0, element("p", "memory-empty", "Tu lista de deseos está vacía. Busca un juego aquí o dile a Rina «añade… a mi lista de deseos»."));
     nodes.push(element("p", "credit", "Precios de Steam en tu país. Las otras tiendas son de CheapShark, en dólares y al precio de EE. UU. Solo la lista de deseos te avisa."));
     body.replaceChildren(...nodes);
     if (focused) input.focus();
@@ -1737,8 +1793,11 @@ export class RinaBoard {
     input.setAttribute("aria-label", "Vigilar un lanzamiento");
     const wishInput = element("input", "memory-input");
     wishInput.type = "text";
-    wishInput.placeholder = "Añadir a tu lista de deseos…";
-    wishInput.setAttribute("aria-label", "Añadir a tu lista de deseos");
+    wishInput.type = "search";
+    wishInput.placeholder = "Busca un juego para tu lista de deseos…";
+    wishInput.setAttribute("aria-label", "Buscar un juego para tu lista de deseos");
+    let typing = 0;
+    this.running.push(() => clearTimeout(typing));
     const paintTabs = (): void => {
       this.tabButtons(tabs, GAME_TABS, tab, (id) => {
         tab = id;
@@ -1768,11 +1827,17 @@ export class RinaBoard {
         input.value = "";
       }
     });
+    // Escribir solo busca. Añadir es siempre un clic sobre el juego que se ve, con su portada y su precio.
+    const searchWish = (): void => {
+      clearTimeout(typing);
+      this.serverRequest<StoreData>({ type: "upcoming", view: "games", tab: "deals", query: wishInput.value }, showStore, body, UPCOMING_TIMEOUT_MS);
+    };
+    wishInput.addEventListener("input", () => {
+      clearTimeout(typing);
+      typing = window.setTimeout(searchWish, SEARCH_DELAY_MS);
+    });
     wishInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && wishInput.value.trim()) {
-        load({ action: "wish_add", target: wishInput.value });
-        wishInput.value = "";
-      }
+      if (event.key === "Enter") searchWish();
     });
     const show = (data: GamesData): void => {
       root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);

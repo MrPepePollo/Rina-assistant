@@ -308,7 +308,8 @@ Nada de esto gasta Claude ni Gemma, y ninguna de sus fuentes pide clave. Rina en
 - `¿qué juegos salen este mes?`, `juegos de diciembre`, `próximos lanzamientos`: el calendario por meses, más lo que aún no tiene día.
 - `sigue Football Manager 27`, o la estrella: si aún no sale, usa el seguimiento de lanzamientos de siempre, sin consultar a Claude porque la fecha ya está en el calendario. Si la fecha cambia, Rina lo avisa. Si tiene tienda, entra además en tu lista de deseos.
 - `ofertas de mis juegos`, `¿está en oferta Civilization VII?`, `cuánto cuesta Hades`: precios de Steam en soles.
-- `añade Hades a mi lista de deseos`, `avísame si baja Hades`: te avisa una vez por rebaja, y otra si baja más.
+- `añade NBA 2K27 a mi lista de deseos`, `avísame si baja Hades`: Rina lo busca en Steam. Si es claro, lo añade y abre el tablero para que lo veas. Si hay varios o no está segura, pregunta con opciones en el widget: responde `el primero`, di su nombre o pulsa. Te avisa una vez por rebaja, y otra si baja más.
+- En **Ofertas**, la caja busca mientras escribes y muestra portada y precio. Solo se añade lo que pulsas.
 
 Los avisos respetan el silencio y las partidas: si llegan en mal momento, se dicen después, ese mismo día. Lo más cercano aparece también en **Hoy**. El país, los intervalos de consulta y tus gustos están en `config/upcoming.json`, y la última respuesta de cada fuente, en `data/cache/feeds`, así que el tablero abre al momento y, si una fuente cae, muestra lo último que consiguió.
 

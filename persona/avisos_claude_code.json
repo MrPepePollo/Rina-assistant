@@ -1,0 +1,32 @@
+{
+  "done": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "クロード、終わったよ。{d}。", "es": "Claude terminó en {p}. {d}." },
+      { "ja": "クロード、できたって。{d}、かかった。", "es": "Claude ya acabó en {p}. Tardó {d}." },
+      { "ja": "クロード、待ってるよ。{d}で、終わった。", "es": "Claude te espera en {p}. Terminó en {d}." }
+    ]
+  },
+  "needs_you": {
+    "expression": "thinking",
+    "lines": [
+      { "ja": "クロードが、呼んでる。", "es": "Claude te necesita en {p}." },
+      { "ja": "クロード、止まってるよ。答えを、待ってる。", "es": "Claude está detenido en {p}. Espera tu respuesta." },
+      { "ja": "クロードが、許可を、待ってるみたい。", "es": "Parece que Claude espera tu permiso en {p}." }
+    ]
+  },
+  "limit": {
+    "expression": "shun",
+    "lines": [
+      { "ja": "クロード、制限で、止まった。", "es": "Claude se detuvo por el límite de uso en {p}." },
+      { "ja": "クロード、上限に、当たったみたい。", "es": "Parece que Claude llegó al límite en {p}." }
+    ]
+  },
+  "failed": {
+    "expression": "gaan",
+    "lines": [
+      { "ja": "クロード、エラーで、止まった。", "es": "Claude se detuvo por un error en {p}." },
+      { "ja": "クロードが、途中で、止まっちゃった。", "es": "Claude se detuvo a medias en {p}." }
+    ]
+  }
+}

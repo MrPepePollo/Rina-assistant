@@ -142,6 +142,28 @@ Las consultas salen del PC por tu suscripción y corren en segundo plano: puedes
 - `revisa el último error`: revisión con Sonnet, en solo lectura. Si un `rina run` falla, Rina lo ofrece y basta con decir `sí`.
 - `cancela la búsqueda`: detiene la consulta en curso.
 
+### Claude Code
+
+Rina sigue tus sesiones de Claude Code con hooks en `~/.claude/settings.json`, y solo habla cuando te necesita:
+
+| Pasa esto | Rina |
+|---|---|
+| Termina un turno de más de 60 s | Dice que acabó, el proyecto y cuánto tardó |
+| Una pregunta o un permiso lleva 20 s sin respuesta | Avisa que Claude te espera |
+| Claude se detiene por un error o por el límite de uso | Lo dice siempre |
+
+Los tiempos están en `config/claude_code.json`. Respeta el silencio y no interrumpe tus partidas. Los demás eventos no hablan: solo actualizan lo que muestra este comando.
+
+```bash
+rina claude
+```
+
+Hay 29 eventos registrados. Quedan fuera cuatro: `WorktreeCreate` y `WorktreeRemove`, porque un hook sustituye la creación normal de worktrees; `MessageDisplay`, que se dispara por cada tramo de texto; y `FileChanged`, que necesita una lista de archivos que vigilar.
+
+**Solo llegan metadatos:** evento, sesión, carpeta del proyecto, nombre de la herramienta y tipo de aviso o error. El prompt, las respuestas, los comandos y el contenido de los archivos no salen de `rina claude-hook`. Las consultas que Rina hace con `claude -p` no cargan estos hooks. Sin Rina abierta, el evento se descarta sin decir nada.
+
+Para quitarlos, borra la clave `hooks` de `~/.claude/settings.json`.
+
 ### Hablarle a Rina
 
 Mantén pulsado el botón del micrófono o `F8` mientras hablas, en español. Si Rina está hablando, se calla al pulsar. El micrófono solo se abre mientras lo mantienes, y el audio no se guarda.
@@ -155,6 +177,8 @@ rina escucha
 ### Presencia
 
 Los clics en las zonas transparentes llegan a lo que haya detrás; al pasar sobre Rina aparecen sus botones. Si esto da problemas, ábrela con `RINA_NO_SHAPE=1`.
+
+Con «siempre visible» activo, Rina se oculta mientras otra ventana esté en pantalla completa y vuelve al salir. Para eso hace falta una extensión de GNOME: ejecuta `scripts/install_fullscreen_extension.sh` y vuelve a iniciar sesión. Pedirla con su icono o con `rina show` la muestra igualmente.
 
 Rina habla de vez en cuando por su cuenta: como máximo 8 veces al día, y solo si estás presente. Para callarla usa el botón de silencio o escribe `silencio`, o `silencio por 30 minutos`; para volver, `puedes hablar`. El silencio solo afecta a lo que no pediste.
 
@@ -177,8 +201,6 @@ Rina se oculta al empezar una partida, pero **si pulsas su icono durante una par
 Di o escribe `modo práctica`. Rina dice una frase y aparece en el tablero con su lectura y su significado. Mantén pulsado **Mantén pulsado y repite** y dila: verás qué sonidos entendió. También puedes pulsar **Escuchar**, **Más lento**, **Otra frase** o **Salir**. Si le escribes o dices otra cosa, conversa en japonés fácil. Mide si se te entiende, no tu acento.
 
 ### Rina-chan Board
-
-Con «siempre visible» activo, Rina se oculta mientras otra ventana esté en pantalla completa y vuelve al salir. Para eso hace falta una extensión de GNOME: ejecuta `scripts/install_fullscreen_extension.sh` y vuelve a iniciar sesión. Pedirla con su icono o con `rina show` la muestra igualmente.
 
 Cuando pides información, Rina anuncia el tablero: la ventana se expande, el modelo se oculta y toda la interfaz pasa a mostrar los widgets. Abajo sigue el chat, y a un lado quedan los widgets recientes. Para volver con Rina, usa el botón o `Esc`.
 

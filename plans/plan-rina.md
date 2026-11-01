@@ -693,6 +693,21 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - [x] **Sección «AoE2»:** puntuación, civilizaciones, mapas, partidas y evolución, con logos y nombres reales del juego.
 - [x] **Solo análisis:** usa la API pública del juego y lee sus archivos; no modifica nada ni interviene en la partida.
 
+### Fase C3 — Avisos de Claude Code
+
+**Estado:** construida el 2026-11-01 y probada con pruebas automáticas y con hooks reales disparándose. **Falta** reiniciar a Rina y oír un aviso real.
+
+- [x] **Hooks globales** en `~/.claude/settings.json`: 29 eventos en segundo plano con `rina claude-hook` (`backend/core/claude_code.py`).
+- [x] **`rina claude`:** sesiones activas y eventos recibidos.
+
+**Decisiones de implementación**
+
+- **«Todos los hooks» (pedido de Sebas):** todos los eventos se reciben, pero solo tres situaciones hablan. Si hablara con cada uno, diría algo por cada herramienta.
+- **Eventos excluidos:** `WorktreeCreate` sustituye la creación con git y rompería los worktrees, y `WorktreeRemove` solo se dispara para los creados por ese hook. `MessageDisplay` se dispara por cada tramo de texto y `FileChanged` exige una lista de archivos.
+- **Lista blanca en la CLI:** el evento trae el prompt y el contenido de los archivos. Solo salen del proceso los metadatos.
+- **Permiso con 20 s de espera:** si Sebas está delante, aprueba y no hace falta la voz. La misma pregunta llega como `PermissionRequest` y `Notification`, y se avisa una vez.
+- **Herramientas en paralelo:** solo cancela la espera el final de la misma herramienta, no el de otra.
+
 ### Fase C4 — Lo que viene: anime, calendario de juegos y ofertas
 
 **Pedido de Sebas (2026-11-01):** calendario de próximos lanzamientos, descuentos de juegos, estrenos de la temporada con el día de cada capítulo, y las próximas temporadas.

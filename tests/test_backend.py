@@ -207,6 +207,26 @@ def test_avisos_de_comandos_con_token(client, tmp_path):
         assert socket.receive_bytes() == b"RIFF"
 
 
+def test_eventos_de_claude_code_con_token_y_aviso_por_voz(client):
+    token = {"X-Rina-Token": client.app.state.token}
+    assert client.post("/events/claude", json={"event": "Stop", "session": "a"}).status_code == 401
+    assert client.get("/claude-code").status_code == 401
+    director = client.app.state.orchestrator.claude_code
+    director.clock = lambda: 1000.0
+    with client.websocket_connect("/ws", headers={"origin": "rina://app"}) as socket:
+        client.post("/events/claude", json={"event": "UserPromptSubmit", "session": "a", "project": "rina", "prompt": "no debe entrar"}, headers=token)
+        director.clock = lambda: 1100.0
+        assert client.post("/events/claude", json={"event": "Stop", "session": "a", "project": "rina"}, headers=token).status_code == 202
+        event = socket.receive_json()
+        while "Claude" not in event["es"]:  # El saludo del día puede llegar antes.
+            assert socket.receive_bytes() == b"RIFF"
+            event = socket.receive_json()
+        assert event["notice"] is True and "rina" in event["es"] and "rina" not in event["ja"]
+        assert socket.receive_bytes() == b"RIFF"
+    view = client.get("/claude-code", headers=token).json()
+    assert view["sessions"][0]["project"] == "rina" and view["events"] == {"UserPromptSubmit": 1, "Stop": 1}
+
+
 def test_aviso_espera_a_la_respuesta_en_curso(client):
     orchestrator = client.app.state.orchestrator
     with client.websocket_connect("/ws", headers={"origin": "rina://app"}) as socket:

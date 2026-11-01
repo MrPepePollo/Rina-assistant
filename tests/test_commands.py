@@ -322,3 +322,29 @@ def test_tail_corta_en_inicio_de_linea():
     for chunk in (b"aaaaaaaaaaaa", b"bbb\nfin", b"\n"):
         tail.feed(chunk)
     assert tail.text() == "fin\n"
+
+
+def test_hook_de_claude_solo_envia_metadatos(receiver):
+    cli, received = receiver
+    event = {"hook_event_name": "PreToolUse", "session_id": "s1", "cwd": "/home/x/Proyectos/rina/.claude/worktrees/rama", "tool_name": "Bash", "prompt": "SECRETO-PROMPT",
+             "transcript_path": "/home/x/SECRETO-RUTA", "tool_input": {"command": "SECRETO-COMANDO"}, "last_assistant_message": "SECRETO-RESPUESTA", "message": "SECRETO-AVISO"}
+    done = run_cli(cli, "claude-hook", input=json.dumps(event))
+    assert done.returncode == 0 and done.stdout == "" and done.stderr == ""
+    path, token, body = received[0]
+    assert path == "/events/claude" and token == "clave"
+    assert body == {"event": "PreToolUse", "session": "s1", "project": "rina", "tool": "Bash", "notification": "", "error": ""}
+    assert "SECRETO" not in json.dumps(body)
+
+
+@pytest.mark.parametrize("payload", ["", "no es json", "[]", "{}", '{"hook_event_name": "Stop"}'])
+def test_hook_de_claude_no_falla_con_entrada_rara(receiver, payload):
+    cli, received = receiver
+    done = run_cli(cli, "claude-hook", input=payload)
+    assert done.returncode == 0 and done.stdout == "" and done.stderr == "" and received == []
+
+
+def test_hook_de_claude_sin_rina_abierta_no_dice_nada(receiver):
+    cli, _ = receiver
+    (cli.parents[1] / "data" / "event.token").unlink()
+    done = run_cli(cli, "claude-hook", input=json.dumps({"hook_event_name": "Stop", "session_id": "s1"}))
+    assert done.returncode == 0 and done.stdout == "" and done.stderr == ""

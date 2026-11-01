@@ -1,0 +1,5 @@
+{
+  "min_turn_seconds": 60,
+  "ask_after_seconds": 20,
+  "forget_minutes": 240
+}

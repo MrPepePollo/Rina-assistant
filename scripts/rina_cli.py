@@ -8,7 +8,9 @@
   rina alternar            Muestra u oculta a Rina.
   rina mira                Le enseña tu pantalla a Rina: la captura sale hacia Claude y queda una copia en «Lo que vi».
   rina memoria [borrar]    Muestra lo que Rina recuerda de ti y permite borrarlo.
+  rina claude              Muestra las sesiones de Claude Code que Rina está siguiendo.
   rina notify ...          Lo usa el hook de zsh; lee el comando por la entrada estándar.
+  rina claude-hook         Lo usan los hooks de Claude Code; lee el evento por la entrada estándar.
 """
 import argparse
 import fcntl
@@ -256,6 +258,40 @@ def command_notify(args):
     return 0
 
 
+def claude_event(data):
+    """Solo salen estos campos. El evento también trae el prompt, la respuesta y el contenido de los archivos."""
+    cwd = str(data.get("cwd") or "").split("/.claude/worktrees/")[0]
+    return {
+        "event": data["hook_event_name"], "session": data["session_id"], "project": Path(cwd).name[:120],
+        "tool": str(data.get("tool_name") or "")[:120], "notification": str(data.get("notification_type") or "")[:40], "error": str(data.get("error") or "")[:40],
+    }
+
+
+def command_claude_hook(_args):
+    """Nunca escribe nada ni falla: Claude Code añadiría la salida a su contexto."""
+    try:
+        post("/events/claude", claude_event(json.load(sys.stdin)))
+    except (KeyError, TypeError, AttributeError, ValueError):
+        pass
+    return 0
+
+
+def command_claude(_args):
+    try:
+        view = call("GET", "/claude-code")
+    except (OSError, ValueError):
+        print("rina: Rina no está abierta.", file=sys.stderr)
+        return 1
+    if not view["sessions"]:
+        print("Ninguna sesión de Claude Code activa.")
+    for item in view["sessions"]:
+        print(f"{item['project'] or 'sin proyecto'}: {item['state']}, {item['tools']} herramientas, última actividad hace {item['seconds_ago']} s")
+    print("\nEventos recibidos desde que abriste a Rina:")
+    for name, count in sorted(view["events"].items()):
+        print(f"  {name}: {count}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(prog="rina", description="Avisos de Rina desde la terminal.")
     commands = parser.add_subparsers(dest="action", required=True)
@@ -283,6 +319,10 @@ def main():
     notify.add_argument("--seconds", type=float, required=True)
     notify.add_argument("--cwd", default="")
     notify.set_defaults(function=command_notify)
+    claude = commands.add_parser("claude", help="muestra las sesiones de Claude Code que Rina sigue")
+    claude.set_defaults(function=command_claude)
+    claude_hook = commands.add_parser("claude-hook", help=argparse.SUPPRESS)
+    claude_hook.set_defaults(function=command_claude_hook)
     args = parser.parse_args()
     return args.function(args)
 

@@ -329,6 +329,15 @@ class LogEvent(BaseModel):
     tail: str = Field(min_length=1)
 
 
+class ClaudeCodeEvent(BaseModel):
+    event: str = Field(min_length=1, max_length=40)
+    session: str = Field(min_length=1, max_length=80)
+    project: str = Field(default="", max_length=120)
+    tool: str = Field(default="", max_length=120)
+    notification: str = Field(default="", max_length=40)
+    error: str = Field(default="", max_length=40)
+
+
 def require_token(request: Request, token: str):
     if not secrets.compare_digest(token.encode(), request.app.state.token.encode()):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED)
@@ -351,6 +360,20 @@ async def command_event(event: CommandEvent, request: Request, x_rina_token: str
 async def log_event(event: LogEvent, request: Request, x_rina_token: str = Header(default="")):
     require_token(request, x_rina_token)
     return {"result": request.app.state.orchestrator.record_log(event.name, event.tail)}
+
+
+@app.post("/events/claude", status_code=status.HTTP_202_ACCEPTED)
+async def claude_code_event(event: ClaudeCodeEvent, request: Request, x_rina_token: str = Header(default="")):
+    """Lo envían los hooks de Claude Code con `rina claude-hook`."""
+    require_token(request, x_rina_token)
+    request.app.state.orchestrator.claude_code.record(event.event, event.session, event.project, event.tool, event.notification, event.error)
+    return {"result": "recorded"}
+
+
+@app.get("/claude-code")
+async def claude_code_view(request: Request, x_rina_token: str = Header(default="")):
+    require_token(request, x_rina_token)
+    return request.app.state.orchestrator.claude_code.view()
 
 
 @app.post("/events/show", status_code=status.HTTP_202_ACCEPTED)

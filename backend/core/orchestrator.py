@@ -9,6 +9,7 @@ import time
 import uuid
 
 from core.apps import AppDirector
+from core.claude_code import ClaudeCodeDirector
 from core.compound import merge_replies, split_orders
 from core.delegate import Delegate
 from core.recall import RecallDirector
@@ -104,6 +105,8 @@ class Orchestrator:
         self.today = TodayDirector(memory, self.sports, self.music, self.releases, seed=seed, upcoming=self.upcoming)
         self.aoe2 = aoe2 or Aoe2Director(memory, seed=seed)
         self.apps = AppDirector(seed=seed)
+        self.claude_code = ClaudeCodeDirector(seed=seed)
+        self.claude_code.notices, self.claude_code.games = self.notices, self.games
         self.held = []
 
     def _remember(self, text, message_id):

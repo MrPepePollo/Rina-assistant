@@ -199,7 +199,7 @@ Mientras habla, la boca del tablero alterna `あ い う え お ん` según las
 
 Toda acción queda registrada.
 
-Cuando quien elige es el modelo (enrutador, Fase C3), que crea que Sebas pidió algo no equivale a que lo pidiera. Por eso buscar con Claude, las noticias y cambiar los pendientes pasan a **con confirmación**. Comandos, archivos, Discord y capturas no están entre sus herramientas.
+Cuando quien elige es el modelo (enrutador, Fase C5), que crea que Sebas pidió algo no equivale a que lo pidiera. Por eso buscar con Claude, las noticias y cambiar los pendientes pasan a **con confirmación**. Comandos, archivos, Discord y capturas no están entre sus herramientas.
 
 ## 6. Recursos del sistema
 
@@ -426,7 +426,7 @@ Capas, de abajo arriba:
 
 **Decisiones de implementación**
 
-- **Sin LLM:** las órdenes y «qué escuché hoy» las resuelve el código. Desde la Fase C3, «pon X» con un título suelto consulta antes al modelo. Rina dice una frase corta y el título va en el subtítulo, porque la voz lee mal los nombres en otros idiomas.
+- **Sin LLM:** las órdenes y «qué escuché hoy» las resuelve el código. Desde la Fase C5, «pon X» con un título suelto consulta antes al modelo. Rina dice una frase corta y el título va en el subtítulo, porque la voz lee mal los nombres en otros idiomas.
 - **Autorización:** el diálogo de Pear solo se abre cuando Sebas pide música; el registro en segundo plano nunca lo abre. El token se guarda con permisos 600.
 - **Exposición a la red:** Rina no cambia los ajustes de Pear. Si detecta que escucha fuera de `127.0.0.1`, lo avisa una vez.
 - **Fuera del resumen:** el registro de música no se envía a Claude; sus artistas más escuchados solo llegan a Gemma.
@@ -718,7 +718,7 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 **Pedido de Sebas (2026-11-01):** calendario de próximos lanzamientos, descuentos de juegos, estrenos de la temporada con el día de cada capítulo, y las próximas temporadas.
 
-**Estado:** construida el 2026-11-01 en la rama `claude/calendario-estrenos`. Comprobada contra AniList, Steam y CheapShark reales, y los widgets en el navegador con esos datos. Unida a `main` y usada por Sebas, que dio su visto bueno al aspecto. Ya hubo un aviso real de descuento (PEAK, el 2026-11-01). **Falta** oír uno real de capítulo.
+**Estado:** construida el 2026-11-01. Comprobada contra AniList, Steam y CheapShark reales, y los widgets en el navegador con esos datos. Unida a `main` y usada por Sebas, que dio su visto bueno al aspecto. Ya hubo un aviso real de descuento (PEAK, el 2026-11-01). **Falta** oír uno real de capítulo.
 
 - [x] **Anime:** semana día a día y temporadas actual y próximas, con la hora en su zona (`backend/tools/anime.py`, `backend/core/upcoming.py`).
 - [x] **Calendario de juegos:** listas de próximos y más deseados de Steam, más Wikipedia si tiene contacto (`backend/tools/game_stores.py`).
@@ -782,6 +782,7 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - [x] **Movimiento propio del cuerpo** (`app/src/motion.ts`): reposo, gestos, estados, saludo y celebración, sin VMD de terceros ni rig nuevo: el PMX ya trae esqueleto, IK y física. Construido el 2026-10-31 y medido en los dos trajes; **falta que Sebas lo vea en la app real.**
   - **Prueba:** desde `app/`, `electron --ozone-platform=x11 . --smoke --motion` guarda `movimiento.json` y una captura de cada gesto. `RINA_MOTION_ONLY` filtra qué repetir y `RINA_WINDOW_STATE` elige traje y vista sin tocar los de Sebas.
   - **Hallazgos:** Babylon medía el tiempo entre vueltas del bucle, no entre dibujos: en una pantalla de 165 Hz con límite de 60 FPS, el cuerpo, la física y los VMD iban al 36 %. Además, en el torso y la cabeza la x negativa inclina hacia delante: las poses `feliz`, `timida`, `decidida`, `triste` y `sorpresa` la tenían al revés. Ambas cosas quedaron corregidas.
+- [x] **Oculta con pantalla completa ajena:** si está fijada, se esconde mientras otra ventana ocupa la pantalla y vuelve al salir. Lo avisa una extensión de GNOME (`gnome-extension/`, `scripts/install_fullscreen_extension.sh`), porque desde XWayland no se ven las ventanas nativas. **Falta** instalarla y que Sebas la pruebe.
 - [ ] **Animaciones VMD:** baile con música y otros momentos especiales. Exige transición suave y animaciones cuya licencia lo permita.
 - [ ] **Más caras** en el tablero del modelo.
 - [ ] **Evaluar conversaciones largas:** pendientes de la Etapa 3, como respuestas genéricas o nombres en letras latinas en la voz.

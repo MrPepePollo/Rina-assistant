@@ -18,9 +18,10 @@
 - **No se queda parada:** respira, mira alrededor y hace gestos; al hablar, pensar o escuchar, su cuerpo lo acompaña.
 - **Te escucha:** pulsa para hablar con faster-whisper, sin guardar el audio.
 - **Rina-chan Board:** tu día, deportes, anime por día y temporada, calendario de juegos, ofertas, lanzamientos, noticias, reproductor de música, tus partidas de Age of Empires II y tu tiempo de juego, dibujados en una matriz de puntos.
-- **Acompaña tu día:** avisa cuando termina un comando largo, detecta tus partidas y libera la VRAM mientras juegas.
+- **Acompaña tu día:** avisa cuando termina un comando largo o cuando Claude Code te necesita, detecta tus partidas y libera la VRAM mientras juegas.
+- **Te entiende con tus palabras:** si ninguna regla reconoce la orden, Gemma elige de una lista cerrada de herramientas y el código la valida.
 - **Práctica de japonés:** repites frases y te dice qué sonidos entendió.
-- **Recuerda:** memoria en SQLite con resúmenes diarios, modo privado y borrado a petición.
+- **Recuerda:** memoria en SQLite, con un resumen diario que Rina escribe en primera persona, modo privado y borrado a petición.
 - **Música con tus amigos:** un bot privado transmite Pear a tu canal de voz de Discord, y ellos piden canciones con `/play`.
 - **Desde el celular (opcional y apagado por defecto):** avisos por WhatsApp si no estás y consultas de solo lectura.
 
@@ -28,8 +29,10 @@
 |---|---|
 | ![Práctica de japonés en el tablero](docs/img/tablero-practica.png) | ![Reproductor de música en el tablero](docs/img/tablero-musica.png) |
 | ![Tiempo de juego por día](docs/img/tablero-juego.png) | ![Cuenta atrás de un lanzamiento](docs/img/tablero-lanzamiento.png) |
+| ![Capítulos de anime de un viernes, con su hora](docs/img/tablero-anime-semana.png) | ![Estrenos de anime de la próxima temporada](docs/img/tablero-anime-temporada.png) |
+| ![Calendario de lanzamientos de juegos por mes](docs/img/tablero-calendario-juegos.png) | ![Ofertas y lista de deseos](docs/img/tablero-ofertas.png) |
 
-<sub>Capturas de la app real. Los partidos, canciones y estadísticas son datos de ejemplo.</sub>
+<sub>Capturas de la interfaz real. Los partidos, canciones y estadísticas son datos de ejemplo. El anime, los lanzamientos y los precios son datos reales de AniList, Steam y CheapShark del 1 de noviembre de 2026, y la lista de deseos es de ejemplo.</sub>
 
 ## Cómo está hecho
 
@@ -42,10 +45,12 @@ flowchart LR
     Backend --> STT["faster-whisper<br/>micrófono"]
     Backend --> DB[("SQLite<br/>memoria")]
     Backend --> Pear["Pear<br/>música"]
-    CLI["rina y hook de zsh"] --> Backend
+    CLI["rina, hook de zsh<br/>y hooks de Claude Code"] --> Backend
   end
   Backend -.->|solo a pedido o una vez al día| Claude["Claude<br/>búsquedas y resúmenes"]
   Backend -.-> ESPN["ESPN<br/>marcadores"]
+  Backend -.-> Feeds["AniList, Steam y CheapShark<br/>anime, juegos y ofertas"]
+  Backend -.->|opcional y apagado| WhatsApp["Green API<br/>WhatsApp"]
   Pear -.->|solo el audio de Pear, vía PipeWire| Bot["Bot de Discord<br/>canal de voz"]
   Bot -.->|comandos de música| Pear
 ```
@@ -57,7 +62,7 @@ flowchart LR
 | IA local | Ollama con Gemma, VOICEVOX, faster-whisper |
 | IA en la nube | `claude -p`, sin herramientas de escritura y en una cola |
 | Música en Discord | `discord.py` con cifrado de voz y PipeWire |
-| Calidad | Más de 1300 pruebas con pytest, y TypeScript estricto |
+| Calidad | Más de 1900 pruebas con pytest, y TypeScript estricto |
 
 Algunas decisiones que definen el proyecto:
 
@@ -326,7 +331,7 @@ Si Green API rechaza las credenciales, Rina detiene el canal hasta el siguiente 
 
 ### Memoria
 
-Una vez al día, Rina resume con Claude el último día terminado, sin lo que digas en modo privado. Escribe `modo privado` para activarlo y `fin del modo privado` para salir; sigue activo tras reiniciar.
+Una vez al día, Rina escribe con Claude su recuerdo del último día terminado, en primera persona y sin lo que digas en modo privado. Usa Sonnet con esfuerzo medio (`summary_model` y `summary_effort` en `config/claude.json`). Escribe `modo privado` para activarlo y `fin del modo privado` para salir; sigue activo tras reiniciar.
 
 En el tablero hay tres widgets siempre a mano. También se abren con la voz o el chat:
 
@@ -387,6 +392,11 @@ El widget **Juegos** (`mis juegos`) muestra por juego el tiempo total, las parti
 ### Anime, calendario de juegos y ofertas
 
 Nada de esto gasta Claude ni Gemma, y ninguna de sus fuentes pide clave. Rina entiende el verbo y la referencia, no frases exactas.
+
+<p align="center">
+  <img src="docs/img/tablero-anime-semana.png" alt="Capítulos de anime de un viernes, con su hora" width="420">
+  <img src="docs/img/tablero-ofertas.png" alt="Ofertas y lista de deseos" width="420">
+</p>
 
 **Anime** (widget fijo en el menú, con datos de AniList):
 
@@ -511,4 +521,4 @@ Para comparar las reglas con el enrutador, con Ollama en marcha y sin tocar Pear
 
 ## Créditos
 
-VOICEVOX:ナースロボ＿タイプＴ. Modelo: [MMD Rina Tennoji, TOKIMEKI Runners y uniforme](https://www.deviantart.com/schavel/art/MMD-Rina-Tennoji-TOKIMEKI-Runners-Uniform-DL-816435777), de KLab Inc., editado para MMD por schavel y extraído por RayFirefist. [Rina Tennoji](https://love-live.fandom.com/wiki/Rina) es un personaje de *Love Live! Nijigasaki High School Idol Club* © PROJECT Lovelive!.
+VOICEVOX:ナースロボ＿タイプＴ. Modelo: [MMD Rina Tennoji, TOKIMEKI Runners y uniforme](https://www.deviantart.com/schavel/art/MMD-Rina-Tennoji-TOKIMEKI-Runners-Uniform-DL-816435777), de KLab Inc., editado para MMD por schavel y extraído por RayFirefist. [Rina Tennoji](https://love-live.fandom.com/wiki/Rina) es un personaje de *Love Live! Nijigasaki High School Idol Club* © PROJECT Lovelive!. Las portadas de anime y juegos de las capturas pertenecen a sus titulares.

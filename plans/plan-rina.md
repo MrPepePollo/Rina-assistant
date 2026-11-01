@@ -2,7 +2,7 @@
 
 **Versión:** 2.0 — Plan revisado tras interrogatorio, investigación y benchmark
 **Fecha:** 2026-10-31; última revisión: 2026-11-01
-**Estado:** las 9 etapas y las fases A a C2 construidas, y en marcha la D (movimiento) y la D2 (Discord); faltan pruebas de Sebas (clics que atraviesan, Lutris); hoja de ruta en la sección 11
+**Estado:** las 9 etapas y las fases A a C3 construidas, y en marcha la D (movimiento) y la D2 (Discord); faltan pruebas de Sebas (clics que atraviesan, Lutris, enrutador de órdenes); hoja de ruta en la sección 11
 **Plataforma:** CachyOS Linux / GNOME / Wayland
 **Enfoque:** Conversación local con personaje; trabajo pesado delegado a Claude Code por suscripción
 
@@ -12,6 +12,7 @@
 - [Hoja del tablero, generada desde el PMX](../docs/tablero-rina.html)
 - [Respuestas de la primera prueba de modelos](../benchmarks/llm/results/rocm/samples.md)
 - [Respuestas de la prueba de personaje](../benchmarks/llm/results/persona_v2/samples.md)
+- [Enrutador de órdenes: reglas contra herramientas](../reports/Enrutador%20de%20%C3%B3rdenes.md)
 
 ---
 
@@ -85,6 +86,8 @@ Sebas (texto o micrófono)
    ▼
 Backend ── memoria SQL ──► contexto
    │
+   ├─ regla reconocida ──► función, sin modelo
+   ├─ ninguna regla ──► Gemma elige de la lista cerrada ──► el código valida y aplica los permisos
    ├─ acción inmediata ──► herramienta local ──► nota de resultado
    ├─ tarea pesada ──► Rina avisa ──► claude -p en segundo plano ──► nota de resultado
    ▼
@@ -195,6 +198,8 @@ Mientras habla, la boca del tablero alterna `あ い う え お ん` según las
 | **Nunca** | Que el modelo local ejecute comandos libres o modifique archivos |
 
 Toda acción queda registrada.
+
+Cuando quien elige es el modelo (enrutador, Fase C3), que crea que Sebas pidió algo no equivale a que lo pidiera. Por eso buscar con Claude, las noticias y cambiar los pendientes pasan a **con confirmación**. Comandos, archivos, Discord y capturas no están entre sus herramientas.
 
 ## 6. Recursos del sistema
 
@@ -692,6 +697,42 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 - [x] **Sección «AoE2»:** puntuación, civilizaciones, mapas, partidas y evolución, con logos y nombres reales del juego.
 - [x] **Solo análisis:** usa la API pública del juego y lee sus archivos; no modifica nada ni interviene en la partida.
+
+### Fase C3 — Órdenes por intención
+
+**Estado:** primer corte construido el 2026-11-01 y medido con Gemma real y dobles de todo lo demás, en la rama `claude/happy-gould-c17cb6`, sin merge. **Falta** que Sebas lo pruebe con su voz y con Pear real.
+
+**Por qué:** las reglas exigen conocer la frase. 38 de 91 frases de música fallaban, y Gemma prometía acciones que no podía hacer.
+
+- [x] **Evaluación:** 593 frases más una segunda prueba ciega de 112 (`benchmarks/router/`), con variantes de Whisper, trampas y órdenes peligrosas. Las reglas corren con dobles que fallan si alguien intenta usar un servicio real.
+- [x] **Segunda vía** (`backend/core/router.py`): las reglas siguen primero. Si ninguna reconoce la frase, o la regla solo iba a decir que no la entendió, Gemma elige de 10 herramientas y el código valida antes de llamar a las funciones de siempre.
+
+**Medido** ([informe](../reports/Enrutador%20de%20%C3%B3rdenes.md)):
+
+| | Reglas | Reglas + enrutador |
+|---|---:|---:|
+| Órdenes bien hechas (405) | 227 (56,0 %) | 380 (93,8 %) |
+| No era orden y actuó sin preguntar (188) | 6 | 8 |
+| Enrutador, p50 y p95 | — | 0,42 s y 0,57 s |
+| Turno de conversación | 0,78 s | de 0,65 a 0,92 s más |
+
+**Decisiones de implementación**
+
+- **Dos llamadas, no una:** con `format`, Ollama nunca devuelve `tool_calls`. El enrutador va sin `format` y la conversación sigue igual, con el mismo `num_ctx` para no recargar el modelo.
+- **Herramientas agrupadas:** el esquema JSON de intención tardó el doble y actuó por error más del doble de veces.
+- **Falsos positivos:** el límite de 3 %, fijado antes de medir, se superó (4,5 %). Se añadió la confirmación y se validó con la segunda prueba ciega: 1,4 % actúa sin preguntar; contando también lo que pregunta, sigue en 4,2 %.
+- **Solo funciones existentes:** cada director tiene un `perform` con las mismas funciones que usan sus reglas, así que el enrutador no hace nada que una frase no pudiera hacer ya.
+- **«No entendí» es lo último:** esa respuesta de las reglas ahora espera al enrutador (marca `unclear`).
+- **Nunca:** en partida, porque cargaría a Gemma, ni en la práctica de japonés. Tampoco con logs pegados ni con más de 25 palabras.
+- **Interruptor:** `"router": false` en `config/assistant.json`.
+
+**Limitaciones**
+
+- **La conversación es más lenta:** el primer audio pasaría, por estimación, de 1,0 a 1,3 s a unos 1,7 a 2,2 s. Falta medirlo y que Sebas diga si lo nota.
+- **Un falso positivo puede cambiar la canción:** controlar Pear no pide confirmación. Ocurrió con «me gusta la canción anterior».
+- **Las reglas amplias se adelantan:** «pon el tablero» o «ponme al día» siguen buscando música. Es la mayor parte de los errores que quedan.
+- **Solo ve el último mensaje,** a propósito. Los seguimientos como «y la NBA» dependen de las reglas.
+- **`PROMISED_ACTION` se queda** hasta comprobar en uso real que ya no hace falta.
 
 ### Fase D — Más presencia y personaje
 

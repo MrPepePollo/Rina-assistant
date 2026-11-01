@@ -152,6 +152,17 @@ Para usarlo sin que la ventana tenga el foco, crea un atajo en Ajustes → Tecla
 rina escucha
 ```
 
+### Órdenes con tus palabras
+
+No hace falta usar una frase exacta. Si ninguna regla reconoce lo que dijiste, Gemma elige de una lista cerrada: música, juegos, tablero, deportes, pendientes, recuerdos y búsqueda con Claude. El código comprueba cada elección antes de hacer nada:
+
+- La herramienta debe existir, y los argumentos, salir de lo que dijiste. Un volumen que no dijiste o un juego que no tienes se descartan.
+- Lo que saldría del PC o cambiaría tus pendientes pregunta antes: `¿Lo busco en internet? «…»`. Responde `sí` o `no`. Con cualquier otra frase, la pregunta se olvida.
+- Gemma no puede ejecutar comandos, tocar archivos, cerrar Discord ni mirar tu pantalla: esas herramientas no existen para ella.
+- Durante una partida o en la práctica de japonés no interviene.
+
+A cambio, un mensaje de conversación tarda entre 0,6 y 0,9 s más. Para apagarlo, pon `"router": false` en `config/assistant.json` y reinicia.
+
 ### Presencia
 
 Los clics en las zonas transparentes llegan a lo que haya detrás; al pasar sobre Rina aparecen sus botones. Si esto da problemas, ábrela con `RINA_NO_SHAPE=1`.
@@ -366,6 +377,12 @@ Al abrir a Rina de nuevo, todo vuelve a ese día. Cuando compruebes que está bi
 
 ```bash
 pnpm exec electron --ozone-platform=x11 . --smoke --motion
+```
+
+Para comparar las reglas con el enrutador, con Ollama en marcha y sin tocar Pear, Discord ni Claude ([informe](reports/Enrutador%20de%20%C3%B3rdenes.md)):
+
+```bash
+(cd backend && uv run python ../benchmarks/router/bench.py --conjunto todo --integrado)
 ```
 
 ## Créditos

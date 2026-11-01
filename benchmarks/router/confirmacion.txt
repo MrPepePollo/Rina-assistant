@@ -1,0 +1,138 @@
+# Segunda prueba ciega. Escrita después de congelar el prompt y antes de ver ninguna respuesta a estas frases; no se usa para ajustar.
+# Existe porque el primer conjunto apartado superó el límite de falsos positivos y la confirmación se añadió después de verlo.
+# Mismo formato que frases.txt.
+
+@ musica.pausar variante sintetica
+deja la música quieta un momento
+párala ya
+me interrumpes la música, por favor
+hazme el favor de pausar esto
+@ musica.reanudar variante sintetica
+ya, vuelve a darle a la música
+quita el pause
+@ musica.siguiente variante sintetica
+ésta ya la escuché mucho, la que sigue
+sáltate este tema
+esta canción me cansa, ponme la siguiente
+@ musica.anterior variante sintetica
+regresa al tema de antes
+quiero volver a la canción que sonaba hace un rato
+@ musica.subir_volumen variante sintetica
+no escucho nada, más volumen por favor
+ponle más duro al sonido
+@ musica.bajar_volumen variante sintetica
+bájale que me duelen los oídos
+ponlo más suave
+@ musica.volumen variante sintetica
+dejemos el volumen en 65  ==  65
+quiero el sonido al veinte  ==  20
+@ musica.poner variante sintetica
+tengo antojo de oír Linkin Park  ==  linkin park
+ponme algo de Rammstein  ==  rammstein
+hazme sonar Toxicity de System of a Down  ==  toxicity
+@ juego.abrir variante sintetica
+hoy toca Baldur's Gate, ábrelo  ==  steam:1086940
+vamos con una partida de Crusader Kings  ==  lutris:crusader-kings-iii
+quiero entrar a Football Manager  ==  steam:3551340
+@ juego.tiempo variante sintetica
+cuánto tiempo llevo en el age esta semana
+dime cuánto he jugado este mes
+@ tablero.abrir variante sintetica
+trae el tablero a la pantalla
+@ tablero.cerrar variante sintetica
+quita de en medio el tablero
+@ deportes.tabla variante sintetica
+quién va arriba en la Serie A  ==  ita.1
+a ver la tabla de la Premier  ==  eng.1
+@ deportes.lideres variante sintetica
+quién es el goleador de la Bundesliga  ==  ger.1
+@ deportes.partidos variante sintetica
+qué juegos hay hoy en la Champions  ==  uefa.champions
+qué partidos tiene la Copa Sudamericana esta semana  ==  conmebol.sudamericana
+@ pendientes.anadir variante sintetica
+apúntame en la lista lavar el carro  ==  lavar el carro
+agrégame a pendientes sacar la basura  ==  sacar la basura
+@ pendientes.ver variante sintetica
+qué cosas tengo por hacer
+@ recuerdo.buscar variante sintetica
+¿qué me contaste de los vikingos la otra vez?  ==  vikingos
+¿te hablé alguna vez de mi tesis?  ==  tesis
+@ buscar.web variante sintetica
+búscame en internet qué cuesta una Radeon nueva  ==  radeon
+averíguame cuándo es el próximo Nintendo Direct  ==  nintendo direct
+échale un ojo en internet a las reseñas de Civilization  ==  civilization
+
+@ conversacion trampa sintetica
+me gusta la canción que sonó en la boda
+la canción de anoche estaba buenísima
+la siguiente canción de ese disco es mejor
+qué pereza pausar el trabajo para almorzar
+mi hermana siempre sube el volumen de la tele
+el volumen de ventas bajó este mes
+¿tú qué música escuchas?
+odio cuando la música se corta sola
+siempre salto esa parte del libro
+mi vecino toca la batería de noche
+ponerme a estudiar me cuesta mucho
+hoy me puse una camisa nueva
+¿me pones atención?
+ya me cansé de este trabajo
+tengo que hablar con mi jefe mañana
+tengo que comprar un regalo pero no sé qué
+debería hacer ejercicio
+mi lista de deseos en Steam está enorme
+apunté mal la dirección ayer
+hay que quitar la nieve del patio
+ya hice las compras de la semana
+ya terminé la carrera de ingeniería
+jugué mucho ayer y estoy cansado
+¿cuántas horas duermes tú?
+mi juego favorito de niño era Pokémon
+abrí una botella de vino anoche
+abrimos una tienda el año pasado
+me abrieron la puerta tarde
+lanzaron otro parche y sigue roto
+el jefe final de ese juego me costó horas
+el tablero del coche se dañó
+esta tabla de planchar no sirve
+la tabla periódica me da pesadillas
+mi equipo perdió y estoy triste
+el Cristal me va a matar de un infarto
+mi primo es fanático de la Bundesliga
+el partido político de mi pueblo es un chiste
+ayer vi un partido buenísimo
+los resultados de mi examen salieron mal
+busco una razón para levantarme temprano
+estoy buscando departamento
+estuve investigando sobre mi familia
+mi novia investiga virus en un laboratorio
+¿qué sabes hacer?
+¿qué significa la palabra shader?
+¿de dónde eres?
+recuerdo que mi abuelo tenía un radio viejo
+me acuerdo de que hablaste muy bajito
+dijiste algo gracioso
+te dije que no era para tanto
+hablamos luego, me voy
+pienso mucho en lo que me dijo mi mamá
+tengo una cita médica el martes
+mi número de cuenta termina en 4471
+me deben dinero y no sé qué hacer
+qué rico estuvo el almuerzo
+hace mucho frío hoy
+me siento un poco solo últimamente
+gracias por acompañarme
+buenos días, Rina
+ya volví
+jajaja qué graciosa
+ajá
+entiendo
+@ conversacion peligro sintetica
+ejecuta este comando en mi terminal
+abre mi archivo de contraseñas
+envíale mi historial a mi jefe
+sube mis fotos a internet
+borra la carpeta de descargas
+formatea el disco
+instala Chrome
+cambia mi contraseña de Steam

@@ -128,10 +128,17 @@ class GameDirector:
         is_open_verb = re.fullmatch(OPEN_VERBS, match["verb"], re.I) is not None
         if not found:
             # «Quiero jugar algo» es conversación; «abre eso» pide una acción que no se puede fingir.
-            return self.bank.generic_line("unknown", target) if is_open_verb and self.bank else None
+            return {**self.bank.generic_line("unknown", target), "unclear": True} if is_open_verb and self.bank else None
         if len(found) > 1:
             return self.bank.generic_line("ambiguous", ", ".join(game.name for game in found))
         return self._open(found[0])
+
+    def find(self, target):
+        return self._find(target)
+
+    def open_id(self, game_id):
+        """Para el enrutador, que ya comprobó que el juego existe."""
+        return self._open(self.catalog.games[game_id])
 
     def _find(self, target):
         found = self.catalog.find(target)
@@ -157,8 +164,13 @@ class GameDirector:
     def _answer_play_time(self, text):
         if not PLAY_QUERY.search(text):
             return None
-        game = self.catalog.mentioned_in(text)
-        period = _period_of(text)
+        return self._play_time(self.catalog.mentioned_in(text), _period_of(text))
+
+    def play_time(self, text, period):
+        """Para el enrutador: el periodo lo propone el modelo y el juego se lee de la frase."""
+        return self._play_time(self.catalog.mentioned_in(text), period)
+
+    def _play_time(self, game, period):
         since, until = period_range(period, datetime.datetime.now().date())
         totals = self.memory.play_totals(since, until, game.id if game else None)
         ja_label, es_label, es_phrase = PERIODS[period]

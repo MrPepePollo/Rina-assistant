@@ -59,6 +59,15 @@ class TodayDirector:
             return {**self._line("games"), "widget": self.widget("games", tab=tab)}
         return None
 
+    async def perform(self, action, text=None):
+        """Lo que pide el enrutador. Para añadir, marcar o quitar, Sebas ya lo confirmó."""
+        if action == "ver":
+            return await self._summary()
+        return self._add(text) if action == "anadir" else self._finish(text, "done" if action == "hecho" else "removed")
+
+    def find_todo(self, text):
+        return self._matching(text)
+
     def _add(self, text):
         text = " ".join(text.split())[:TODO_MAX_CHARS]
         self.memory.add_todo(text[0].upper() + text[1:])

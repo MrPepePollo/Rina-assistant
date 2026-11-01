@@ -130,6 +130,15 @@ class RecallDirector:
             return None
         return self._answer(topic, since, until, today, message_id)
 
+    def answer(self, topic, text, message_id=None):
+        """Para el enrutador: el tema lo propone el modelo; la fecha, siempre la lee el código de la frase."""
+        today = self.clock()
+        since, until, _ = find_period(text, today)
+        topic = ARTICLE.sub("", topic or "").strip()
+        if not topic and not since:
+            return self._open("history")
+        return self._answer(topic, since, until, today, message_id)
+
     def _answer(self, topic, since, until, today, message_id):
         # Lo privado o lo visto en pantalla no debe acabar en una respuesta que luego entre en un resumen.
         shareable = not self.memory.private

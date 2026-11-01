@@ -12,6 +12,7 @@ from core.apps import AppDirector
 from core.compound import merge_replies, split_orders
 from core.delegate import Delegate
 from core.recall import RecallDirector
+from core.router import Router
 from core.releases import ReleaseTracker
 from core.aoe2 import Aoe2Director
 from core.sports import SportsDirector
@@ -69,7 +70,7 @@ MISHEARD_NAME = re.compile(r"^(?:irina|erina|arina|reina|lina)\s*[,:]", re.I)
 
 
 class Orchestrator:
-    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None, releases=None, aoe2=None):
+    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None, releases=None, aoe2=None, router=False):
         self.llm, self.voice, self.memory = llm, voice, memory
         self.history_messages = history_messages
         self.calls = load_board_calls()
@@ -102,6 +103,7 @@ class Orchestrator:
         self.aoe2 = aoe2 or Aoe2Director(memory, seed=seed)
         self.apps = AppDirector(seed=seed)
         self.held = []
+        self.router = Router(llm, memory, self.music, self.games, self.tablero, self.sports, self.today, self.recall, self.delegate, seed=seed) if router else None
 
     def _remember(self, text, message_id):
         match = REMEMBER.match(text)
@@ -202,18 +204,31 @@ class Orchestrator:
         self._remember(text, message_id)
 
         order = LEADING_FILLER.sub(lambda match: match["name"] or "", text, count=1)
+        answered = await self.router.answer_pending(order) if self.router else None
+        if answered:
+            await self._say_direct(answered, send_json, send_bytes)
+            return
         # En la práctica de japonés lo que se dice es una frase por repetir, no órdenes.
         orders = None if self.practice.active else split_orders(order)
         direct = await self._several(orders, message_id) if orders else await self._direct(order, message_id)
         recalled = direct if direct and "recall" in direct else None
-        if direct and not recalled:
+        # «No entendí» es lo último que se dice: antes el enrutador puede saber qué se pidió.
+        tentative = direct if direct and direct.get("unclear") and not orders else None
+        if direct and not recalled and not tentative:
             await self._say_direct(direct, send_json, send_bytes)
             return
 
         if self.games.active:
             # Cargar Gemma quitaría VRAM al juego: en partida solo se atienden órdenes directas.
-            line = self.recall.found_in_game(recalled) if recalled else {**self.practice.line("game_busy"), "plain": True}
+            line = self.recall.found_in_game(recalled) if recalled else tentative or {**self.practice.line("game_busy"), "plain": True}
             await self._say_direct(line, send_json, send_bytes)
+            return
+
+        routed = await self.router.route(order, message_id) if self.router and not recalled and not orders and not self.practice.active else None
+        if routed and "recall" in routed:
+            recalled = routed
+        elif routed or tentative:
+            await self._say_direct(routed or tentative, send_json, send_bytes)
             return
 
         reply, failure = await self._generate(recalled["recall"] if recalled else None)

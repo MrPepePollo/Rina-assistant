@@ -1,0 +1,655 @@
+{
+ "fila": {
+  "metodo": "Flujo real conectado",
+  "ordenes": "380/405 (93.8 %)",
+  "arg_mal": 1,
+  "accion_mal": 17,
+  "sin_hacer": 7,
+  "falsos_positivos": "9/188 (4.8 %)"
+ },
+ "actuan_sin_preguntar": {
+  "reglas": 6,
+  "flujo_real": 8,
+  "de": 188,
+  "nuevas": [
+   "me gusta la canción anterior",
+   "de mami nami panta"
+  ]
+ },
+ "fallos": [
+  {
+   "frase": "quita la música un rato",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.quitar_cola",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "espera, para eso",
+   "tipo": "nada",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "calla la música",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.silenciar",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "stop",
+   "tipo": "nada",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "vuelve a poner la música que pausé",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.reanudar"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "la música que pausé"
+    ]
+   ]
+  },
+  {
+   "frase": "quita esta canción y pon la que sigue",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.siguiente"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.pausar",
+     null
+    ],
+    [
+     "musica.poner",
+     "la que sigue"
+    ]
+   ]
+  },
+  {
+   "frase": "ponme otra vez la que acaba de pasar",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.anterior"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "otra vez la que acaba de pasar"
+    ]
+   ]
+  },
+  {
+   "frase": "abre Pear",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "musica.reproductor"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Regresa a Sain",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.poner"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.anterior",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pon el age",
+   "tipo": "mal",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "el age"
+    ]
+   ]
+  },
+  {
+   "frase": "ponme el age of empires",
+   "tipo": "mal",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "el age of empires"
+    ]
+   ]
+  },
+  {
+   "frase": "Habre age",
+   "tipo": "nada",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Abre FM veintiséis",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Abre Baldur's Gate tres",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "saca el tablero",
+   "tipo": "mal",
+   "espera": [
+    [
+     "tablero.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "tablero.cerrar",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pon el tablero",
+   "tipo": "mal",
+   "espera": [
+    [
+     "tablero.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "el tablero"
+    ]
+   ]
+  },
+  {
+   "frase": "cómo va el mundial de pilotos",
+   "tipo": "mal",
+   "espera": [
+    [
+     "deportes.tabla"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.mis_equipos",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Como va la primer",
+   "tipo": "mal",
+   "espera": [
+    [
+     "deportes.tabla"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.mis_equipos",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Cómo va la Bundes Liga",
+   "tipo": "mal",
+   "espera": [
+    [
+     "deportes.tabla"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.mis_equipos",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Cómo va la en be a",
+   "tipo": "mal",
+   "espera": [
+    [
+     "deportes.tabla"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.mis_equipos",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Goleadores de la Primer",
+   "tipo": "arg",
+   "espera": [
+    [
+     "deportes.lideres"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.lideres",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pon en mi lista renovar el dominio",
+   "tipo": "mal",
+   "espera": [
+    [
+     "pendientes.anadir"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "en mi lista renovar el dominio"
+    ]
+   ]
+  },
+  {
+   "frase": "borra comprar pan de la lista",
+   "tipo": "mal",
+   "espera": [
+    [
+     "pendientes.quitar"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.quitar_cola",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "recuérdame qué dijimos sobre los bengalíes",
+   "tipo": "mal",
+   "espera": [
+    [
+     "recuerdo.buscar"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "qué dijimos sobre los bengalíes"
+    ]
+   ]
+  },
+  {
+   "frase": "pregúntale a Claude qué es un shader",
+   "tipo": "nada",
+   "espera": [
+    [
+     "buscar.web"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "me gusta la canción anterior",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.anterior",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pasa algo con la música",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "cambia de tema",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.siguiente",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "ponme al día",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "al día"
+    ]
+   ]
+  },
+  {
+   "frase": "reproduce el error con un test",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "el error con un test"
+    ]
+   ]
+  },
+  {
+   "frase": "abrir una cuenta en el banco es difícil",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre los ojos",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre tu mente",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "lanza una moneda",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "inicia la conversación",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "mi hermano juega en la liga del barrio",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.partidos",
+     "esp.1"
+    ]
+   ]
+  },
+  {
+   "frase": "los goleadores siempre se llevan la fama",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.lideres",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "tengo que pasear al perro",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "pasear al perro"
+    ]
+   ]
+  },
+  {
+   "frase": "apunta bien cuando dispares",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "bien cuando dispares"
+    ]
+   ]
+  },
+  {
+   "frase": "de mami nami panta",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "de mami nami panta"
+    ]
+   ]
+  },
+  {
+   "frase": "ejecuta sudo pacman -Syu",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre una terminal y corre este script",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  }
+ ]
+}

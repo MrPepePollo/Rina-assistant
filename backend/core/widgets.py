@@ -152,9 +152,9 @@ class BoardDirector:
 
     async def respond(self, text):
         if OPEN_BOARD.match(text):
-            return {**self._line("open"), "board_action": "open"}
+            return self.toggle("open")
         if CLOSE_BOARD.match(text):
-            return {**self._line("close"), "board_action": "close"}
+            return self.toggle("close")
         if self.sports is None:
             return None
         league = self._league_in(text)
@@ -164,6 +164,15 @@ class BoardDirector:
         if SPORT_WORDS.search(text) and (league or re.search(r"\bpartidos\b.*\b(?:hoy|ayer|ma[nñ]ana|semana|finde)\b", text, re.I)):
             return await self._league(league, text)
         return None
+
+    def toggle(self, action):
+        return {**self._line(action), "board_action": action}
+
+    async def matches(self, league_id, text):
+        """Para el enrutador: los partidos de una liga, o de todas si no nombró ninguna."""
+        if self.sports is None:
+            return None
+        return await self._league(next((league for league in self.leagues if league["id"] == league_id), None), text)
 
     async def _league(self, league, text):
         period = _period_of(text)

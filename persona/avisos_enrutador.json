@@ -1,0 +1,22 @@
+{
+  "confirm_search": { "expression": "thinking", "lines": [
+    { "ja": "ネットで調べる？", "es": "¿Lo busco en internet? «{x}»" },
+    { "ja": "調べていい？", "es": "¿Busco esto en internet? «{x}»" }
+  ] },
+  "confirm_news": { "expression": "thinking", "lines": [
+    { "ja": "ニュース、調べる？", "es": "¿Busco esas noticias en internet?" }
+  ] },
+  "confirm_add": { "expression": "thinking", "lines": [
+    { "ja": "メモしておく？", "es": "¿Lo apunto en tus pendientes? «{x}»" }
+  ] },
+  "confirm_done": { "expression": "thinking", "lines": [
+    { "ja": "終わったことにする？", "es": "¿Marco esto como hecho? «{x}»" }
+  ] },
+  "confirm_remove": { "expression": "thinking", "lines": [
+    { "ja": "消していい？", "es": "¿Lo quito de tus pendientes? «{x}»" }
+  ] },
+  "declined": { "expression": "neutral", "lines": [
+    { "ja": "わかった、やめておく。", "es": "De acuerdo, no lo hago." },
+    { "ja": "うん、しないね。", "es": "Bien, lo dejo." }
+  ] }
+}

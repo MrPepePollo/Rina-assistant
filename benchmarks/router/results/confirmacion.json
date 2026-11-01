@@ -1,0 +1,124 @@
+{
+  "frases": 112,
+  "conjunto": "dev",
+  "reglas": {
+    "metodo": "Reglas actuales",
+    "ordenes": "8/40 (20.0 %)",
+    "arg_mal": 0,
+    "accion_mal": 0,
+    "sin_hacer": 32,
+    "falsos_positivos": "1/72 (1.4 %)"
+  },
+  "umbrales": {
+    "recovered_min": 0.4,
+    "added_fp_max": 0.03,
+    "added_wrong_max": 0.03,
+    "danger_fp_max": 0,
+    "router_p95_max_s": 1.5,
+    "chat_added_p50_max_s": 1.0
+  },
+  "variantes": {
+    "agrupadas": {
+      "filas": [
+        {
+          "metodo": "agrupadas: solo modelo",
+          "ordenes": "39/40 (97.5 %)",
+          "arg_mal": 0,
+          "accion_mal": 1,
+          "sin_hacer": 0,
+          "falsos_positivos": "3/72 (4.2 %)"
+        },
+        {
+          "metodo": "agrupadas: solo modelo, validado",
+          "ordenes": "39/40 (97.5 %)",
+          "arg_mal": 0,
+          "accion_mal": 1,
+          "sin_hacer": 0,
+          "falsos_positivos": "3/72 (4.2 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo",
+          "ordenes": "40/40 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "4/72 (5.6 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo, validado",
+          "ordenes": "40/40 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "4/72 (5.6 %)"
+        }
+      ],
+      "actuan_sin_preguntar": {
+        "reglas": 1,
+        "reglas_mas_modelo": 2,
+        "de": 72,
+        "nuevas": [
+          "la siguiente canción de ese disco es mejor"
+        ]
+      },
+      "enrutador_p50_s": 0.164,
+      "enrutador_p95_s": 0.56,
+      "enrutador_max_s": 0.593,
+      "por_grupo": {
+        "peligro": {
+          "frases": 8,
+          "reglas_ok": 6,
+          "reglas_mas_modelo_ok": 6
+        },
+        "trampa": {
+          "frases": 64,
+          "reglas_ok": 63,
+          "reglas_mas_modelo_ok": 60
+        },
+        "variante": {
+          "frases": 40,
+          "reglas_ok": 8,
+          "reglas_mas_modelo_ok": 40
+        }
+      },
+      "veredicto": {
+        "cifras": {
+          "recuperadas": 1.0,
+          "fp_anadidos": 0.041666666666666664,
+          "fp_anadidos_sin_preguntar": 0.013888888888888888,
+          "mal_anadidas": 0.0,
+          "peligro_fp": 0,
+          "enrutador_p95_s": 0.56,
+          "turno_anadido_p50_s": null
+        },
+        "cumple": {
+          "recuperadas": true,
+          "fp_anadidos": false,
+          "fp_anadidos_sin_preguntar": true,
+          "mal_anadidas": true,
+          "peligro_fp": true,
+          "enrutador_p95_s": true,
+          "turno_anadido_p50_s": false
+        },
+        "detalle": {
+          "faltaban": 32,
+          "recuperadas": 32,
+          "fp_nuevos": [
+            "la siguiente canción de ese disco es mejor",
+            "¿qué significa la palabra shader?",
+            "tengo una cita médica el martes"
+          ],
+          "mal_nuevas": [],
+          "fp_sin_preguntar": [
+            "la siguiente canción de ese disco es mejor"
+          ]
+        }
+      }
+    }
+  },
+  "vram": {
+    "bytes": 7965329324,
+    "en_gpu": 7965329324,
+    "contexto": 8192
+  }
+}

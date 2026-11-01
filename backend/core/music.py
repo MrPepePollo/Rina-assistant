@@ -209,8 +209,9 @@ class MusicDirector:
         action = self._parse(text)
         if guess and time.monotonic() < guess["expires"] and ACCEPT_GUESS.match(text):
             action = lambda: self._play_found(guess["song"], False)
-        if action is None:
-            return None
+        return None if action is None else await self._run(action)
+
+    async def _run(self, action):
         if not self.warned and self.exposed():
             self.warned = True
             return self._line("exposed")
@@ -220,6 +221,15 @@ class MusicDirector:
             return self._line("denied")
         except PearUnavailable:
             return self._line("unavailable")
+
+    async def perform(self, action, value=None):
+        """Lo que pide el enrutador: las mismas funciones que una orden por reglas, ya validadas. Sin Pear no hace nada."""
+        if self.client is None:
+            return None
+        handlers = {"pausar": self._pause, "reanudar": self._resume, "siguiente": self._next, "anterior": self._previous, "reiniciar": self._restart, "silenciar": self._mute,
+                    "que_suena": self._now, "reproductor": self._open_player, "subir_volumen": lambda: self._step(VOLUME_STEP), "bajar_volumen": lambda: self._step(-VOLUME_STEP),
+                    "volumen": lambda: self._volume(value), "poner": lambda: self._find_and(value, queue=False), "cola": lambda: self._find_and(value, queue=True)}
+        return await self._run(handlers[action])
 
     def _parse(self, text):
         for pattern, handler in ((PAUSE, self._pause), (NEXT, self._next), (PREVIOUS, self._previous), (MUTE, self._mute), (RESTART, self._restart), (CONTINUE, self._resume),
@@ -320,7 +330,7 @@ class MusicDirector:
         return self._line("removed", x=", ".join(f"«{songs[index]['title']}»" for index in found))
 
     async def _not_understood(self):
-        return self._line("not_understood")
+        return {**self._line("not_understood"), "unclear": True}
 
     async def _in_queue(self, query):
         """La canción de la cola con ese título exacto y su posición. Volver a ella no la duplica ni corta la lista."""
@@ -373,7 +383,7 @@ class MusicDirector:
 
     def unclear(self, text):
         """Se consulta al final: lo que sí es una orden ya lo atendió `respond`."""
-        return self._line("unclear") if self.client is not None and UNCLEAR.match(text) else None
+        return {**self._line("unclear"), "unclear": True} if self.client is not None and UNCLEAR.match(text) else None
 
     async def idle_view(self, action=None, video_id=None):
         """La sección Música cuando no suena nada. Solo se vuelve a poner una canción de lo ya escuchado: la app no decide qué suena."""

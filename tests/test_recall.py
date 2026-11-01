@@ -470,6 +470,35 @@ def test_vista_del_historial_elige_el_ultimo_dia_y_busca():
     assert recall(memory).view("otra") is None
 
 
+def test_historial_va_del_mas_reciente_al_mas_antiguo_y_por_paginas():
+    memory = MemoryStore(":memory:")
+    for number in range(45):
+        memory.add_message("s", "user", f"mongoles {number}")
+    first = recall(memory).view("history")
+    assert (first["page"], first["pages"], first["total"]) == (1, 3, 45)
+    assert [line["es"] for line in first["messages"]][:2] == ["mongoles 44", "mongoles 43"] and len(first["messages"]) == 20
+    last = recall(memory).view("history", page=3)
+    assert [line["es"] for line in last["messages"]][-1] == "mongoles 0" and len(last["messages"]) == 5
+    assert memory.messages_of_day(today().isoformat())[0]["es"] == "mongoles 0"  # Los resúmenes siguen leyendo el día en orden.
+    found = recall(memory).view("history", query="mongoles", page=2)
+    assert (found["page"], found["pages"], found["total"]) == (2, 3, 45)
+    assert found["results"][0]["es"] == "mongoles 24" and len(found["results"]) == 20
+
+
+@pytest.mark.parametrize("page, expected", [(99, 3), (0, 1), (-2, 1), ("2", 1), (True, 1), (None, 1)])
+def test_historial_corrige_la_pagina_que_no_existe(page, expected):
+    memory = MemoryStore(":memory:")
+    for number in range(45):
+        memory.add_message("s", "user", f"hola {number}")
+    assert recall(memory).view("history", page=page)["page"] == expected
+
+
+def test_historial_vacio_tiene_una_sola_pagina():
+    view = recall(MemoryStore(":memory:")).view("history")
+    assert (view["day"], view["page"], view["pages"], view["total"], view["messages"]) == (None, 1, 1, 0, [])
+    assert recall(MemoryStore(":memory:")).view("history", query="nada")["results"] == []
+
+
 def test_vista_de_memoria_y_borrados():
     memory = MemoryStore(":memory:")
     memory.set_preference("cafe", "Me gusta el café")

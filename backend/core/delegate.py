@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from claude.cli import ClaudeError
+from claude.cli import ClaudeError, ClaudeSessionExpired
 from core.commands import duration_es
 from core.game_comments import LineBank, valid_lines
 from tools.presence import ScreenError
@@ -17,9 +17,9 @@ from core.widgets import answer_widget, news_widget, release_widget
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = logging.getLogger("rina.claude")
-LEAD = r"^\s*¿?\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?"
+LEAD = r"^\s*¿?\s*(?:rina[,:]?\s*)?¿?\s*(?:por favor[,\s]+)?"
 END = r"\s*[?.!]*\s*$"
-SEARCH = re.compile(LEAD + r"(?:b[uú]sca(?:me)?|buscar|investiga)\s+(?:en\s+(?:internet|la web)\s+)?(?P<q>.+?)" + END, re.I)
+SEARCH = re.compile(LEAD + r"(?:(?:(?:me\s+)?(?:puedes|podr[ií]as)\s+)?(?:b[uú]sca(?:me)?|buscar(?:me)?|investiga(?:r)?)|(?:quiero|necesito)\s+que\s+(?:me\s+)?(?:busques|investigues))\s+(?:en\s+(?:internet|la web)\s+)?(?P<q>.+?)" + END, re.I)
 NEWS = re.compile(LEAD + r"(?:qu[eé]\s+noticias\s+hay|hay\s+noticias|noticias)\s+(?:de|del|sobre)\s+(?P<q>.+?)" + END, re.I)
 VERIFY = re.compile(LEAD + r"(?:es\s+(?:verdad|cierto)\s+que|verifica(?:\s+que)?|comprueba\s+(?:si|que))\s+(?P<q>.+?)" + END, re.I)
 RELEASE = re.compile(LEAD + r"cu[aá]ndo\s+(?:sale|se\s+estrena|estrenan|lanzan|llega)\s+(?P<q>.+?)" + END, re.I)
@@ -215,6 +215,9 @@ class Delegate:
                                 self._answer(" ".join(DEEPER.sub("", search["q"]).split())))
         return None
 
+    def cant_do(self):
+        return self._line("cant_do")
+
     def look(self):
         """Solo tras pedirlo Sebas. La imagen sale del PC hacia Claude una sola vez; fuera del modo privado queda una copia local."""
         if self.capture is None or self.claude is None:
@@ -309,6 +312,15 @@ class Delegate:
         ), self._answer(f"Revisión: {target['name']}"))
         return self._line("diagnose_ack")
 
+    async def release_search(self, name):
+        """Para vigilar un lanzamiento, sin voz. Devuelve (fecha o vacío, nota, fuentes) y deja pasar ClaudeError."""
+        result = await self.claude.structured(
+            release_prompt(name, self.expressions), self.config["verify_model"], self.system_prompt(), SCHEMA,
+            tools=("WebSearch", "WebFetch"), allowed=("WebSearch", "WebFetch"), timeout_s=self.config["search_timeout_seconds"])
+        result = result if isinstance(result, dict) else {}
+        date_text = result.get("release_date") if isinstance(result.get("release_date"), str) else ""
+        return date_text, self._text(result), self._sources(result)
+
     async def news_search(self, topic):
         """Para la pestaña Noticias del tablero: sin voz. Devuelve (titulares, resumen) y deja pasar ClaudeError."""
         result = await self.claude.structured(
@@ -329,7 +341,7 @@ class Delegate:
             result = await coroutine
         except ClaudeError as exc:
             LOG.warning("Consulta a Claude: %s", exc)
-            self.notices.put_nowait({"say": self._line("failed"), "claude": True, "now": now, "queued_at": time.monotonic()})
+            self.notices.put_nowait({"say": self._line("session_expired" if isinstance(exc, ClaudeSessionExpired) else "failed"), "claude": True, "now": now, "queued_at": time.monotonic()})
             return
         self.notices.put_nowait({"say": self._finish(result, build_widget), "claude": True, "now": now, "queued_at": time.monotonic()})
 

@@ -1,0 +1,33 @@
+{
+  "profile_id": 11921169,
+  "steam_app": "813780",
+  "language": "mx",
+  "sync_minutes": 30,
+  "stale_seconds": 120,
+  "ladders": [
+    { "id": 3, "name": "1v1", "types": [6] },
+    { "id": 4, "name": "Equipos", "types": [7, 8, 9] }
+  ],
+  "modes": {
+    "0": "Personalizada",
+    "2": "Duelo a muerte 1v1",
+    "3": "Duelo a muerte 2v2",
+    "4": "Duelo a muerte 3v3",
+    "5": "Duelo a muerte 4v4",
+    "6": "1v1",
+    "7": "2v2",
+    "8": "3v3",
+    "9": "4v4",
+    "10": "Todos contra todos",
+    "26": "Guerras de imperios 1v1",
+    "27": "Guerras de imperios 2v2",
+    "28": "Guerras de imperios 3v3",
+    "29": "Guerras de imperios 4v4"
+  },
+  "filters": {
+    "ranked": { "label": "Clasificatorias", "types": [6, 7, 8, 9] },
+    "solo": { "label": "1v1", "types": [6] },
+    "team": { "label": "Equipos", "types": [7, 8, 9] },
+    "all": { "label": "Todas", "types": null }
+  }
+}

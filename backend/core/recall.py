@@ -1,6 +1,7 @@
 """Lo que Rina recuerda, a la vista: historial, capturas y memoria. Las fechas las pone el código, nunca el modelo."""
 import datetime
 import json
+import math
 import re
 from pathlib import Path
 
@@ -33,6 +34,7 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 NUMBERS = {"un": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
 MATCHES_IN_MEMO = 5
 MEMO_LINE_CHARS = 200
+HISTORY_PAGE = 20
 DAY_LINES_IN_MEMO = 14
 ARTISTS_SHOWN = 10
 MUSIC_DAYS = 30
@@ -87,6 +89,13 @@ def find_topic(rest):
         return ""
     topic = ARTICLE.sub("", match["topic"].strip()).strip()
     return "" if topic.lower() in EMPTY_TOPICS else topic
+
+
+def _page_place(page, total):
+    """Una página que ya no existe, porque se borró algo o llegó mal, cae en la más cercana que sí."""
+    pages = max(1, math.ceil(total / HISTORY_PAGE))
+    page = page if isinstance(page, int) and not isinstance(page, bool) else 1
+    return {"page": min(max(page, 1), pages), "pages": pages, "total": total, "pageSize": HISTORY_PAGE}
 
 
 class RecallDirector:
@@ -161,24 +170,29 @@ class RecallDirector:
         line = self.lines.pick("found_in_game")
         return {**line, "ja": line["ja"].replace("{d}", recall["lead_ja"]), "es": line["es"].replace("{w}", recall["lead_es"]), "widget": recall["widget"]}
 
-    def view(self, kind, day=None, query=None):
+    def view(self, kind, day=None, query=None, page=None):
         """Los datos de un widget, siempre al momento: al abrirlo o tras borrar algo."""
         if kind == "history":
-            return self._history(day, query)
+            return self._history(day, query, page)
         if kind == "captures":
             return {"captures": self.memory.captures(), "keepDays": self.captures.keep_days if self.captures else None, "private": self.memory.private}
         if kind == "memory":
             return self._memory()
         return None
 
-    def _history(self, day, query):
+    def _history(self, day, query, page=None):
         days = self.memory.message_days()
         query = query.strip()[:200] if isinstance(query, str) else ""
         if query:
-            return {"days": days, "day": None, "query": query, "results": self.memory.search_messages(query)}
-        known = {item["day"] for item in days}
-        day = day if day in known else (days[0]["day"] if days else None)
-        return {"days": days, "day": day, "query": "", "messages": self.memory.messages_of_day(day) if day else []}
+            total = self.memory.count_matches(query)
+            place = _page_place(page, total)
+            return {"days": days, "day": None, "query": query, **place,
+                    "results": self.memory.search_messages(query, limit=HISTORY_PAGE, offset=(place["page"] - 1) * HISTORY_PAGE)}
+        counts = {item["day"]: item["messages"] for item in days}
+        day = day if day in counts else (days[0]["day"] if days else None)
+        place = _page_place(page, counts.get(day, 0))
+        return {"days": days, "day": day, "query": "", **place,
+                "messages": self.memory.messages_page(day, HISTORY_PAGE, (place["page"] - 1) * HISTORY_PAGE) if day else []}
 
     def _memory(self):
         today = self.clock()

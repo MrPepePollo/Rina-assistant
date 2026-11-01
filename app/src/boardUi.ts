@@ -53,12 +53,17 @@ export type Widget = { open: boolean; title: string } & (
   | { type: "news"; headlines: { title: string; source: string; date: string; url: string | null; image: string | null }[]; note: string }
   | { type: "answer"; text: string; sources: Source[] }
   | ({ type: "song" } & SongState)
-  | { type: "session"; duration: string; seconds: number; today: string; days: { day: string; seconds: number }[]; image: string | null }
+  | { type: "song" }
+  | { type: "session"; duration: string; seconds: number; today: string; days: { day: string; seconds: number }[]; image: string | null;
+      week: string; total: string; sessions: number; average: string; longest: string; record: boolean }
   | { type: "command"; ok: boolean; code: number; duration: string; lines: string[] }
   | { type: "practice"; ja: string; reading: string; romaji: string; es: string; level: number; heard: string | null; score: number | null;
       parts: { text: string; ok: boolean }[]; streak: number; mastered: number; total: number }
+  | { type: "today" }
+  | { type: "games"; tab?: string }
   | { type: "sports"; league?: string; tab?: string }
-  | { type: "history"; query?: string; day?: string | null }
+  | { type: "aoe2"; tab?: string }
+  | { type: "history"; query?: string; day?: string | null; page?: number }
   | { type: "captures" }
   | { type: "memory" }
 );
@@ -74,7 +79,22 @@ interface TalkLine {
   capture: string | null;
 }
 
-type MemoryView = "sports" | "history" | "captures" | "memory";
+type MemoryView = "today" | "song" | "sports" | "aoe2" | "games" | "history" | "captures" | "memory";
+
+interface TodayData {
+  today: string;
+  todos: { id: number; text: string; day: string }[];
+  matches: Match[];
+  race: { name: string; day: string; time: string } | null;
+  song: SongState | null;
+  played: { name: string; seconds: number }[];
+  releases: { name: string; date: string | null; days: number | null }[];
+}
+
+interface GamesData {
+  stats: { name: string; seconds: number; sessions: number; longest: number; last_day: string; days: { day: string; seconds: number }[] }[];
+  releases: { id: string; name: string; note: string; sources: Source[]; searching: boolean; checked: boolean; date: string | null; days: number | null }[];
+}
 
 interface StandingRow {
   rank: number;
@@ -115,6 +135,74 @@ interface Headline {
   image: string | null;
 }
 
+interface MusicIdle {
+  status: "idle" | "playing" | "closed" | "denied";
+  played: boolean | null;
+  logging: boolean;
+  recent: { id: string; title: string; artist: string; album: string | null; started_at: string }[];
+  artists: { artist: string; seconds: number }[];
+  artistDays: number;
+}
+
+interface Aoe2Art {
+  name: string;
+  image: string | null;
+}
+
+interface Aoe2Group extends Aoe2Art {
+  key: string;
+  games: number;
+  wins: number;
+  losses: number;
+  rate: number | null;
+  last: number;
+}
+
+interface Aoe2Ladder {
+  id: number;
+  name: string;
+  rating: number;
+  highest: number;
+  wins: number;
+  losses: number;
+  rate: number | null;
+  streak: number;
+  rank: number;
+  series: { t: number; r: number }[];
+}
+
+interface Aoe2Match {
+  id: number;
+  day: string;
+  time: string;
+  mode: string;
+  map: Aoe2Art;
+  civ: Aoe2Art;
+  won: number | null;
+  delta: number | null;
+  rating: number | null;
+  seconds: number;
+  players: { alias: string; civ: Aoe2Art; team: number; won: number | null; me: boolean }[];
+}
+
+interface Aoe2Data {
+  available: boolean;
+  alias: string;
+  ladders: Aoe2Ladder[];
+  mode: string;
+  filters: { id: string; label: string }[];
+  count: number;
+  total: number;
+  since: number | null;
+  form: (number | null)[];
+  top: Aoe2Group[];
+  civs: Aoe2Group[];
+  maps: Aoe2Group[];
+  matches: Aoe2Match[];
+  syncing: boolean;
+  failed: boolean;
+}
+
 interface SportsTeam {
   id: string;
   name: string;
@@ -150,6 +238,10 @@ interface HistoryData {
   days: { day: string; messages: number }[];
   day: string | null;
   query: string;
+  page: number;
+  pages: number;
+  total: number;
+  pageSize: number;
   messages?: TalkLine[];
   results?: TalkLine[];
 }
@@ -188,12 +280,25 @@ const OPEN_MS = 460;
 const CLOSE_MS = 220;
 const REFRESH_MS = 30000;
 const MEMORY_WIDGETS: { type: MemoryView; title: string }[] = [
+  { type: "today", title: "Hoy" },
+  { type: "song", title: "Música" },
   { type: "sports", title: "Deportes" },
+  { type: "aoe2", title: "AoE2" },
+  { type: "games", title: "Juegos" },
   { type: "history", title: "Historial" },
   { type: "captures", title: "Lo que vi" },
   { type: "memory", title: "Memoria" },
 ];
 const MEMORY_TIMEOUT_MS = 4000;
+const NO_SONG: SongState = { title: "", artist: "", album: null, image: null, duration: 0, elapsed: 0, paused: true, next: null };
+const IDLE_STATUS: Record<MusicIdle["status"], string> = {
+  idle: "No suena nada. Pídeme algo o vuelve a una canción reciente.",
+  playing: "Buscando la canción…",
+  closed: "Pear no responde. Ábrelo para volver a poner música.",
+  denied: "Pear no le dio permiso a Rina. Revísalo en sus ajustes.",
+};
+const AOE2_REFRESH_MS = 2000;
+const PLAY_TIMEOUT_MS = 20000;
 const SEARCH_DELAY_MS = 250;
 const ARM_MS = 4000;
 const BACKUP_NOTE = "Lo que borres sigue en las copias de seguridad hasta que caduquen, como máximo 7 días.";
@@ -240,6 +345,16 @@ function minutesLabel(seconds: number): string {
 }
 
 /** Marca las palabras buscadas sin pasar por HTML: el texto viene de la conversación. */
+/** Los números que caben en el paginador: 1 … 4 5 6 … 12. `null` es un hueco. */
+function pageNumbers(page: number, pages: number): (number | null)[] {
+  const numbers: (number | null)[] = [];
+  for (let number = 1; number <= pages; number += 1) {
+    if (number === 1 || number === pages || Math.abs(number - page) <= 1) numbers.push(number);
+    else if (numbers[numbers.length - 1] !== null) numbers.push(null);
+  }
+  return numbers;
+}
+
 function highlighted(node: HTMLElement, text: string, query: string): HTMLElement {
   const words = query.trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!words.length) {
@@ -328,8 +443,9 @@ export class RinaBoard {
   /** Lo pedido se abre y pasa al frente. Lo que ocurrió por su cuenta solo queda en la lista. */
   receive(widget: Widget): void {
     // Un solo reproductor: una canción nueva actualiza el que ya estaba en la lista.
+    // Y una sola ficha por juego: otra partida del mismo juego no debe repetirlo en la lista.
     const single = widget.type === "song" || widget.type === "practice" || isMemoryView(widget.type);
-    const existing = single ? this.history.findIndex((entry) => entry.widget.type === widget.type) : -1;
+    const existing = this.history.findIndex((entry) => entry.widget.type === widget.type && (single || (widget.type === "session" && entry.widget.title === widget.title)));
     if (existing >= 0) this.history.splice(existing, 1);
     const entry = { id: this.nextId++, widget, at: new Date() };
     this.history.unshift(entry);
@@ -388,6 +504,7 @@ export class RinaBoard {
     paintStar(document.getElementById("board-star-2") as HTMLCanvasElement, "small");
     paintStar(document.getElementById("board-star-3") as HTMLCanvasElement, "big");
     if (this.active) this.select(this.active);
+    else this.openMemory("today");
     window.setTimeout(() => document.body.classList.remove("board-opening"), OPEN_MS);
     (document.getElementById("input") as HTMLInputElement).focus();
   }
@@ -619,7 +736,7 @@ export class RinaBoard {
         this.renderPlayer(root, widget);
         break;
       case "session":
-        this.renderSession(root, widget);
+        this.renderSession(root, widget, entry.at);
         break;
       case "command":
         this.renderCommand(root, widget);
@@ -627,8 +744,17 @@ export class RinaBoard {
       case "practice":
         this.renderPractice(root, widget);
         break;
+      case "today":
+        this.renderToday(root);
+        break;
+      case "games":
+        this.renderGames(root, widget);
+        break;
       case "sports":
         this.renderSports(root, widget);
+        break;
+      case "aoe2":
+        this.renderAoe2(root, widget);
         break;
       case "history":
         this.renderHistory(root, widget);
@@ -713,6 +839,16 @@ export class RinaBoard {
     const fallback = (): HTMLElement => dotText(short.slice(0, 3) || "?", { dot: 1, gap: 1 });
     if (!path) return fallback();
     return dotImage(MEDIA_BASE + path, { columns: 26, rows: 26, dot: 1, gap: 0, fallback, label: short });
+  }
+
+  /** Una imagen en un hueco de tamaño fijo: cargue, tarde o falle, lo de al lado no se mueve. */
+  private artBox(image: string | null, width: number, height: number, label: string, icon: string): HTMLElement {
+    const box = element("div", "art-box");
+    box.style.width = `${width}px`;
+    box.style.height = `${height}px`;
+    const fallback = (): HTMLElement => dotIcon(icon, 6);
+    box.append(image ? dotImage(MEDIA_BASE + image, { columns: width, rows: height, dot: 1, gap: 0, cover: true, label, fallback }) : fallback());
+    return box;
   }
 
   private countdownTo(target: number): HTMLElement {
@@ -817,7 +953,7 @@ export class RinaBoard {
     if (sources) body.append(sources);
     if (widget.image) {
       const split = element("div", "split");
-      split.append(dotImage(MEDIA_BASE + widget.image, { columns: 140, rows: 188, dot: 1, gap: 0, cover: true, label: widget.title, fallback: () => element("span") }), body);
+      split.append(this.artBox(widget.image, 140, 188, widget.title, "release"), body);
       root.append(split);
     } else {
       root.append(body);
@@ -905,7 +1041,12 @@ export class RinaBoard {
     const next = element("p", "song-next");
     const equalizer = element("canvas", "dots equalizer");
     equalizer.setAttribute("aria-hidden", "true");
-    let song: SongState = widget;
+    const idle = element("div", "music-idle");
+    idle.append(element("p", "memory-empty", "Buscando música…"));
+    let song: SongState = "artist" in widget ? widget : NO_SONG;
+    let playing = "artist" in widget;
+    let answered = false;
+    let misses = 0;
     let shownTitle = "";
     let lastSync = performance.now();
     const position = (): number => (song.paused ? song.elapsed : Math.min(song.duration, song.elapsed + (performance.now() - lastSync) / 1000));
@@ -922,6 +1063,12 @@ export class RinaBoard {
           lastSync = performance.now();
           paintToggle();
         }
+        if (action === "restart") {
+          song = { ...song, elapsed: 0, paused: false };
+          lastSync = performance.now();
+          paintToggle();
+          paintProgress();
+        }
         this.api.request({ type: "player", action });
       });
       return button;
@@ -934,10 +1081,12 @@ export class RinaBoard {
       toggleIcon = icon;
       toggle.replaceChildren(dotIcon(icon, 2));
     };
-    controls.append(control("previous", "previous", "Anterior"), toggle, control("next", "next", "Siguiente"), equalizer);
+    controls.append(control("previous", "previous", "Canción anterior"), control("restart", "restart", "Volver al inicio de la canción"), toggle, control("next", "next", "Siguiente"), equalizer);
     info.append(titleBox, artist, albumName, progress, times, controls, next);
     player.append(album, info);
-    root.append(player);
+    player.hidden = !playing;
+    idle.hidden = playing;
+    root.append(player, idle);
 
     const SEGMENTS = 58;
     const paintProgress = (): void => {
@@ -1006,16 +1155,44 @@ export class RinaBoard {
       }
       album.replaceChildren(...nodes);
     };
+    const loadIdle = (extra: Record<string, unknown> = {}): void => {
+      this.serverRequest<MusicIdle>({ type: "music", ...extra }, (data) => {
+        this.paintMusicIdle(idle, data, (id) => loadIdle({ action: "play", id }));
+        if (data.status === "playing" || data.played) this.api.request({ type: "player" });
+      }, idle, extra.action ? PLAY_TIMEOUT_MS : MEMORY_TIMEOUT_MS);
+    };
     this.songView = (next_) => {
-      if (!next_) return;
+      if (!next_) {
+        // Una lectura fallida no debe quitar lo que suena; la primera sí corrige un reproductor viejo.
+        misses += 1;
+        if (playing && answered && misses < 2) return;
+        answered = true;
+        if (playing || idle.dataset.loaded !== "true") {
+          playing = false;
+          player.hidden = true;
+          idle.hidden = false;
+          idle.dataset.loaded = "true";
+          loadIdle();
+        }
+        return;
+      }
+      answered = true;
+      misses = 0;
       song = next_;
       lastSync = performance.now();
+      playing = true;
+      player.hidden = false;
+      idle.hidden = true;
+      idle.dataset.loaded = "false";
       showSong();
       paintProgress();
     };
-    showSong();
+    if (playing) showSong();
     paintProgress();
     this.every(500, paintProgress);
+    this.every(REFRESH_MS, () => {
+      if (!playing) loadIdle();
+    });
     this.every(PLAYER_POLL_MS, () => this.api.request({ type: "player" }));
     this.api.request({ type: "player" });
 
@@ -1036,38 +1213,45 @@ export class RinaBoard {
 
   // Partida
 
-  private renderSession(root: HTMLElement, widget: Extract<Widget, { type: "session" }>): void {
-    root.append(this.plainHeading(widget.title));
-    const body = element("div");
-    const figure = element("div", "figure");
+  private renderSession(root: HTMLElement, widget: Extract<Widget, { type: "session" }>, endedAt: Date): void {
+    const hero = element("header", "session-hero");
+    const main = element("div", "session-main");
     const hours = Math.floor(widget.seconds / 3600);
     const minutes = Math.floor(widget.seconds / 60) % 60;
-    const led = hours ? `${hours}H ${minutes}M` : `${minutes}M ${widget.seconds % 60}S`;
-    const big = dotText(led, { dot: 5, gap: 1 });
-    big.setAttribute("aria-label", widget.duration);
-    figure.append(big, element("p", "figure-date", `Hoy en total: ${widget.today}`));
-    body.append(figure);
+    const led = dotText(hours ? `${hours}H ${minutes}M` : `${minutes}M ${widget.seconds % 60}S`, { dot: 4, gap: 1 });
+    led.setAttribute("aria-label", widget.duration);
+    const when = element("p", "meta", `Esta partida · terminó a las ${timeOf(endedAt.toISOString())}`);
+    main.append(element("h2", undefined, widget.title), led, when);
+    if (widget.record) main.append(element("p", "session-record", "Tu partida más larga"));
+    hero.append(this.artBox(widget.image, 230, 108, widget.title, "games"), main);
+    const tiles = element("dl", "session-tiles");
+    for (const [label, value] of [["Hoy", widget.today], ["Esta semana", widget.week], ["Total", widget.total], ["Partidas", String(widget.sessions)], ["Media", widget.average], ["La más larga", widget.longest]]) {
+      const tile = element("div");
+      tile.append(element("dd", undefined, value), element("dt", undefined, label));
+      tiles.append(tile);
+    }
+    root.append(hero, tiles);
     if (widget.days.length) {
       const most = Math.max(...widget.days.map((day) => day.seconds), 1);
-      const bars = element("div", "bars");
+      const bars = element("div", "bars is-fill");
       bars.setAttribute("role", "img");
-      bars.setAttribute("aria-label", "Tiempo jugado en los últimos siete días");
-      for (const day of widget.days) {
-        const bar = element("div", "bar");
+      bars.setAttribute("aria-label", `Tiempo jugado en los últimos ${widget.days.length} días`);
+      widget.days.forEach((day, index) => {
+        const isToday = index === widget.days.length - 1;
+        const bar = element("div", `bar${isToday ? " is-today" : ""}`);
+        bar.title = `${dayLabel(day.day)}: ${minutesLabel(day.seconds)}`;
         const fill = element("i");
         fill.style.setProperty("--h", `${Math.round((day.seconds / most) * 72)}px`);
         bar.append(fill, WEEK_LETTERS[new Date(`${day.day}T12:00:00`).getDay()]);
         bars.append(bar);
-      }
-      body.append(bars);
+      });
+      const head = element("h3", "sport-group", `Últimos ${widget.days.length} días`);
+      root.append(head, bars);
     }
-    if (widget.image) {
-      const split = element("div", "split");
-      split.append(dotImage(MEDIA_BASE + widget.image, { columns: 184, rows: 86, dot: 1, gap: 0, cover: true, label: widget.title, fallback: () => element("span") }), body);
-      root.append(split);
-    } else {
-      root.append(body);
-    }
+    const all = element("button", "chip", "Ver todos mis juegos");
+    all.type = "button";
+    all.addEventListener("click", () => this.openMemory("games"));
+    root.append(all);
   }
 
   // Práctica
@@ -1106,6 +1290,451 @@ export class RinaBoard {
       root.append(result);
     }
     root.append(element("p", "practice-note", "Mide si se te entiende, no tu acento: compara lo que el reconocimiento oyó con la frase."));
+  }
+
+  // Hoy
+
+  private renderToday(root: HTMLElement): void {
+    const body = element("div");
+    root.append(body);
+    const input = element("input", "memory-input");
+    input.type = "text";
+    input.placeholder = "Apuntar algo…";
+    input.setAttribute("aria-label", "Nuevo pendiente");
+    const load = (extra: Record<string, unknown> = {}): void => {
+      this.serverRequest<TodayData>({ type: "today", view: "today", ...extra }, show, body, MEMORY_TIMEOUT_MS);
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && input.value.trim()) {
+        load({ action: "todo_add", target: input.value });
+        input.value = "";
+      }
+    });
+    const show = (data: TodayData): void => {
+      const focused = document.activeElement === input;
+      const date = new Date(`${data.today}T12:00:00`);
+      const nodes: HTMLElement[] = [element("h2", "today-date", `${WEEKDAYS[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`)];
+      if (data.matches.length) nodes.push(element("h3", "sport-group", "Tus partidos, hoy y mañana"), this.buildMatchList(data.matches));
+      const grid = element("div", "today-grid");
+      const left = element("div");
+      const todos = element("ul", "memory-rows");
+      for (const todo of data.todos) {
+        const item = element("li", "todo-row");
+        const done = element("button", "icon-button talk-play");
+        done.type = "button";
+        done.title = "Hecho";
+        done.setAttribute("aria-label", `Marcar como hecho: ${todo.text}`);
+        done.append(dotIcon("ok", 2));
+        done.addEventListener("click", () => load({ action: "todo_done", target: todo.id }));
+        item.append(done, element("p", undefined, todo.text), this.dangerButton("Borrar", "¿Seguro?", () => load({ action: "todo_delete", target: todo.id })));
+        todos.append(item);
+      }
+      left.append(element("h3", "sport-group", "Pendientes"), input);
+      if (data.todos.length) left.append(todos);
+      else left.append(element("p", "memory-empty", "Nada pendiente. Dile a Rina «apunta…»."));
+      const right = element("div");
+      const rows = (title: string, entries: [string, string][]): void => {
+        if (!entries.length) return;
+        const list = element("ul", "memory-rows");
+        for (const [text, value] of entries) {
+          const item = element("li");
+          item.append(element("p", undefined, text), element("span", "memory-value", value));
+          list.append(item);
+        }
+        right.append(element("h3", "sport-group", title), list);
+      };
+      rows("Suena", data.song ? [[`${data.song.title}`, data.song.artist]] : []);
+      rows("Ayer jugaste", data.played.map((game) => [game.name, minutesLabel(game.seconds)] as [string, string]));
+      rows("Próxima carrera", data.race ? [[data.race.name, `${dayLabel(data.race.day)} · ${data.race.time}`]] : []);
+      rows("Lanzamientos", data.releases.map((release) => [release.name, release.days === 0 ? "Hoy" : release.days === 1 ? "Mañana" : `En ${release.days} días`] as [string, string]));
+      if (!right.childElementCount) right.append(element("h3", "sport-group", "Hoy"), element("p", "memory-empty", "Sin novedades."));
+      grid.append(left, right);
+      nodes.push(grid);
+      body.replaceChildren(...nodes);
+      if (focused) input.focus();
+    };
+    load();
+  }
+
+  // Juegos
+
+  private renderGames(root: HTMLElement, widget: Extract<Widget, { type: "games" }>): void {
+    const bar = element("div", "sport-bar");
+    const tabs = element("div", "sport-tabs");
+    const body = element("div", "sport-body");
+    bar.append(tabs);
+    root.append(bar, body);
+    let tab = widget.tab ?? "stats";
+    let refresh = 0;
+    this.running.push(() => clearTimeout(refresh));
+    const input = element("input", "memory-input");
+    input.type = "text";
+    input.placeholder = "Título que quieres vigilar…";
+    input.setAttribute("aria-label", "Vigilar un lanzamiento");
+    const paintTabs = (): void => {
+      tabs.replaceChildren(...([["stats", "Mis partidas"], ["releases", "Lanzamientos"]] as const).map(([id, label]) => {
+        const button = element("button", "sport-tab", label);
+        button.type = "button";
+        if (id === tab) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          tab = id;
+          widget.tab = id;
+          load();
+        });
+        return button;
+      }));
+    };
+    const load = (extra: Record<string, unknown> = {}): void => {
+      clearTimeout(refresh);
+      paintTabs();
+      this.serverRequest<GamesData>({ type: "today", view: "games", ...extra }, show, body, MEMORY_TIMEOUT_MS);
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && input.value.trim()) {
+        load({ action: "release_add", target: input.value });
+        input.value = "";
+      }
+    });
+    const show = (data: GamesData): void => {
+      root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);
+      if (tab === "stats") this.showGameStats(body, data);
+      else {
+        this.showReleases(body, data, input, load);
+        // Claude tarda en responder: la fecha aparece sola en cuanto la encuentra.
+        if (data.releases.some((release) => release.searching)) refresh = window.setTimeout(load, REFRESH_MS / 3);
+      }
+    };
+    load();
+  }
+
+  private showGameStats(body: HTMLElement, data: GamesData): void {
+    if (!data.stats.length) {
+      body.replaceChildren(element("p", "memory-empty", "Aún no hay partidas registradas."));
+      return;
+    }
+    const table = element("table", "sport-table");
+    const head = element("tr");
+    head.append(element("th", "sport-group-name", "Juego"));
+    for (const label of ["Total", "Partidas", "Más larga", "Última"]) head.append(element("th", undefined, label));
+    const thead = element("thead");
+    thead.append(head);
+    const tbody = element("tbody");
+    for (const game of data.stats) {
+      const row = element("tr", "game-row");
+      row.tabIndex = 0;
+      const detail = element("tr", "game-detail");
+      detail.hidden = true;
+      const cell = element("td");
+      cell.colSpan = 5;
+      const most = Math.max(...game.days.map((day) => day.seconds), 1);
+      const bars = element("div", "bars is-long");
+      bars.setAttribute("role", "img");
+      bars.setAttribute("aria-label", "Tiempo jugado en los últimos 14 días");
+      for (const day of game.days) {
+        const bar = element("div", "bar");
+        const fill = element("i");
+        fill.style.setProperty("--h", `${Math.round((day.seconds / most) * 72)}px`);
+        bar.append(fill, WEEK_LETTERS[new Date(`${day.day}T12:00:00`).getDay()]);
+        bars.append(bar);
+      }
+      cell.append(bars);
+      detail.append(cell);
+      const toggle = (): void => {
+        detail.hidden = !detail.hidden;
+      };
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") toggle();
+      });
+      row.append(element("td", "sport-name", game.name), element("td", "sport-points", minutesLabel(game.seconds)), element("td", undefined, String(game.sessions)), element("td", undefined, minutesLabel(game.longest)), element("td", undefined, dayLabel(game.last_day)));
+      tbody.append(row, detail);
+    }
+    table.append(thead, tbody);
+    body.replaceChildren(table, element("p", "credit", "Pulsa un juego para ver sus últimos 14 días. Se borra desde Memoria."));
+  }
+
+  private showReleases(body: HTMLElement, data: GamesData, input: HTMLInputElement, load: (extra?: Record<string, unknown>) => void): void {
+    const focused = document.activeElement === input;
+    const list = element("ul", "memory-rows");
+    for (const release of data.releases) {
+      const item = element("li", "release-row");
+      const info = element("div");
+      info.append(element("p", undefined, release.name));
+      if (release.note) info.append(element("p", "meta", release.note));
+      const sources = this.sources(release.sources.slice(0, 2));
+      if (sources) info.append(sources);
+      const when = release.searching ? "Buscando…" : release.days === null ? (release.checked ? "Sin fecha confirmada" : "Pendiente") : release.days < 0 ? "Ya salió" : release.days === 0 ? "Hoy" : `En ${release.days} días · ${release.date}`;
+      item.append(info, element("span", "memory-value", when), this.dangerButton("Quitar", "¿Seguro?", () => load({ action: "release_remove", target: release.id })));
+      list.append(item);
+    }
+    const nodes: HTMLElement[] = [input];
+    if (data.releases.length) nodes.push(list);
+    else nodes.push(element("p", "memory-empty", "Aún no vigilas ninguno. Prueba «avísame cuando salga GTA 6»."));
+    nodes.push(element("p", "memory-note", "Rina avisa si cambia la fecha, el día antes y el mismo día. Consulta a Claude como mucho una vez al día."));
+    body.replaceChildren(...nodes);
+    if (focused) input.focus();
+  }
+
+  private paintMusicIdle(box: HTMLElement, data: MusicIdle, replay: (id: string) => void): void {
+    const canPlay = data.status === "idle" || data.status === "playing";
+    const nodes: HTMLElement[] = [this.heading("Música", data.played === false ? "No pude ponerla. Revisa Pear." : IDLE_STATUS[data.status], null)];
+    const grid = element("div", "music-grid");
+    const recent = element("section");
+    recent.append(element("h3", "sport-group", "Escuchaste hace poco"));
+    if (data.recent.length) {
+      const list = element("ul", "memory-rows");
+      for (const listen of data.recent) {
+        const item = element("li");
+        const info = element("div");
+        info.append(element("p", undefined, listen.title), element("p", "meta", `${listen.artist} · ${dayLabel(new Date(listen.started_at).toLocaleDateString("sv"))}`));
+        item.append(info);
+        if (canPlay) {
+          const button = element("button", "led-button", "Poner");
+          button.type = "button";
+          button.setAttribute("aria-label", `Poner ${listen.title}`);
+          button.addEventListener("click", () => {
+            button.disabled = true;
+            button.textContent = "Poniendo…";
+            replay(listen.id);
+          });
+          item.append(button);
+        }
+        list.append(item);
+      }
+      recent.append(list);
+    } else {
+      recent.append(element("p", "memory-empty", "Aún no hay canciones guardadas."));
+    }
+    const artists = element("section");
+    artists.append(element("h3", "sport-group", `Más escuchados en ${data.artistDays} días`));
+    if (data.artists.length) {
+      const list = element("ul", "music-artists");
+      const most = data.artists[0].seconds;
+      for (const artist of data.artists) {
+        const item = element("li");
+        const bar = element("i");
+        bar.style.width = `${Math.max(4, Math.round((artist.seconds / most) * 100))}%`;
+        bar.setAttribute("aria-hidden", "true");
+        const line = element("div");
+        line.append(element("span", undefined, artist.artist), element("span", "meta", minutesLabel(artist.seconds)));
+        item.append(line, bar);
+        list.append(item);
+      }
+      artists.append(list);
+    } else {
+      artists.append(element("p", "memory-empty", "Aún no hay nada este mes."));
+    }
+    grid.append(recent, artists);
+    nodes.push(grid);
+    if (!data.logging) nodes.push(element("p", "memory-note", "El registro de lo que escuchas está en pausa: esta lista no crece."));
+    box.replaceChildren(...nodes);
+  }
+
+  // Age of Empires II
+
+  private renderAoe2(root: HTMLElement, widget: Extract<Widget, { type: "aoe2" }>): void {
+    const bar = element("div", "sport-bar aoe-bar");
+    const tabs = element("div", "sport-tabs");
+    const filters = element("div", "sport-tabs aoe-filters");
+    const body = element("div", "sport-body");
+    bar.append(tabs, filters);
+    root.append(bar, body);
+    let tab = widget.tab ?? "summary";
+    let mode: string | undefined;
+    let data: Aoe2Data | null = null;
+    let refresh = 0;
+    this.running.push(() => clearTimeout(refresh));
+    const paintBar = (): void => {
+      tabs.replaceChildren(...([["summary", "Resumen"], ["civs", "Civilizaciones"], ["maps", "Mapas"], ["matches", "Partidas"]] as const).map(([id, label]) => {
+        const button = element("button", "sport-tab", label);
+        button.type = "button";
+        if (id === tab) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          tab = id;
+          widget.tab = id;
+          paintBar();
+          if (data) paint(data);
+        });
+        return button;
+      }));
+      filters.replaceChildren(...(data?.filters ?? []).map(({ id, label }) => {
+        const button = element("button", "sport-tab", label);
+        button.type = "button";
+        if (id === data?.mode) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          mode = id;
+          load();
+        });
+        return button;
+      }));
+    };
+    const paint = (next: Aoe2Data): void => {
+      root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);
+      if (!next.available) {
+        body.replaceChildren(element("p", "memory-empty", "Esta sección no está disponible ahora."));
+        return;
+      }
+      if (!next.total) {
+        body.replaceChildren(element("p", "memory-empty", next.syncing ? "Buscando tus partidas…" : next.failed ? "No pude consultar tus partidas. Lo intentaré de nuevo." : "Aún no tengo partidas tuyas."));
+        return;
+      }
+      const nodes = tab === "summary" ? this.aoe2Summary(next) : tab === "matches" ? this.aoe2Matches(next) : [this.aoe2Table(tab === "civs" ? next.civs : next.maps, tab === "civs" ? "Civilización" : "Mapa", tab === "civs")];
+      if (next.failed) nodes.unshift(element("p", "memory-note", "No pude actualizar: muestro lo último guardado."));
+      const since = next.since ? new Date(next.since * 1000).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "";
+      nodes.push(element("p", "credit", `${next.count} de ${next.total} partidas guardadas, desde ${since}. Las victorias de cada clasificación vienen del juego y cubren toda tu carrera. Datos: API de Age of Empires II.`));
+      body.replaceChildren(...nodes);
+    };
+    const load = (): void => {
+      clearTimeout(refresh);
+      this.serverRequest<Aoe2Data>({ type: "aoe2", mode }, (next) => {
+        data = next;
+        paintBar();
+        paint(next);
+        // Muestra lo guardado al momento: lo nuevo llega en cuanto termina la consulta.
+        if (next.syncing) refresh = window.setTimeout(load, AOE2_REFRESH_MS);
+      }, body, MEMORY_TIMEOUT_MS);
+    };
+    paintBar();
+    load();
+  }
+
+  private aoe2Art(art: Aoe2Art, size: number): HTMLElement {
+    const box = element("span", "aoe-art");
+    box.style.width = `${size}px`;
+    box.style.height = `${size}px`;
+    box.append(art.image ? dotImage(MEDIA_BASE + art.image, { columns: size, rows: size, dot: 1, gap: 0, label: art.name, fallback: () => dotIcon("aoe2", 2) }) : dotIcon("aoe2", 2));
+    return box;
+  }
+
+  private aoe2Named(art: Aoe2Art, size: number): HTMLElement {
+    const name = element("span", "aoe-named");
+    name.append(this.aoe2Art(art, size), element("span", undefined, art.name));
+    return name;
+  }
+
+  private aoe2Chart(ladder: Aoe2Ladder): HTMLElement | null {
+    if (ladder.series.length < 2) return null;
+    const values = ladder.series.map((point) => point.r);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const span = Math.max(high - low, 1);
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("class", "aoe-chart");
+    svg.setAttribute("viewBox", "0 0 100 30");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `Puntuación de ${ladder.name} en las últimas ${values.length} partidas: de ${values[0]} a ${values[values.length - 1]}`);
+    const line = document.createElementNS(namespace, "polyline");
+    line.setAttribute("points", values.map((value, index) => `${(index / (values.length - 1)) * 100},${28 - ((value - low) / span) * 26}`).join(" "));
+    svg.append(line);
+    const box = element("div", "aoe-chart-box");
+    box.append(svg, element("p", "meta", `Últimas ${values.length} partidas · entre ${low} y ${high}`));
+    return box;
+  }
+
+  private aoe2Summary(data: Aoe2Data): HTMLElement[] {
+    const cards = element("div", "aoe-cards");
+    for (const ladder of data.ladders) {
+      const card = element("section", "aoe-card");
+      const rating = dotText(String(ladder.rating), { dot: 3, gap: 1 });
+      rating.setAttribute("role", "img");
+      rating.setAttribute("aria-label", `Puntuación ${ladder.rating}`);
+      card.append(element("h3", "sport-group", ladder.name), rating);
+      const streak = ladder.streak === 1 ? "Última: victoria" : ladder.streak === -1 ? "Última: derrota" : ladder.streak > 0 ? `${ladder.streak} victorias seguidas` : ladder.streak < 0 ? `${-ladder.streak} derrotas seguidas` : "Sin racha";
+      card.append(element("p", "meta", `Máxima ${ladder.highest}${ladder.rank > 0 ? ` · Puesto ${ladder.rank.toLocaleString("es")}` : ""}`));
+      card.append(element("p", "meta", `${ladder.wins} victorias · ${ladder.losses} derrotas${ladder.rate === null ? "" : ` · ${ladder.rate} %`}`));
+      card.append(element("p", "meta", streak));
+      const chart = this.aoe2Chart(ladder);
+      if (chart) card.append(chart);
+      cards.append(card);
+    }
+    const nodes: HTMLElement[] = [cards];
+    if (data.form.length) {
+      const form = element("div", "aoe-form");
+      form.setAttribute("role", "img");
+      const wins = data.form.filter((won) => won === 1).length;
+      const losses = data.form.filter((won) => won === 0).length;
+      form.setAttribute("aria-label", `${wins} victorias y ${losses} derrotas en las últimas ${data.form.length} partidas`);
+      for (const won of [...data.form].reverse()) form.append(element("span", won === 1 ? "aoe-result is-win" : won === 0 ? "aoe-result is-loss" : "aoe-result", won === 1 ? "V" : won === 0 ? "D" : "–"));
+      nodes.push(element("h3", "sport-group", `Últimas ${data.form.length} partidas`), form);
+    }
+    if (data.top.length) {
+      const top = element("div", "aoe-top");
+      for (const civ of data.top) {
+        const item = element("div", "aoe-top-item");
+        const info = element("div");
+        info.append(element("p", undefined, civ.name), element("p", "meta", `${civ.games} partidas${civ.rate === null ? "" : ` · ${civ.rate} %`}`));
+        item.append(this.aoe2Art(civ, 52), info);
+        top.append(item);
+      }
+      nodes.push(element("h3", "sport-group", "Civilizaciones más jugadas"), top);
+    }
+    return nodes;
+  }
+
+  private aoe2Table(groups: Aoe2Group[], label: string, isCiv: boolean): HTMLElement {
+    if (!groups.length) return element("p", "memory-empty", "No hay partidas con este filtro.");
+    const table = element("table", "sport-table aoe-table");
+    const head = element("tr");
+    head.append(element("th", "sport-group-name", label));
+    for (const title of ["Partidas", "V", "D", "%", "Última"]) head.append(element("th", undefined, title));
+    const thead = element("thead");
+    thead.append(head);
+    const tbody = element("tbody");
+    for (const group of groups) {
+      const row = element("tr");
+      const name = element("td", "sport-name");
+      name.append(this.aoe2Named(group, isCiv ? 30 : 28));
+      row.append(name, element("td", "sport-points", String(group.games)), element("td", undefined, String(group.wins)), element("td", undefined, String(group.losses)),
+        element("td", undefined, group.rate === null ? "–" : `${group.rate} %`), element("td", undefined, dayLabel(new Date(group.last * 1000).toLocaleDateString("sv"))));
+      tbody.append(row);
+    }
+    table.append(thead, tbody);
+    return table;
+  }
+
+  private aoe2Matches(data: Aoe2Data): HTMLElement[] {
+    if (!data.matches.length) return [element("p", "memory-empty", "No hay partidas con este filtro.")];
+    const list = element("ul", "aoe-matches");
+    for (const match of data.matches) {
+      const item = element("li", "aoe-match");
+      const summary = element("button", "aoe-match-row");
+      summary.type = "button";
+      summary.setAttribute("aria-expanded", "false");
+      const when = element("div");
+      when.append(element("p", undefined, match.mode), element("p", "meta", `${dayLabel(match.day)} · ${match.time} · ${clockOf(match.seconds)}`));
+      const result = element("span", match.won === 1 ? "aoe-result is-win" : match.won === 0 ? "aoe-result is-loss" : "aoe-result", match.won === 1 ? "Victoria" : match.won === 0 ? "Derrota" : "Sin resultado");
+      const rating = element("span", "aoe-rating", match.delta === null ? "" : `${match.rating} (${match.delta > 0 ? "+" : ""}${match.delta})`);
+      summary.append(this.aoe2Named(match.civ, 30), this.aoe2Named(match.map, 28), when, rating, result);
+      const detail = element("div", "aoe-teams");
+      detail.hidden = true;
+      summary.addEventListener("click", () => {
+        // Los logos de los jugadores se dibujan al abrir: con cien partidas serían cientos de lienzos ocultos.
+        if (!detail.childElementCount) detail.append(...this.aoe2Teams(match));
+        detail.hidden = !detail.hidden;
+        summary.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+      item.append(summary, detail);
+      list.append(item);
+    }
+    const nodes: HTMLElement[] = [list];
+    if (data.count > data.matches.length) nodes.push(element("p", "memory-note", `Se muestran las últimas ${data.matches.length}. Civilizaciones y mapas cuentan todas.`));
+    return nodes;
+  }
+
+  private aoe2Teams(match: Aoe2Match): HTMLElement[] {
+    return [...new Set(match.players.map((player) => player.team))].map((team) => {
+      const box = element("div", "aoe-team");
+      const players = match.players.filter((player) => player.team === team);
+      box.append(element("p", "meta", players[0].won === 1 ? "Ganadores" : players[0].won === 0 ? "Perdedores" : "Equipo"));
+      for (const player of players) {
+        const row = element("p", player.me ? "aoe-player is-me" : "aoe-player");
+        row.append(this.aoe2Art(player.civ, 22), element("span", undefined, player.alias || "Jugador"), element("span", "meta", player.civ.name));
+        box.append(row);
+      }
+      return box;
+    });
   }
 
   // Deportes
@@ -1527,15 +2156,29 @@ export class RinaBoard {
     const foot = element("div");
     root.append(head, tools, list, foot);
     let day = widget.day ?? null;
+    let page = widget.page ?? 1;
+    let toTop = false;
     const load = (extra: Record<string, unknown> = {}): void => {
-      this.memoryRequest<HistoryData>("history", { day, query: input.value, ...extra }, show, list);
+      this.memoryRequest<HistoryData>("history", { day, query: input.value, page, ...extra }, show, list);
     };
+    const pager = (data: HistoryData): HTMLElement[] => (data.pages > 1 ? [this.pager(data, (next) => {
+      page = next;
+      toTop = true;
+      load();
+    })] : []);
     const show = (data: HistoryData): void => {
       day = data.day;
+      page = data.page;
       widget.day = day;
       widget.query = data.query;
+      widget.page = page;
+      if (toTop) {
+        toTop = false;
+        root.closest("#board-main")?.scrollTo(0, 0);
+      }
       this.renderDayPicker(picker, data, (next) => {
         day = next;
+        page = 1;
         input.value = "";
         load();
       });
@@ -1549,16 +2192,19 @@ export class RinaBoard {
           rows.append(this.talkRow(line, data.query));
         }
         list.replaceChildren(results.length ? rows : element("p", "memory-empty", `Nada sobre «${data.query}».`));
-        foot.replaceChildren(element("p", "memory-note", results.length ? `${results.length} ${results.length === 1 ? "mensaje" : "mensajes"}, del más reciente al más antiguo.` : ""));
+        foot.replaceChildren(...pager(data), element("p", "memory-note", results.length ? `${data.total} ${data.total === 1 ? "mensaje" : "mensajes"}, del más reciente al más antiguo.` : ""));
         return;
       }
       for (const line of data.messages ?? []) rows.append(this.talkRow(line, ""));
       list.replaceChildren((data.messages ?? []).length ? rows : element("p", "memory-empty", "Todavía no hay conversaciones."));
-      const nodes: HTMLElement[] = [element("p", "memory-note", `Rina repite cada frase con voz nueva: el audio nunca se guarda. ${BACKUP_NOTE}`)];
+      const nodes: HTMLElement[] = [...pager(data), element("p", "memory-note", `Rina repite cada frase con voz nueva: el audio nunca se guarda. ${BACKUP_NOTE}`)];
       if (day) {
         const target = day;
         const row = element("div", "capture-foot");
-        row.append(this.dangerButton("Borrar este día", "¿Conversación, resumen y capturas? Pulsa otra vez", () => load({ what: "day", target })));
+        row.append(this.dangerButton("Borrar este día", "¿Conversación, resumen y capturas? Pulsa otra vez", () => {
+          page = 1;
+          load({ what: "day", target });
+        }));
         nodes.push(row);
       }
       foot.replaceChildren(...nodes);
@@ -1567,6 +2213,7 @@ export class RinaBoard {
     this.running.push(() => clearTimeout(typing));
     input.addEventListener("input", () => {
       clearTimeout(typing);
+      page = 1;
       typing = window.setTimeout(load, SEARCH_DELAY_MS);
     });
     // Aquí Esc limpia la búsqueda; cerrar el tablero queda para el resto de la ventana.
@@ -1574,10 +2221,43 @@ export class RinaBoard {
       if (event.key === "Escape" && input.value) {
         event.stopPropagation();
         input.value = "";
+        page = 1;
         load();
       }
     });
     load();
+  }
+
+  private pager(data: HistoryData, go: (page: number) => void): HTMLElement {
+    const nav = element("nav", "pager");
+    nav.setAttribute("aria-label", "Páginas del historial");
+    const step = (icon: string, label: string, target: number): HTMLButtonElement => {
+      const button = element("button", "icon-button");
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.disabled = target < 1 || target > data.pages;
+      button.append(dotIcon(icon, 2));
+      button.addEventListener("click", () => go(target));
+      return button;
+    };
+    nav.append(step("previous", "Página anterior", data.page - 1));
+    for (const number of pageNumbers(data.page, data.pages)) {
+      if (number === null) {
+        nav.append(element("span", "pager-gap", "…"));
+        continue;
+      }
+      const button = element("button", "pager-number", String(number));
+      button.type = "button";
+      button.setAttribute("aria-label", `Página ${number}`);
+      if (number === data.page) button.setAttribute("aria-current", "page");
+      else button.addEventListener("click", () => go(number));
+      nav.append(button);
+    }
+    nav.append(step("next", "Página siguiente", data.page + 1));
+    const from = (data.page - 1) * data.pageSize + 1;
+    nav.append(element("span", "pager-range", `${from}–${Math.min(from + data.pageSize - 1, data.total)} de ${data.total}`));
+    return nav;
   }
 
   private renderDayPicker(picker: HTMLElement, data: HistoryData, go: (day: string) => void): void {

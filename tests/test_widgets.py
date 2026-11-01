@@ -474,9 +474,11 @@ async def test_reproductor_por_chat():
 
 
 def test_widget_de_partida_con_semana():
-    days = [{"day": "2026-10-31", "seconds": 600}]
-    widget = session_widget("Age", 90, 600, days, "/media/x")
-    assert widget["days"] == days and widget["image"] == "/media/x" and widget["seconds"] == 90 and not widget["open"]
+    from core.widgets import session_widget
+
+    days = [{"day": f"2026-10-{day}", "seconds": 60} for day in range(18, 32)]
+    widget = session_widget("Age", 120, 300, {"days": days, "sessions": 2, "seconds": 840, "longest": 600})
+    assert widget["open"] is False and widget["days"] == days and widget["today"] == "5 min" and widget["week"] == "7 min" and widget["average"] == "7 min"
 
 
 def test_semana_de_juego_en_memoria():

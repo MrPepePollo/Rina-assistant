@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from core.commands import duration_es, duration_ja
-from core.widgets import GAME_DAYS, media_path, session_widget
+from core.widgets import session_widget
 from tools.games import Catalog
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +17,9 @@ MAX_TARGET_WORDS = 7
 OPEN_VERBS = r"abre|ábreme|abreme|abrir|lanza|lanzar|inicia|iniciar|arranca|arrancar|ejecuta|ejecutar"
 PLAY_VERBS = r"quiero jugar|vamos a jugar|juguemos|voy a jugar"
 INTENT = re.compile(
-    rf"^\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?(?P<verb>{OPEN_VERBS}|{PLAY_VERBS})\s+(?P<target>[^?¿]+?)\s*(?:,?\s*por favor)?[.!¡]*\s*$", re.I)
+    rf"^\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?(?P<verb>{OPEN_VERBS}|{PLAY_VERBS})[\s,]+(?P<target>[^?¿]+?)\s*(?:,?\s*por favor)?[.!¡]*\s*$", re.I)
+# Whisper a veces pega el verbo al nombre: «Abrefootball Manager». Solo vale si es un juego.
+JOINED = re.compile(r"^\s*(?:rina[,:]?\s*)?abre(?P<target>[a-z0-9][^?¿]+?)[.!¡]*\s*$", re.I)
 ARTICLES = re.compile(r"^(?:(?:a|al|el|la|los|las|un|una|juego|videojuego|de)\s+)+", re.I)
 PLAYED = r"(?:jugu[eé]|jugado|jugaste|jugamos|jugando)"
 PLAY_QUERY = re.compile(rf"cu[aá]nt[oa]s?\b.*\b{PLAYED}\b|\b{PLAYED}\b.*\bcu[aá]nt[oa]s?\b", re.I)
@@ -116,7 +118,9 @@ class GameDirector:
     def _answer_open(self, text):
         match = INTENT.match(text)
         if not match:
-            return None
+            joined = JOINED.match(text)
+            found = self._find(joined["target"]) if joined else []
+            return self._open(found[0]) if len(found) == 1 else None
         target = ARTICLES.sub("", match["target"]).strip()
         if not target or len(target.split()) > MAX_TARGET_WORDS:
             return None
@@ -225,10 +229,9 @@ class GameDirector:
         duration = (game.name, duration_ja(seconds), duration_es(seconds))
         today = datetime.datetime.now().date()
         played_today = sum(row["seconds"] for row in self.memory.play_totals(today, today, game.id))
-        week = [today - datetime.timedelta(days=offset) for offset in range(GAME_DAYS - 1, -1, -1)]
-        bars = [{"day": day.isoformat(), "seconds": value} for day, value in zip(week, self.memory.play_by_day(game.id, week))]
-        art = f"https://cdn.cloudflare.steamstatic.com/steam/apps/{game.ref}/header.jpg" if game.source == "steam" else None
-        widget = session_widget(game.name, seconds, played_today, bars, media_path(self.media, art))
+        stats = next((row for row in self.memory.game_stats(today) if row["name"] == game.name), None)
+        art = self.media.register_steam(game.ref) if self.media and game.source == "steam" else None
+        widget = session_widget(game.name, seconds, played_today, stats, art)
         if seconds < self.config["brief_session_seconds"]:
             return {**self.bank.generic_line("brief", *duration), "widget": widget}
         time_line = self.bank.generic_line("time", *duration)

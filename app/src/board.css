@@ -715,6 +715,121 @@ body.listening .practice-talk {
   color: #fbe8f1;
   background: var(--ink);
 }
+/* Ficha de una partida */
+.art-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  color: var(--led);
+  background: var(--led-off);
+}
+.session-hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.session-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.session-main h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.session-record {
+  justify-self: start;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--led);
+}
+.session-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 10px;
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+}
+.session-tiles > div {
+  padding: 5px 7px;
+  background: #fff;
+}
+.session-tiles dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--led);
+}
+.session-tiles dt {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.bars.is-fill {
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
+.bar.is-today {
+  color: var(--led);
+}
+.bar.is-today i {
+  background: var(--led);
+}
+/* Hoy y Juegos */
+.widget-today,
+.widget-games,
+.widget-song,
+.widget-aoe2 {
+  animation: none;
+}
+.today-date {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--led);
+  text-transform: capitalize;
+}
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.today-grid .memory-input,
+.sport-body > .memory-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+}
+.todo-row {
+  align-items: center;
+}
+.todo-row p {
+  flex: 1;
+}
+.game-row {
+  cursor: pointer;
+}
+.game-row:hover td {
+  background: var(--led-soft);
+}
+.game-detail[hidden] {
+  display: none;
+}
+.bars.is-long {
+  grid-template-columns: repeat(14, 22px);
+}
+.release-row > div {
+  flex: 1;
+  min-width: 0;
+}
 /* Deportes */
 /* Sin animación de entrada: su recorte cortaría la lista de ligas. */
 .widget-sports {
@@ -961,12 +1076,6 @@ body.listening .practice-talk {
 .team-row .sport-name {
   min-width: 0;
 }
-.sport-body > .memory-input {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 4px;
-}
 /* Memoria: historial, capturas y lo que Rina recuerda. */
 .history-tools {
   display: flex;
@@ -1007,6 +1116,50 @@ body.listening .practice-talk {
   min-width: 112px;
   text-align: center;
   text-transform: capitalize;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.pager .icon-button,
+.pager-number {
+  width: 26px;
+  height: 26px;
+}
+.pager .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pager-number {
+  padding: 0;
+  border: 1px dotted var(--line-strong);
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  cursor: pointer;
+}
+.pager-number:hover {
+  border-color: var(--led);
+  background: var(--led-soft);
+}
+.pager-number[aria-current="page"] {
+  border-color: var(--led);
+  color: #fff;
+  background: var(--led);
+  cursor: default;
+}
+.pager-gap {
+  width: 18px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.pager-range {
+  margin-left: auto;
+  color: var(--ink-soft);
 }
 .talk-list {
   display: grid;
@@ -1358,6 +1511,12 @@ body.board-closing .board-frame {
   #board-close {
     margin-left: auto;
   }
+  .session-hero {
+    flex-wrap: wrap;
+  }
+  .session-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .player,
   .featured,
   .capture-item,
@@ -1389,4 +1548,191 @@ body.board-closing .board-frame {
   .bar i {
     animation: none;
   }
+}
+
+/* Age of Empires II */
+.aoe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.aoe-filters .sport-tab {
+  font-size: 12px;
+}
+.aoe-filters .sport-tab:not([aria-current="true"]) {
+  color: var(--ink-soft);
+}
+.aoe-art {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.aoe-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.aoe-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.aoe-card {
+  padding: 2px 12px 12px;
+  background: var(--led-soft);
+}
+.aoe-card > .dots {
+  margin: 2px 0 8px;
+}
+.aoe-chart-box {
+  margin-top: 8px;
+}
+.aoe-chart {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+.aoe-chart polyline {
+  fill: none;
+  stroke: var(--led);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.aoe-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.aoe-result {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--led-soft);
+}
+.aoe-result.is-win {
+  color: #fff;
+  background: var(--led);
+}
+.aoe-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.aoe-top-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.aoe-top-item p {
+  margin: 0;
+}
+.aoe-table .aoe-named {
+  vertical-align: middle;
+}
+.aoe-matches {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.aoe-match {
+  border-bottom: 1px solid var(--led-soft);
+}
+.aoe-match-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) minmax(130px, 1.1fr) minmax(130px, 1fr) 96px 84px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 4px;
+  border: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+.aoe-match-row:hover {
+  background: var(--led-soft);
+}
+.aoe-match-row p {
+  margin: 0;
+}
+.aoe-rating {
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-align: right;
+}
+.aoe-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  padding: 4px 4px 12px;
+}
+.aoe-teams[hidden] {
+  display: none;
+}
+.aoe-team > .meta {
+  margin: 0 0 4px;
+}
+.aoe-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.aoe-player.is-me {
+  color: var(--led);
+}
+.aoe-player .meta {
+  margin-left: auto;
+}
+@media (max-width: 720px) {
+  .aoe-match-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Música sin nada sonando */
+.player[hidden],
+.music-idle[hidden] {
+  display: none;
+}
+.music-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 6px 18px;
+}
+.music-grid .memory-rows > li {
+  align-items: center;
+}
+.music-artists {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.music-artists li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+.music-artists i {
+  display: block;
+  height: 6px;
+  background: var(--led);
 }

@@ -6,5 +6,5 @@
   "max_seconds": 60,
   "min_seconds": 0.3,
   "idle_unload_seconds": 600,
-  "hotwords": "Rina, mira mi pantalla, Age of Empires, Premier, Champions, Liga 1, GTA, Aerosmith, Fall Out Boy, Slipknot, Babymetal, Pear, build, lag, ranked, shader, deploy"
+  "hotwords": "Rina, Anthropic, Claude, mira mi pantalla, Age of Empires, Football Manager, Premier, Champions, Liga 1, GTA, Sporting Cristal, Brighton, Fórmula 1, NBA, Aerosmith, Fall Out Boy, Slipknot, Babymetal, Pear, build, lag, ranked, shader, deploy"
 }

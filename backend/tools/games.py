@@ -1,4 +1,5 @@
 """Catálogo de juegos de Steam y Lutris, lanzamiento y detección de procesos. No usa LLM ni comandos libres."""
+import difflib
 import os
 import re
 import shutil
@@ -39,6 +40,10 @@ def normalize(text):
     return " ".join(re.sub(r"[^\w]+", " ", plain).split())
 
 
+MIN_FUZZY_CHARS = 8
+FUZZY_RATIO = 0.85
+
+
 class Catalog:
     def __init__(self, games):
         self.games = {game.id: game for game in games}
@@ -56,7 +61,13 @@ class Catalog:
         if exact:
             return exact
         words = wanted.split()
-        return [g for g in self.games.values() if all(_has_word_start(normalize(g.name), word) for word in words)]
+        found = [g for g in self.games.values() if all(_has_word_start(normalize(g.name), word) for word in words)]
+        return found or self._close_to(wanted)
+
+    def _close_to(self, wanted):
+        """Lo que Whisper oye casi bien, como «Football Managear 26». Solo si no hay duda de cuál es."""
+        close = {g.id: g for g in self.games.values() for name in [g.name, *g.aliases] if len(name) >= MIN_FUZZY_CHARS and difflib.SequenceMatcher(None, wanted, normalize(name)).ratio() >= FUZZY_RATIO}
+        return list(close.values()) if len(close) == 1 else []
 
     def mentioned_in(self, text):
         """Busca un juego nombrado dentro de una frase: alias o nombre completo, entre palabras."""

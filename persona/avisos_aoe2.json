@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "expression": "wakuwaku",
+    "lines": [
+      { "ja": "エイジの成績、出すね。", "es": "{x}" },
+      { "ja": "最近の戦績、まとめたよ。", "es": "{x}" }
+    ]
+  },
+  "civs": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "よく使う文明、出すね。", "es": "{x}" },
+      { "ja": "文明のデータ、見てみよう。", "es": "{x}" }
+    ]
+  },
+  "civ_stat": {
+    "expression": "curious",
+    "lines": [
+      { "ja": "その文明の成績、見てみよう。", "es": "{x}" }
+    ]
+  },
+  "maps": {
+    "expression": "nikkorin",
+    "lines": [
+      { "ja": "マップの成績、出すね。", "es": "{x}" }
+    ]
+  },
+  "matches": {
+    "expression": "curious",
+    "lines": [
+      { "ja": "最近の試合、出すね。", "es": "{x}" }
+    ]
+  },
+  "last_win": {
+    "expression": "wakuwaku",
+    "lines": [
+      { "ja": "最後の試合、勝ったね！", "es": "{x}" },
+      { "ja": "やったね、勝ってるよ！", "es": "{x}" }
+    ]
+  },
+  "last_loss": {
+    "expression": "shun",
+    "lines": [
+      { "ja": "最後の試合は、負けちゃったね。", "es": "{x}" },
+      { "ja": "惜しかったね。次は勝とう。", "es": "{x}" }
+    ]
+  },
+  "no_data": {
+    "expression": "shun",
+    "lines": [
+      { "ja": "まだデータがないみたい。", "es": "Aún no tengo partidas tuyas guardadas." }
+    ]
+  },
+  "no_civ": {
+    "expression": "curious",
+    "lines": [
+      { "ja": "その文明の試合は、まだないみたい。", "es": "No tengo partidas tuyas con {x}." }
+    ]
+  },
+  "failed": {
+    "expression": "shun",
+    "lines": [
+      { "ja": "ごめん、情報が、取れなかった。", "es": "Perdón, no pude consultar tus partidas ahora." }
+    ]
+  }
+}

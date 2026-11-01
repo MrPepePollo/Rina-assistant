@@ -1,0 +1,23 @@
+{
+  "following": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、見ておくね。", "es": "Vigilo {n}. Busco la fecha y te aviso si cambia o cuando llegue el día." }
+  ] },
+  "already": { "expression": "neutral", "lines": [
+    { "ja": "もう、見てるよ。", "es": "Ya estoy vigilando {n}." }
+  ] },
+  "stopped": { "expression": "neutral", "lines": [
+    { "ja": "わかった。もう、見ないね。", "es": "Dejo de vigilar {n}." }
+  ] },
+  "follow_none": { "expression": "thinking", "lines": [
+    { "ja": "それは、見てないよ。", "es": "No estoy vigilando eso." }
+  ] },
+  "changed": { "expression": "bikkuri", "lines": [
+    { "ja": "発売日が、変わったよ。", "es": "Cambió la fecha de {n}: del {a} al {b}." }
+  ] },
+  "today": { "expression": "wakuwaku", "lines": [
+    { "ja": "今日、発売だよ。", "es": "Hoy sale {n}." }
+  ] },
+  "tomorrow": { "expression": "wakuwaku", "lines": [
+    { "ja": "明日、発売だよ。", "es": "Mañana sale {n}." }
+  ] }
+}

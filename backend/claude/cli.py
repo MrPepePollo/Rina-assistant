@@ -2,15 +2,33 @@
 import asyncio
 import json
 import os
+import re
 import shutil
 import tempfile
 
 TIMEOUT_S = 180
 BLOCKED_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+SESSION_ENDED = re.compile(r"failed to authenticate|not logged in|oauth session|please run /login", re.I)
 
 
 class ClaudeError(Exception):
     """Claude no respondió o devolvió algo inutilizable."""
+
+
+class ClaudeSessionExpired(ClaudeError):
+    """La sesión de Sebas caducó: ninguna consulta funcionará hasta que vuelva a iniciarla."""
+
+
+def _check_session(stdout):
+    """Claude explica el fallo en su salida JSON, no en stderr."""
+    try:
+        data = json.loads(stdout)
+        failed, reported = data.get("is_error"), data.get("result")
+    except (ValueError, AttributeError):
+        return
+    # Solo si falló: una respuesta normal también podría hablar de iniciar sesión.
+    if failed and isinstance(reported, str) and SESSION_ENDED.search(reported):
+        raise ClaudeSessionExpired("La sesión de claude caducó")
 
 
 def clean_env():
@@ -48,6 +66,7 @@ class ClaudeCli:
         async with self.lock:
             with tempfile.TemporaryDirectory(prefix="rina-claude-") as empty:
                 stdout, code = await self._execute(command, cwd or empty, timeout_s or self.timeout_s)
+        _check_session(stdout)
         if code != 0:
             raise ClaudeError(f"claude terminó con código {code}")
         try:

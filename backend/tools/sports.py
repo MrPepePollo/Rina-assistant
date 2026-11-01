@@ -99,7 +99,7 @@ def parse_match(event, league_name, sport="soccer"):
         played = state != "pre"
         return {
             "id": event.get("id"), "homeId": home["team"].get("id"), "awayId": away["team"].get("id"),
-            "league": league_name,
+            "leagueSlug": (event.get("league") or {}).get("slug"), "league": league_name,
             "home": home["team"]["displayName"], "away": away["team"]["displayName"],
             "homeScore": _score(home) if played else None, "awayScore": _score(away) if played else None,
             "state": state, "label": _status_label(status, kickoff, sport),
@@ -268,6 +268,21 @@ class SportsClient:
                     games[match["id"]] = match
             return sorted(games.values(), key=lambda match: match["kickoff"])
         return await self._cached(("team", team_id), GAMES_TTL_S, fetch)
+
+    async def live_match(self, match):
+        """El marcador de ahora: el calendario de un equipo tarda en actualizarse. ESPN agrupa los partidos por fecha UTC."""
+        slug = match.get("leagueSlug")
+        if not slug:
+            return None
+        kickoff = datetime.datetime.fromisoformat(match["kickoff"]).astimezone(datetime.UTC)
+        url = f"{self.config['site_url']}/soccer/{slug}/scoreboard"
+
+        async def fetch():
+            data = await self._get(url, {"dates": kickoff.strftime("%Y%m%d")})
+            events = data.get("events") or [] if isinstance(data, dict) else []
+            found = next((event for event in events if event.get("id") == match["id"]), None)
+            return parse_match(found, match["league"]) if found else None
+        return await self._cached(("live", match["id"]), LIVE_TTL_S, fetch)
 
     async def league_teams(self, league):
         url = f"{self._league_url(league)}/teams"

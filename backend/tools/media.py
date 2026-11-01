@@ -4,6 +4,7 @@ La página solo pide identificadores ya registrados: nadie puede usar este puert
 """
 import hashlib
 import ipaddress
+import json
 import re
 import socket
 from pathlib import Path
@@ -19,6 +20,10 @@ USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 MAX_PAGE_BYTES = 512 * 1024
 MAX_REDIRECTS = 3
 PAGE_PREFIX = "page:"
+STEAM_PREFIX = "steam:"
+FILE_PREFIX = "file:"
+# Los juegos recientes ya no tienen portada en la dirección clásica: la tienda dice cuál es.
+STEAM_DETAILS = "https://store.steampowered.com/api/appdetails?filters=basic&appids="
 SOCIAL_IMAGE = re.compile(r"""<meta\b[^>]*(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>""", re.I)
 CONTENT = re.compile(r"""content=["']([^"']+)["']""", re.I)
 ESPN_LOGO = re.compile(r"^https://a\.espncdn\.com(/i/(?:team|league)logos/.+\.png)$")
@@ -73,6 +78,22 @@ class MediaStore:
         self.urls[media_id] = f"{PAGE_PREFIX}{url}"
         return f"/media/{media_id}"
 
+    def register_steam(self, app_id):
+        """Portada de un juego de Steam, buscada solo si se llega a mostrar. Solo viaja el número del juego."""
+        if not str(app_id).isdigit():
+            return None
+        media_id = hashlib.sha256(f"{STEAM_PREFIX}{app_id}".encode()).hexdigest()[:24]
+        self.urls[media_id] = f"{STEAM_PREFIX}{app_id}"
+        return f"/media/{media_id}"
+
+    def register_file(self, path):
+        """Imagen PNG local que el backend eligió, como un logo del juego instalado. Se lee sin copiarla."""
+        if path is None or path.suffix.lower() != ".png":
+            return None
+        media_id = hashlib.sha256(f"{FILE_PREFIX}{path}".encode()).hexdigest()[:24]
+        self.urls[media_id] = f"{FILE_PREFIX}{path}"
+        return f"/media/{media_id}"
+
     def _cached(self, media_id):
         for media_type, extension in ALLOWED_TYPES.items():
             path = self.folder / f"{media_id}.{extension}"
@@ -116,6 +137,14 @@ class MediaStore:
             raise MediaError("La página no declara imagen")
         return urljoin(page_url, content[1].replace("&amp;", "&"))
 
+    async def _steam_image(self, app_id):
+        data, _ = await self._download(f"{STEAM_DETAILS}{app_id}", MAX_PAGE_BYTES)
+        try:
+            image = json.loads(data)[app_id]["data"]["header_image"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise MediaError("Steam no da portada") from exc
+        return image
+
     async def get(self, media_id):
         cached = self._cached(media_id)
         if cached:
@@ -123,8 +152,15 @@ class MediaStore:
         url = self.urls.get(media_id)
         if url is None:
             raise MediaError("Identificador desconocido")
+        if url.startswith(FILE_PREFIX):
+            try:
+                return Path(url[len(FILE_PREFIX):]).read_bytes(), "image/png"
+            except OSError as exc:
+                raise MediaError("Imagen local no disponible") from exc
         if url.startswith(PAGE_PREFIX):
             url = await self._page_image(url[len(PAGE_PREFIX):])
+        elif url.startswith(STEAM_PREFIX):
+            url = await self._steam_image(url[len(STEAM_PREFIX):])
         data, media_type = await self._download(url, MAX_BYTES)
         if media_type not in ALLOWED_TYPES:  # Sin SVG: puede contener código.
             raise MediaError(f"Tipo no permitido: {media_type}")

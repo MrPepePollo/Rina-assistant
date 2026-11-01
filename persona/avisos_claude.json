@@ -122,5 +122,23 @@
     "es": "¿Miro tu pantalla? Di «sí»."
    }
   ]
+ },
+ "session_expired": {
+  "expression": "shun",
+  "lines": [
+   {
+    "ja": "ごめん、クロードのログインが、切れてるみたい。",
+    "es": "No puedo buscar: mi sesión de Claude caducó. Ejecuta «claude auth login» en una terminal."
+   }
+  ]
+ },
+ "cant_do": {
+  "expression": "shun",
+  "lines": [
+   {
+    "ja": "ごめん、それ、始められなかった。",
+    "es": "No empecé nada: no entendí eso como una orden. Prueba con «busca…» o «sube el volumen a 80»."
+   }
+  ]
  }
 }

@@ -39,6 +39,10 @@ FOLLOW_TAB = re.compile(FOLLOW_LEAD + r"(?:(?:la|el|los|las) )?(?P<tab>tabla|cla
 ONLY_NAME = re.compile(FOLLOW_LEAD + r"(?:(?:de|del|en|para) )?(?:(?:la|el|los|las) )?(?P<name>.+)$")
 FOLLOW_MINUTES = 10
 TAB_WORDS = {"tabla": "table", "clasificacion": "table", "posiciones": "table", "partidos": "matches", "fixture": "matches", "calendario": "matches", "noticias": "news", "lideres": "leaders"}
+GOALS_OFF = re.compile(LEAD + r"(?:no me (?:avises|digas)(?: de| los)? goles|sin (?:avisos de )?goles|desactiva (?:los )?(?:avisos de )?goles)$")
+GOALS_ON = re.compile(LEAD + r"(?:avisame (?:de )?(?:los )?goles|activa (?:los )?(?:avisos de )?goles)$")
+GOALS_KEY = "sports_goal_alerts"
+MATCH_HOURS = 3
 YES = re.compile(LEAD + r"(?:si|si por favor|ok|okay|claro|dale|va|dime|cuentame|por favor|quiero|si quiero)$")
 FAVORITES_KEY = "sports_favorites"
 MINE = "mine"
@@ -169,6 +173,12 @@ class SportsDirector:
         plain = normalize(text)
         if offer and YES.match(plain):
             return await self._tell_scores(offer)
+        if GOALS_OFF.match(plain):
+            self.memory.set_setting(GOALS_KEY, "off")
+            return self._line("goals_off")
+        if GOALS_ON.match(plain):
+            self.memory.set_setting(GOALS_KEY, "on")
+            return self._line("goals_on")
         if len(plain.split()) > MAX_QUESTION_WORDS:
             return None
         if HUB.match(plain):
@@ -343,6 +353,7 @@ class SportsDirector:
             match = next((game for game in games if game["id"] == match_id), None)
             if match:
                 lines.append(score_line(match))
+                self._follow_goals(match)  # Ya quiere saberlo: desde aquí sí se avisan los goles.
         if not lines:
             return self._line("failed")
         return {**self._line("score", x=" ".join(lines)), "widget": self._widget(MINE, "fixture")}
@@ -413,7 +424,7 @@ class SportsDirector:
         # De madrugada no se avisa; el saludo marca el inicio del día de Sebas.
         if now.hour < 5 or self.memory.get_setting("initiative_greeted") != now.date().isoformat():
             return None
-        due = await self._collect_due(now)
+        due = [*await self._goal_alerts(now), *await self._collect_due(now)]
         if not due or not await asyncio.to_thread(self.initiative.present, now.replace(tzinfo=None)):
             return None
         return self._announce(due, now)
@@ -434,7 +445,7 @@ class SportsDirector:
                     seen.add(match["id"])
                     keys, group, offer = found
                     minutes = max(1, round((datetime.datetime.fromisoformat(match["kickoff"]) - now).total_seconds() / 60))
-                    due.append({"keys": keys, "line": self._line(group, m=minutes, **self._match_values(match, team)), "offer": offer, "match": match})
+                    due.append({"keys": keys, "group": group, "line": self._line(group, m=minutes, **self._match_values(match, team)), "offer": offer, "match": match})
         try:
             for keys, group, race, session, spoken, moment in self._due_races(await self.client.races(now.year), now):
                 due.append({"keys": keys, "line": self._line(group, s=spoken[0], e=spoken[1], n=race["name"], h=_spoken_hour(moment), c=session["time"]), "offer": None, "match": None})
@@ -442,10 +453,62 @@ class SportsDirector:
             LOG.warning("Calendario de F1: %s", exc.__class__.__name__)
         return due
 
+    def _follow_goals(self, match):
+        self.memory.set_setting(f"sports_score_{match['id']}", f"{match['homeScore'] or 0}-{match['awayScore'] or 0}")
+
+    def _goal_line(self, match, team, before, values):
+        home, away = int(match["homeScore"] or 0), int(match["awayScore"] or 0)
+        old_home, old_away = (int(part) for part in before.split("-"))
+        score = f"{match['home']} {home}-{away} {match['away']}"
+        names = {**values, "x": score}
+        mine_at_home = match["homeId"] == team["id"]
+        mine, rival = (home - old_home, away - old_away) if mine_at_home else (away - old_away, home - old_home)
+        if match["state"] == "post":
+            return self._line("final", **names)
+        if mine + rival != 1 or min(mine, rival) < 0:
+            return self._line("score_changed", **names)  # Varios a la vez, o el VAR anuló uno.
+        scorer = next((event["player"] for event in reversed(match["events"]) if event["kind"] != "red" and event["player"]), "")
+        return self._line("goal" if mine else "goal_against", p=f", {scorer}" if scorer else "", **names)
+
+    async def _goal_alerts(self, now):
+        """Solo si Sebas ya sabe del partido: al que abre con el partido empezado y no pidió el marcador no se le destripa."""
+        if self.memory.get_setting(GOALS_KEY) == "off":
+            return []
+        due = []
+        for team in self.favorites():
+            try:
+                games = await self.client.team_games(team["id"])
+            except SportsError:
+                continue
+            for match in games:
+                kickoff = datetime.datetime.fromisoformat(match["kickoff"])
+                key = f"sports_score_{match['id']}"
+                before = self.memory.get_setting(key)
+                if before is None or self._told(f"{match['id']}_final") or not kickoff <= now <= kickoff + datetime.timedelta(hours=MATCH_HOURS):
+                    continue
+                try:
+                    live = await self.client.live_match(match)
+                except SportsError:
+                    continue
+                if not live or live["state"] == "pre":
+                    continue
+                score = f"{live['homeScore'] or 0}-{live['awayScore'] or 0}"
+                if score == before and live["state"] != "post":
+                    continue
+                keys = [f"{match['id']}_final"] if live["state"] == "post" else []
+                due.append({"keys": keys, "score": (key, score), "line": self._goal_line(live, team, before, self._match_values(live, team)), "offer": None, "match": live})
+        return due
+
     def _announce(self, due, now):
         for item in due:
             for key in item["keys"]:
                 self._mark(key, now)
+            if item.get("score"):
+                self.memory.set_setting(*item["score"])
+            # Avisado antes de empezar: ya sabe del partido, así que sus goles se pueden decir.
+            match = item.get("match")
+            if match and match["state"] == "pre" and item.get("group") in ("today", "reminder"):
+                self.memory.set_setting(f"sports_score_{match['id']}", "0-0")
         first = due[0]["line"]
         reply = {"expression": first["expression"], "ja": "".join(item["line"]["ja"] for item in due), "es": " ".join(item["line"]["es"] for item in due),
                  "plain": True, "widget": self._widget(MINE, "fixture", opens=False)}

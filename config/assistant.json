@@ -11,5 +11,8 @@
   "history_messages": 16,
   "database": "data/rina.db",
   "backups_keep": 7,
-  "captures_keep_days": 30
+  "captures_keep_days": 30,
+  "release_check_days": 7,
+  "release_check_days_soon": 2,
+  "bank_every_minutes": 60
 }

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from claude.cli import ClaudeCli, ClaudeError, build_command
+from claude.cli import ClaudeCli, ClaudeError, ClaudeSessionExpired, build_command
 from core.delegate import Delegate, clean_sources, diagnose_prompt, load_config, readable_folder, search_prompt
 from core.orchestrator import Orchestrator
 from core.persona import relative_day
@@ -483,3 +483,103 @@ async def test_resumenes_llegan_al_modelo_local():
     memory.delete_summary(fresh)
     await collect(Orchestrator(llm, FakeVoice(), memory, 16, seed=1), "Hola")
     assert "bengalíes" not in llm.seen[0]["content"]
+
+
+EXPIRED = {"type": "result", "is_error": True, "result": "Failed to authenticate: OAuth session expired and could not be refreshed", "terminal_reason": "api_error"}
+
+
+@pytest.mark.parametrize("code", [0, 1])
+async def test_sesion_caducada_se_distingue(monkeypatch, code):
+    cli = ClaudeCli()
+
+    async def execute(command, cwd, timeout_s):
+        return json.dumps(EXPIRED).encode(), code
+
+    monkeypatch.setattr(cli, "_execute", execute)
+    with pytest.raises(ClaudeSessionExpired):
+        await cli.structured("p", "m", "s", {})
+
+
+async def test_respuesta_normal_que_habla_de_sesiones_no_es_un_fallo(monkeypatch):
+    cli = ClaudeCli()
+
+    async def execute(command, cwd, timeout_s):
+        return json.dumps({"is_error": False, "result": "Failed to authenticate es un error común", "structured_output": {"ok": True}}).encode(), 0
+
+    monkeypatch.setattr(cli, "_execute", execute)
+    assert await cli.structured("p", "m", "s", {}) == {"ok": True}
+
+
+async def test_otro_fallo_sigue_siendo_un_error_normal(monkeypatch):
+    cli = ClaudeCli()
+
+    async def execute(command, cwd, timeout_s):
+        return b"", 1
+
+    monkeypatch.setattr(cli, "_execute", execute)
+    with pytest.raises(ClaudeError) as caught:
+        await cli.structured("p", "m", "s", {})
+    assert not isinstance(caught.value, ClaudeSessionExpired)
+
+
+async def test_rina_explica_que_la_sesion_caduco():
+    delegate = make(FakeClaude(error=ClaudeSessionExpired("La sesión de claude caducó")))
+    delegate.respond("busca los modelos de Anthropic")
+    item = (await settled(delegate))[0]
+    assert "claude auth login" in item["say"]["es"] and item["say"]["expression"] == "shun"
+
+
+@pytest.mark.parametrize("text", [
+    "¿Podrías buscar las noticias más recientes sobre los modelos de Antropic?", "puedes buscar los modelos de Anthropic", "me puedes buscar eso", "Rina, ¿podrías investigar eso?",
+    "quiero que busques los modelos de Anthropic", "necesito que me investigues eso", "Busca sobre las noticias más recientes de los modelos de Antrópica.",
+])
+async def test_pedir_una_busqueda_con_cortesia(text):
+    claude = FakeClaude()
+    delegate = make(claude)
+    assert delegate.respond(text)
+    await settled(delegate)
+    assert claude.calls
+
+
+@pytest.mark.parametrize("text", ["¿puedes creer lo que busqué ayer?", "no sé qué buscar", "estoy buscando trabajo"])
+async def test_hablar_de_buscar_no_es_una_busqueda(text):
+    claude = FakeClaude()
+    assert make(claude).respond(text) is None and not claude.calls
+
+
+# Frases de seguimiento y promesas de Gemma
+
+
+@pytest.mark.parametrize("text", [
+    "¿Y puedes investigar sobre las noticias más recientes del posible lanzamiento del Fable?", "y busca eso", "Oye, busca eso", "Entonces busca eso", "Ahora busca eso", "Rina, y busca eso", "Bueno, ¿puedes buscar eso?",
+])
+async def test_seguir_la_conversacion_no_impide_la_orden(text):
+    claude = FakeClaude()
+    llm = FakeLlm(GOOD)
+    orchestrator = Orchestrator(llm, FakeVoice(), MemoryStore(":memory:"), 16, seed=1, delegate=make(claude))
+    await collect(orchestrator, text)
+    await settled(orchestrator.delegate)
+    assert claude.calls and llm.calls == 0
+
+
+async def test_el_historial_guarda_la_frase_entera():
+    orchestrator = Orchestrator(FakeLlm(GOOD), FakeVoice(), MemoryStore(":memory:"), 16, seed=1, delegate=make(FakeClaude()))
+    await collect(orchestrator, "¿Y puedes investigar eso?")
+    assert orchestrator.memory.db.execute("SELECT text FROM messages WHERE role = 'user'").fetchone()["text"] == "¿Y puedes investigar eso?"
+
+
+@pytest.mark.parametrize("promise", ["Sí, voy a buscarlo.", "Lo busco. Espera un poco.", "Voy a reproducirla.", "Entendido. Subiré el volumen.", "Buscaré eso.", "Voy a poner la canción.", "Voy a investigar eso."])
+async def test_promesa_de_gemma_se_sustituye(promise):
+    answer = json.dumps({**json.loads(GOOD), "es": promise}, ensure_ascii=False)
+    orchestrator = Orchestrator(FakeLlm(answer), FakeVoice(), MemoryStore(":memory:"), 16, seed=1, delegate=make(FakeClaude()))
+    events, _ = await collect(orchestrator, "cuéntame algo")
+    saved = json.loads(orchestrator.memory.db.execute("SELECT text FROM messages WHERE role = 'assistant'").fetchone()["text"])
+    assert saved["es"].startswith("No empecé nada") and promise not in json.dumps(events, ensure_ascii=False)
+
+
+@pytest.mark.parametrize("line", ["Linux. Porque es más libre.", "Voy a practicar más hoy.", "Me gusta buscar cosas nuevas.", "Sube la moral, ¿no?", "Buscar trabajo cansa."])
+async def test_conversacion_normal_no_se_toca(line):
+    answer = json.dumps({**json.loads(GOOD), "es": line}, ensure_ascii=False)
+    orchestrator = Orchestrator(FakeLlm(answer), FakeVoice(), MemoryStore(":memory:"), 16, seed=1, delegate=make(FakeClaude()))
+    await collect(orchestrator, "cuéntame algo")
+    assert json.loads(orchestrator.memory.db.execute("SELECT text FROM messages WHERE role = 'assistant'").fetchone()["text"])["es"] == line

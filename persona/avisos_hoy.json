@@ -1,0 +1,23 @@
+{
+  "today": { "expression": "nikkorin", "lines": [
+    { "ja": "今日のこと、出すね。", "es": "{x}" }
+  ] },
+  "games": { "expression": "nikkorin", "lines": [
+    { "ja": "ゲームの記録、出すね。", "es": "Aquí está lo que has jugado." }
+  ] },
+  "added": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、書いておくね。", "es": "Apuntado: {t}." }
+  ] },
+  "done": { "expression": "nikkorin", "lines": [
+    { "ja": "おつかれ。消しておくね。", "es": "Buen trabajo. Quité «{t}» de tus pendientes." }
+  ] },
+  "removed": { "expression": "neutral", "lines": [
+    { "ja": "うん、消したよ。", "es": "Quité «{t}» de tus pendientes." }
+  ] },
+  "not_found": { "expression": "thinking", "lines": [
+    { "ja": "それ、書いてないよ。", "es": "No tengo eso en tus pendientes." }
+  ] },
+  "many": { "expression": "thinking", "lines": [
+    { "ja": "いくつかあるよ。どれ？", "es": "Hay varios: {x}. ¿Cuál?" }
+  ] }
+}

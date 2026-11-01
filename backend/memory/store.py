@@ -74,6 +74,12 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TRIGGER IF NOT EXISTS summary_source_gone AFTER DELETE ON summary_sources BEGIN
   UPDATE summaries SET stale = 1 WHERE id = old.summary_id;
 END;
+CREATE TABLE IF NOT EXISTS todos (
+  id INTEGER PRIMARY KEY,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  done_at TEXT
+);
 CREATE TABLE IF NOT EXISTS captures (
   token TEXT PRIMARY KEY,
   game TEXT,
@@ -83,6 +89,19 @@ CREATE TABLE IF NOT EXISTS captures (
   message_id INTEGER REFERENCES messages(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS aoe2_matches (
+  id INTEGER PRIMARY KEY,
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER NOT NULL,
+  map TEXT NOT NULL,
+  match_type INTEGER NOT NULL,
+  civ TEXT NOT NULL,
+  won INTEGER,
+  old_rating INTEGER,
+  new_rating INTEGER,
+  players TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS aoe2_matches_started ON aoe2_matches(started_at);
 """
 # Los mensajes de Rina se guardan como JSON: se indexa lo que dijo, no las claves.
 _SPOKEN_SQL = """CASE WHEN {row}role = 'assistant' AND json_valid({row}text)
@@ -170,21 +189,35 @@ class MemoryStore:
             "WHERE role IN ('user','assistant') GROUP BY day ORDER BY day DESC").fetchall()
         return [dict(row) for row in rows]
 
+    _MESSAGE_FROM = "FROM messages LEFT JOIN captures ON captures.message_id = messages.id "
     _MESSAGE_ROW = ("SELECT messages.id, messages.role, messages.text, messages.created_at, messages.private, "
-                    "date(messages.created_at, 'localtime') AS day, captures.token AS capture "
-                    "FROM messages LEFT JOIN captures ON captures.message_id = messages.id ")
+                    "date(messages.created_at, 'localtime') AS day, captures.token AS capture " + _MESSAGE_FROM)
 
     def messages_of_day(self, day):
         rows = self.db.execute(self._MESSAGE_ROW + "WHERE messages.role IN ('user','assistant') "
                                "AND date(messages.created_at, 'localtime') = ? ORDER BY messages.id", (day,)).fetchall()
         return [_message_view(row) for row in rows]
 
-    def search_messages(self, query, since=None, until=None, before_id=None, shareable=False, limit=50):
+    def messages_page(self, day, limit, offset=0):
+        """Un tramo del día, del mensaje más reciente al más antiguo."""
+        rows = self.db.execute(self._MESSAGE_ROW + "WHERE messages.role IN ('user','assistant') "
+                               "AND date(messages.created_at, 'localtime') = ? ORDER BY messages.id DESC LIMIT ? OFFSET ?", (day, limit, offset)).fetchall()
+        return [_message_view(row) for row in rows]
+
+    def search_messages(self, query, since=None, until=None, before_id=None, shareable=False, limit=50, offset=0):
         """Coincidencias de la más reciente a la más antigua. `shareable` deja fuera lo que no puede acabar en un resumen."""
+        sql, params = self._search_filter(query, since, until, before_id, shareable)
+        return [_message_view(row) for row in self.db.execute(self._MESSAGE_ROW + sql + " ORDER BY messages.id DESC LIMIT ? OFFSET ?", (*params, limit, offset)).fetchall()]
+
+    def count_matches(self, query):
+        sql, params = self._search_filter(query)
+        return self.db.execute("SELECT COUNT(*) " + self._MESSAGE_FROM + sql, params).fetchone()[0]
+
+    def _search_filter(self, query, since=None, until=None, before_id=None, shareable=False):
         terms = search_terms(query)
         indexed = [term for term in terms if len(term) >= TRIGRAM]
         short = [term for term in terms if len(term) < TRIGRAM]
-        sql, params = self._MESSAGE_ROW + "JOIN memory_fts ON memory_fts.rowid = messages.id WHERE messages.role IN ('user','assistant')", []
+        sql, params = "JOIN memory_fts ON memory_fts.rowid = messages.id WHERE messages.role IN ('user','assistant')", []
         if indexed:
             sql += " AND memory_fts MATCH ?"
             params.append(" ".join('"' + term.replace('"', '""') + '"' for term in indexed))
@@ -204,7 +237,7 @@ class MemoryStore:
             params.append(before_id)
         if shareable:
             sql += " AND messages.private = 0 AND captures.token IS NULL"
-        return [_message_view(row) for row in self.db.execute(sql + " ORDER BY messages.id DESC LIMIT ?", (*params, limit)).fetchall()]
+        return sql, params
 
     def messages_around(self, message_id, shareable=False):
         """El mensaje anterior y el siguiente: una coincidencia suelta no se entiende sin su pregunta o su respuesta."""
@@ -261,6 +294,36 @@ class MemoryStore:
         self.db.commit()
         return cursor.rowcount > 0
 
+    def add_todo(self, text):
+        cursor = self.db.execute("INSERT INTO todos (text, created_at) VALUES (?, ?)", (text, _now()))
+        self.db.commit()
+        return cursor.lastrowid
+
+    def todos(self):
+        """Pendientes sin hacer, del más antiguo al más nuevo."""
+        return [dict(row) for row in self.db.execute("SELECT id, text, date(created_at, 'localtime') AS day FROM todos WHERE done_at IS NULL ORDER BY id")]
+
+    def complete_todo(self, todo_id):
+        self.db.execute("UPDATE todos SET done_at = ? WHERE id = ? AND done_at IS NULL", (_now(), todo_id))
+        self.db.commit()
+
+    def delete_todo(self, todo_id):
+        self.db.execute("DELETE FROM todos WHERE id = ?", (todo_id,))
+        self.db.commit()
+
+    def game_stats(self, today, days=14):
+        """Por juego: total, partidas, la más larga, la última vez y los últimos días, de lo más reciente a lo más antiguo."""
+        rows = self.db.execute(
+            "SELECT name, SUM(duration_s) AS seconds, COUNT(*) AS sessions, MAX(duration_s) AS longest, MAX(local_date) AS last_day "
+            "FROM events WHERE kind = 'game' GROUP BY name ORDER BY last_day DESC, seconds DESC").fetchall()
+        wanted = [today - datetime.timedelta(days=offset) for offset in range(days - 1, -1, -1)]
+        result = []
+        for row in rows:
+            daily = {item["local_date"]: item["seconds"] or 0 for item in self.db.execute(
+                "SELECT local_date, SUM(duration_s) AS seconds FROM events WHERE kind = 'game' AND name = ? AND local_date >= ? GROUP BY local_date", (row["name"], wanted[0].isoformat()))}
+            result.append({**dict(row), "seconds": row["seconds"] or 0, "longest": row["longest"] or 0, "days": [{"day": day.isoformat(), "seconds": daily.get(day.isoformat(), 0)} for day in wanted]})
+        return result
+
     def set_preference(self, key, value, origin="explicit", source_message_id=None):
         self.db.execute(
             "INSERT INTO preferences (key, value, origin, source_message_id, updated_at) VALUES (?, ?, ?, ?, ?) "
@@ -302,10 +365,33 @@ class MemoryStore:
         rows = self.db.execute(query + " GROUP BY project ORDER BY seconds DESC", params).fetchall()
         return [dict(row) for row in rows if row["seconds"]]
 
+    def recent_listens(self, limit):
+        """Las últimas canciones distintas que se pueden volver a poner, de la más reciente a la más antigua."""
+        rows = self.db.execute(
+            "SELECT name AS title, project AS artist, json_extract(attrs, '$.album') AS album, json_extract(attrs, '$.video_id') AS video_id, "
+            "MAX(started_at) AS started_at FROM events WHERE kind = 'music' AND json_extract(attrs, '$.video_id') IS NOT NULL "
+            "GROUP BY video_id ORDER BY started_at DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
     def delete_listening_history(self):
         cursor = self.db.execute("DELETE FROM events WHERE kind = 'music'")
         self.db.commit()
         return cursor.rowcount
+
+    def add_aoe2_matches(self, rows):
+        """Una partida ya guardada no se reescribe. Devuelve cuántas son nuevas."""
+        before = self.db.total_changes
+        self.db.executemany(
+            "INSERT OR IGNORE INTO aoe2_matches (id, started_at, ended_at, map, match_type, civ, won, old_rating, new_rating, players) "
+            "VALUES (:id, :started_at, :ended_at, :map, :match_type, :civ, :won, :old_rating, :new_rating, :players)",
+            [{**row, "players": json.dumps(row["players"], ensure_ascii=False)} for row in rows])
+        self.db.commit()
+        return self.db.total_changes - before
+
+    def aoe2_matches(self):
+        """De la más reciente a la más antigua."""
+        rows = self.db.execute("SELECT * FROM aoe2_matches ORDER BY started_at DESC, id DESC").fetchall()
+        return [{**dict(row), "players": json.loads(row["players"])} for row in rows]
 
     def get_setting(self, key):
         row = self.db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()

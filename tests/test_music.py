@@ -607,3 +607,220 @@ def test_búsquedas_llevan_fecha_y_zona():
     prompt = search_prompt("qué partidos hay hoy", {"neutral"}, now="2026-10-31 11:00, zona horaria UTC-0500")
     assert "2026-10-31" in prompt and "UTC-0500" in prompt
     assert "UTC" in search_prompt("x", {"neutral"})
+
+
+# Sección Música sin nada sonando
+
+
+def listened(memory, video="abc", title="Dream On", artist="Aerosmith", hour=18):
+    start = T0.replace(hour=hour)
+    return memory.add_listen(artist, title, "Álbum", video, start, start + datetime.timedelta(minutes=4))
+
+
+async def test_abrir_el_reproductor_sin_musica_abre_la_seccion(tmp_path):
+    pear = FakePear()
+    pear.song = None
+    reply = await director(tmp_path, pear).respond("abre el reproductor")
+    assert reply["es"] == "Ahora no suena nada."
+    assert reply["widget"] == {"type": "song", "open": True, "title": "Música"}
+
+
+async def test_abrir_el_reproductor_con_pear_cerrado_tambien_la_abre(tmp_path):
+    reply = await director(tmp_path, FakePear(down=True)).respond("abre la música")
+    assert reply["widget"] == {"type": "song", "open": True, "title": "Música"}
+
+
+async def test_abrir_el_reproductor_con_musica_muestra_la_cancion(tmp_path):
+    assert (await director(tmp_path).respond("abre la música"))["widget"]["artist"] == "Aerosmith"
+
+
+async def test_que_suena_sin_musica_no_abre_nada(tmp_path):
+    pear = FakePear()
+    pear.song = None
+    assert "widget" not in await director(tmp_path, pear).respond("qué suena")
+
+
+async def test_seccion_lista_canciones_distintas_y_artistas(tmp_path):
+    memory = MemoryStore(":memory:")
+    today = datetime.datetime.now().astimezone().replace(microsecond=0)
+    for video, title, artist, hours in (("a", "Vieja", "FLOW", 5), ("b", "Otra", "LiSA", 3), ("a", "Vieja", "FLOW", 1)):
+        start = today - datetime.timedelta(hours=hours)
+        memory.add_listen(artist, title, None, video, start, start + datetime.timedelta(minutes=4))
+    pear = FakePear()
+    pear.song = None
+    data = await director(tmp_path, pear, memory).idle_view()
+    assert data["status"] == "idle" and data["played"] is None and data["logging"]
+    assert [(row["id"], row["title"]) for row in data["recent"]] == [("a", "Vieja"), ("b", "Otra")]
+    assert [row["artist"] for row in data["artists"]] == ["FLOW", "LiSA"]
+
+
+async def test_seccion_distingue_el_estado_de_pear(tmp_path):
+    assert (await director(tmp_path, FakePear(down=True)).idle_view())["status"] == "closed"
+    assert (await director(tmp_path).idle_view())["status"] == "playing"
+
+
+async def test_seccion_avisa_si_el_registro_esta_en_pausa(tmp_path):
+    memory = MemoryStore(":memory:")
+    memory.set_setting("music_log", "off")
+    assert not (await director(tmp_path, memory=memory).idle_view())["logging"]
+
+
+async def test_volver_a_poner_una_cancion_escuchada(tmp_path):
+    memory = MemoryStore(":memory:")
+    listened(memory, "ya")
+    music = director(tmp_path, memory=memory)
+    data = await music.idle_view("play", "ya")
+    assert data["played"] is True
+    assert ("POST", "/api/v1/queue", {"videoId": "ya", "insertPosition": "INSERT_AFTER_CURRENT_VIDEO"}) in sent(music)
+
+
+async def test_la_app_no_puede_poner_una_cancion_cualquiera(tmp_path):
+    memory = MemoryStore(":memory:")
+    listened(memory, "ya")
+    music = director(tmp_path, memory=memory)
+    assert (await music.idle_view("play", "inventada"))["played"] is False
+    assert not any(method == "POST" for method, _, _ in sent(music))
+
+
+async def test_volver_a_poner_con_pear_cerrado_dice_que_no(tmp_path):
+    memory = MemoryStore(":memory:")
+    listened(memory, "ya")
+    assert (await director(tmp_path, FakePear(down=True), memory).idle_view("play", "ya"))["played"] is False
+
+
+@pytest.mark.parametrize("text, value", [
+    ("sube el volumen a 80", 80), ("Sube el volumen a 80.", 80), ("súbele el volumen a 80", 80), ("súbelo a 80", 80), ("súbele a 80", 80), ("sube la música a 80", 80),
+    ("sube el volumen al 80%", 80), ("¿Puedes subir el volumen a 80?", 80), ("baja el volumen a 40", 40), ("bájalo a 40", 40), ("baja la música a 40", 40),
+    ("ajusta el volumen a 80", 80), ("deja el volumen en 80", 80), ("pon la música a 80", 80), ("volumen a ochenta", 80), ("sube el volumen a 80 por ciento", 80), ("Rina, sube el volumen a cien", 100),
+])
+async def test_volumen_con_numero_en_frases_naturales(tmp_path, text, value):
+    music = director(tmp_path)
+    await music.respond(text)
+    assert sent(music) == [("POST", "/api/v1/volume", {"volume": value})]
+
+
+@pytest.mark.parametrize("text", ["pon música de los 80", "pon música 80", "baja a 80 pesos", "sube a la montaña"])
+async def test_un_numero_no_siempre_es_volumen(tmp_path, text):
+    music = director(tmp_path)
+    await music.respond(text)
+    assert not any(path == "/api/v1/volume" for _, path, _ in sent(music))
+
+
+async def test_volumen_con_numero_no_consulta_al_modelo(tmp_path):
+    music = director(tmp_path)
+    llm = FakeLlm(GOOD)
+    await collect(Orchestrator(llm, FakeVoice(), music.memory, 16, seed=1, music=music), "sube el volumen a 80")
+    assert llm.calls == 0 and ("POST", "/api/v1/volume", {"volume": 80}) in sent(music)
+
+
+async def test_boton_volver_al_inicio_no_cambia_de_cancion(tmp_path):
+    music = director(tmp_path)
+    await music.player("restart")
+    assert ("POST", "/api/v1/seek-to", {"seconds": 0}) in sent(music)
+    assert not any(path in ("/api/v1/previous", "/api/v1/next", "/api/v1/play") for _, path, _ in sent(music))
+
+
+async def test_boton_volver_al_inicio_quita_la_pausa(tmp_path):
+    pear = FakePear()
+    pear.song = {**SONG, "isPaused": True}
+    music = director(tmp_path, pear)
+    await music.player("restart")
+    assert ("POST", "/api/v1/play", None) in sent(music)
+
+
+@pytest.mark.parametrize("text", ["Rina, ponle play a la canción actual", "ponle play", "dale play a la canción", "dale al play", "ponle play a esta canción"])
+async def test_ponle_play_quita_la_pausa(tmp_path, text):
+    music = director(tmp_path)
+    await music.respond(text)
+    assert ("POST", "/api/v1/play", None) in sent(music) and not any(path == "/api/v1/search" for _, path, _ in sent(music))
+
+
+async def conversation(tmp_path, text):
+    music = director(tmp_path)
+    llm = FakeLlm(GOOD)
+    events, _ = await collect(Orchestrator(llm, FakeVoice(), music.memory, 16, seed=1, music=music), text)
+    return music, llm, events
+
+
+@pytest.mark.parametrize("text, call", [
+    ("Irina, pon volumen ochenta", ("POST", "/api/v1/volume", {"volume": 80})), ("Reina, pausa", ("POST", "/api/v1/pause", None)), ("irina: siguiente", ("POST", "/api/v1/next", None)),
+])
+async def test_whisper_oye_mal_el_nombre(tmp_path, text, call):
+    music, llm, _ = await conversation(tmp_path, text)
+    assert call in sent(music) and llm.calls == 0
+
+
+async def test_otro_nombre_sin_coma_llega_al_modelo(tmp_path):
+    music, llm, _ = await conversation(tmp_path, "Irina es mi amiga y sube el volumen de su tele")
+    assert llm.calls == 1 and not sent(music)
+
+
+@pytest.mark.parametrize("text", ["sube el volumen de la tele", "dale play al video de ayer", "pon el volumen", "ajusta un poco el volumen por favor"])
+async def test_orden_de_musica_sin_entender_no_promete_nada(tmp_path, text):
+    music, llm, events = await conversation(tmp_path, text)
+    assert llm.calls == 0 and not any(path == "/api/v1/volume" for _, path, _ in sent(music))
+    assert any("No entendí esa orden de música" in json.dumps(event, ensure_ascii=False) for event in events)
+
+
+@pytest.mark.parametrize("text", ["¿cómo subo el volumen de windows?", "me gusta el play de ese jugador", "¿qué volumen tiene?"])
+async def test_hablar_de_volumen_sigue_siendo_conversacion(tmp_path, text):
+    _, llm, _ = await conversation(tmp_path, text)
+    assert llm.calls == 1
+
+
+async def test_lina_tambien_es_el_nombre_mal_oido(tmp_path):
+    music, llm, _ = await conversation(tmp_path, "Lina, pausa")
+    assert ("POST", "/api/v1/pause", None) in sent(music) and llm.calls == 0
+
+
+async def test_pregunta_tras_el_nombre(tmp_path):
+    music = director(tmp_path)
+    await music.respond("Rina, ¿puedes subir el volumen a 80?")
+    assert ("POST", "/api/v1/volume", {"volume": 80}) in sent(music)
+
+
+@pytest.mark.parametrize("path, phrases", [
+    ("/api/v1/pause", ["Ponle pausa a la canción", "ponle pausa", "pon en pausa la música", "pon la canción en pausa", "pon la música en pausa", "pausa esta canción", "dale pausa", "dale pausa a la canción", "detén la música", "para la música", "páusala", "pausala", "apaga la música", "quita la música", "para la canción", "pausa por favor", "¿puedes pausar la música?", "puedes poner pausa"]),
+    ("/api/v1/play", ["quítale la pausa", "quita la pausa", "sigue la música", "continúa la canción", "reanúdala", "reanuda la música", "vuelve a poner la música", "ponle play", "dale play", "play", "reproduce la música", "continúa", "sigue reproduciendo", "¿puedes reanudar la música?"]),
+    ("/api/v1/next", ["salta la canción", "siguiente canción", "pasa a la siguiente", "pasa la canción", "pásala", "cámbiala", "cambia de canción", "cambia la canción", "la que sigue", "la siguiente", "otra canción", "¿puedes pasar a la siguiente?"]),
+    ("/api/v1/seek-to", ["reiníciala", "reinicia la canción", "desde el principio", "ponla desde el inicio", "otra vez desde el inicio", "regresa al inicio", "vuelve al inicio de la canción"]),
+    ("/api/v1/toggle-mute", ["silencia la música", "quita el sonido", "mute", "ponla en silencio"]),
+])
+async def test_ordenes_de_musica_con_palabras_naturales(tmp_path, path, phrases):
+    for text in phrases:
+        music = director(tmp_path)
+        await music.respond(text)
+        calls = [called for _, called, _ in sent(music)]
+        assert path in calls, text
+        assert "/api/v1/search" not in calls, text
+
+
+@pytest.mark.parametrize("text, value", [("súbele", 60), ("súbelo", 60), ("más alto", 60), ("un poco más alto", 60), ("sube la música", 60), ("súbele al volumen", 60), ("bájale", 40), ("bájalo", 40), ("más bajo", 40), ("baja la música", 40), ("volumen al máximo", 100), ("volumen al mínimo", 10), ("súbele al máximo", 100)])
+async def test_volumen_con_palabras_naturales(tmp_path, text, value):
+    music = director(tmp_path)
+    await music.respond("volumen 50")
+    await music.respond(text)
+    assert sent(music)[-1] == ("POST", "/api/v1/volume", {"volume": value})
+
+
+@pytest.mark.parametrize("text", ["qué canción es", "cuál es esta canción", "qué suena"])
+async def test_preguntar_que_suena_con_otras_palabras(tmp_path, text):
+    assert "Aerosmith" in (await director(tmp_path).respond(text))["es"]
+
+
+@pytest.mark.parametrize("text", ["pausa mi vida", "para la música de fondo del juego", "pausar el trabajo me vendría bien", "repítelo por favor"])
+async def test_una_frase_no_se_acepta_por_su_comienzo(tmp_path, text):
+    music = director(tmp_path)
+    assert await music.respond(text) is None and not any(path == "/api/v1/pause" for _, path, _ in sent(music))
+
+
+@pytest.mark.parametrize("text", ["para la música de fondo del juego", "pausa la canción de mi hermano", "cambia la canción por una alegre"])
+async def test_orden_rara_de_musica_no_llega_al_modelo(tmp_path, text):
+    _, llm, events = await conversation(tmp_path, text)
+    assert llm.calls == 0
+
+
+@pytest.mark.parametrize("text", ["me gusta esa canción", "¿qué canción te gusta?", "háblame de la música de Japón"])
+async def test_hablar_de_musica_sigue_siendo_conversacion(tmp_path, text):
+    _, llm, _ = await conversation(tmp_path, text)
+    assert llm.calls == 1

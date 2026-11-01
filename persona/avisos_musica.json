@@ -292,5 +292,11 @@
     "es": "Perdón, no pude quitarlas de la cola."
    }
   ]
- }
+ },
+  "unclear": {
+    "expression": "curious",
+    "lines": [
+      { "ja": "ごめん、音楽の指示、分からなかった。", "es": "No entendí esa orden de música. Prueba con «sube el volumen a 80» o «dale play»." }
+    ]
+  }
 }

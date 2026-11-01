@@ -16,7 +16,6 @@ LEAD = r"^\s*¿?\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?"
 END = r"\s*[?.!]*\s*$"
 BOARD_NAME = r"(?:el\s+)?(?:tablero|rina[- ]?chan\s*board|board)"
 OPEN_BOARD = re.compile(LEAD + rf"(?:abre|muestra|ens[eé][nñ]a|ver)(?:me)?\s+{BOARD_NAME}" + END, re.I)
-GAME_DAYS = 7
 CLOSE_BOARD = re.compile(LEAD + rf"(?:cierra|oculta|quita|esconde)\s+{BOARD_NAME}" + END, re.I)
 SPORT_WORDS = re.compile(r"\b(?:partidos?|marcador(?:es)?|resultados?|juegan?|jug[oó]|gan[oó]|cotejos?)\b", re.I)
 TEAM_QUESTION = re.compile(
@@ -100,9 +99,15 @@ def song_widget(song, opens=True, media=None, next_title=None):
     return {"type": "song", "open": opens, **song_state(song, media, next_title)}
 
 
-def session_widget(game, seconds, today_seconds, days=(), image=None):
-    return {"type": "session", "open": False, "title": game, "duration": duration_es(seconds), "seconds": round(seconds),
-            "today": duration_es(today_seconds), "days": list(days), "image": image}
+def session_widget(game, seconds, today_seconds, stats=None, image=None):
+    """Lo de esta partida junto a su historia. La más larga solo se celebra si hay con qué comparar."""
+    stats = stats or {}
+    days = stats.get("days") or []
+    sessions = stats.get("sessions") or 1
+    total = stats.get("seconds") or seconds
+    return {"type": "session", "open": False, "title": game, "duration": duration_es(seconds), "seconds": round(seconds), "today": duration_es(today_seconds), "days": days, "image": image,
+            "week": duration_es(sum(day["seconds"] for day in days[-7:])), "total": duration_es(total), "sessions": sessions, "average": duration_es(total / sessions),
+            "longest": duration_es(stats.get("longest") or seconds), "record": sessions > 1 and seconds >= (stats.get("longest") or 0)}
 
 
 def command_widget(command, exit_code, seconds, tail=None):

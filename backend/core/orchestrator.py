@@ -10,7 +10,10 @@ import uuid
 
 from core.delegate import Delegate
 from core.recall import RecallDirector
+from core.releases import ReleaseTracker
+from core.aoe2 import Aoe2Director
 from core.sports import SportsDirector
+from core.today import TodayDirector
 from core.game_comments import CommentBank
 from core.initiative import InitiativeDirector
 from core.games import GameDirector
@@ -54,10 +57,17 @@ def parse_reply(content, expressions):
 
 def _utcnow():
     return datetime.datetime.now(datetime.UTC)
+# Whisper oye «Irina, pon...» o «Reina, pon...». Sin la coma podría ser otra persona: «Irina es mi amiga».
+# «¿Y puedes buscar…?» sigue la conversación, pero es la misma orden. Solo se quita para reconocerla: el historial guarda la frase entera.
+LEADING_FILLER = re.compile(r"^\s*¿?\s*(?P<name>rina[,:]?\s*)?¿?\s*(?:(?:y|oye|bueno|entonces|ahora|pues|a ver)[,\s]+)+(?=\S)", re.I)
+# Gemma no puede buscar ni tocar la música. Copia estas frases del historial y parece que algo empezó.
+PROMISED_ACTION = re.compile(r"\b(?:voy a (?:buscar|investigar|consultar|reproducir)\w*|(?:buscar|investigar|consultar|reproducir)[eé]\b|lo (?:busco|investigo|consulto|reproduzco)\b"
+                             r"|(?:voy a )?(?:sub|baj)(?:ir|ar|ir[eé]|ar[eé]|o|e)\s+(?:el\s+)?(?:volumen|sonido|m[uú]sica)|(?:voy a poner|pondr[eé]|pongo)\s+(?:la\s+|esa\s+|esta\s+)?(?:canci[oó]n|m[uú]sica))", re.I)
+MISHEARD_NAME = re.compile(r"^(?:irina|erina|arina|reina|lina)\s*[,:]", re.I)
 
 
 class Orchestrator:
-    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None):
+    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None, releases=None, aoe2=None):
         self.llm, self.voice, self.memory = llm, voice, memory
         self.history_messages = history_messages
         self.calls = load_board_calls()
@@ -84,6 +94,10 @@ class Orchestrator:
         self.recall = recall or RecallDirector(memory, seed=seed)
         self.sports = sports or SportsDirector(memory, seed=seed)
         self.sports.notices, self.sports.initiative = self.notices, self.initiative
+        self.releases = releases or ReleaseTracker(memory, seed=seed)
+        self.releases.notices, self.releases.initiative = self.notices, self.initiative
+        self.today = TodayDirector(memory, self.sports, self.music, self.releases, seed=seed)
+        self.aoe2 = aoe2 or Aoe2Director(memory, seed=seed)
         self.held = []
 
     def _remember(self, text, message_id):
@@ -161,7 +175,7 @@ class Orchestrator:
 
     async def handle(self, text, send_json, send_bytes):
         """Procesa un mensaje. Cancelar la tarea interrumpe la generación sin guardar la respuesta."""
-        text = clip_tail(redact(text.strip()), MAX_USER_CHARS)
+        text = MISHEARD_NAME.sub("Rina,", clip_tail(redact(text.strip()), MAX_USER_CHARS), count=1)
         if not text:
             return
         started = time.perf_counter()
@@ -170,9 +184,10 @@ class Orchestrator:
         message_id = self.memory.add_message(self.session_id, "user", text, "es")
         self._remember(text, message_id)
 
-        direct = self.initiative.respond(text) or await self.practice.respond(text) or (await self.tablero.respond(text) if BOARD_FIRST.search(text) else None) \
-            or self.recall.respond(text, message_id) or await self.sports.respond(text) or self.delegate.respond(text) or self.games.respond(text) \
-            or await self.music.respond(text) or await self.tablero.respond(text)
+        order = LEADING_FILLER.sub(lambda match: match["name"] or "", text, count=1)
+        direct = self.initiative.respond(order) or await self.practice.respond(order) or (await self.tablero.respond(order) if BOARD_FIRST.search(order) else None) \
+            or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
+            or await self.music.respond(order) or await self.tablero.respond(order) or self.music.unclear(order)
         recalled = direct if direct and "recall" in direct else None
         if direct and not recalled:
             await self._say_direct(direct, send_json, send_bytes)
@@ -187,6 +202,9 @@ class Orchestrator:
         reply, failure = await self._generate(recalled["recall"] if recalled else None)
         llm_ms = round((time.perf_counter() - started) * 1000)
 
+        if failure is None and PROMISED_ACTION.search(reply["es"]):
+            LOG.info("Gemma prometió una acción que no puede hacer")
+            reply = self.delegate.cant_do()
         if failure is None:
             reply["ja"] = limit_ellipsis(reply["ja"], self.random)
             reply["es"] = fix_gender(reply["es"])

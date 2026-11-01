@@ -28,6 +28,8 @@ from core.games import GameDirector
 from core.games import load_config as load_games_config
 from core.orchestrator import Orchestrator
 from core.recall import RecallDirector
+from core.releases import ReleaseTracker
+from core.aoe2 import Aoe2Director
 from core.sports import SportsDirector
 from core.initiative import InitiativeDirector
 from core.music import MusicDirector
@@ -43,6 +45,7 @@ from tools.games import launch, load_catalog, scan_running
 from tools.music import PearClient, PearDenied, PearUnavailable
 from tools.presence import capture_screen, idle_seconds
 from tools.media import MediaError, MediaStore
+from tools.aoe2 import Aoe2Client, GameFiles, find_install
 from tools.sports import SportsClient
 from tts.voicevox import NO_STYLE, RINA_STYLE, VoicevoxClient
 
@@ -56,6 +59,7 @@ BACKUP_CHECK_S = 3600
 CAPTURES_CHECK_S = 3600
 SPORTS_FIRST_DELAY_S = 30
 SPORTS_CHECK_S = 60
+AOE2_FIRST_DELAY_S = 45
 
 
 class Voice:
@@ -82,6 +86,8 @@ def build_orchestrator():
     # RINA_NO_LAUNCH evita abrir juegos de verdad en las pruebas de punta a punta.
     launcher = (lambda game: None) if os.environ.get("RINA_NO_LAUNCH") else launch
     speech = json.loads((ROOT / "config" / "speech.json").read_text(encoding="utf-8"))
+    catalog = load_catalog(config)
+    speech["hotwords"] += "".join(f", {game.name}" for game in catalog.games.values())  # Así oye bien los títulos que tienes.
     stt = Transcriber(speech, os.environ.get("RINA_MODELS", ROOT / "data" / "models"))
 
     async def free_memory():
@@ -98,11 +104,13 @@ def build_orchestrator():
     delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game, captures=captures)
     pear = PearClient(os.environ.get("RINA_PEAR_TOKEN", ROOT / "data" / "pear.token"))
     music = MusicDirector(memory, pear, media=media)
+    aoe2_client = Aoe2Client()
+    aoe2 = Aoe2Director(memory, aoe2_client, GameFiles(find_install(aoe2_client.config["steam_app"]), aoe2_client.config["language"]), media=media)
     sports = SportsClient()  # Un solo cliente: la caché de tablas y calendarios se comparte.
     orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
                                 tablero=BoardDirector(sports, media=media), stt=stt,
                                 initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures),
-                                sports=SportsDirector(memory, sports, media=media, delegate=delegate))
+                                sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=ReleaseTracker(memory, delegate), aoe2=aoe2)
     orchestrator.media = media
     orchestrator.summary = DailySummary(memory, claude, claude_config)
     return orchestrator
@@ -163,14 +171,40 @@ async def watch_captures(orchestrator):
 
 
 async def watch_sports(orchestrator):
-    """Avisa de los partidos de Sebas. Un fallo aquí no debe apagar los avisos del resto del día."""
+    """Avisa de partidos y lanzamientos. Un fallo aquí no debe apagar los avisos del resto del día."""
     await asyncio.sleep(SPORTS_FIRST_DELAY_S)
     while True:
-        try:
-            await orchestrator.sports.tick()
-        except Exception as exc:
-            LOG.error("Fallaron los avisos de deportes", exc_info=exc)
+        for tick in (orchestrator.sports.tick, orchestrator.releases.tick):
+            try:
+                await tick()
+            except Exception as exc:
+                LOG.error("Fallaron los avisos", exc_info=exc)
         await asyncio.sleep(SPORTS_CHECK_S)
+
+
+async def watch_aoe2(orchestrator):
+    """La API solo da las últimas 10 partidas de cada modo: guardarlas seguido evita perder alguna."""
+    await asyncio.sleep(AOE2_FIRST_DELAY_S)
+    while True:
+        try:
+            await orchestrator.aoe2.tick()
+        except Exception as exc:
+            LOG.error("Falló la consulta de AoE2", exc_info=exc)
+        client = orchestrator.aoe2.client
+        await asyncio.sleep(client.config["sync_minutes"] * 60 if client else AOE2_FIRST_DELAY_S)
+
+
+async def watch_banks(orchestrator):
+    """Prepara comentarios para todos los juegos, uno cada cierto tiempo: cada banco es una consulta a Claude."""
+    games = orchestrator.games
+    bank = games.bank
+    if bank is None or bank.claude is None or games.system_prompt is None:
+        return
+    while True:
+        await asyncio.sleep(CONFIG["bank_every_minutes"] * 60)
+        missing = next((game for game in games.catalog.games.values() if not bank.has_bank(game) and game.id not in bank.requested), None)
+        if missing:
+            await bank.ensure(missing, games.system_prompt())
 
 
 async def run_backup(database):
@@ -237,7 +271,7 @@ async def lifespan(app):
     app.state.orchestrator = build_orchestrator()
     app.state.token = load_token()
     watchers = [start_task(watch(app.state.orchestrator), watch.__name__)
-                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures, watch_sports)]
+                for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures, watch_sports, watch_aoe2, watch_banks)]
     LOG.info("Backend listo")
     yield
     LOG.info("Backend detenido")
@@ -248,6 +282,8 @@ async def lifespan(app):
         await app.state.orchestrator.music.client.close()
     if app.state.orchestrator.tablero.sports:
         await app.state.orchestrator.tablero.sports.close()
+    if app.state.orchestrator.aoe2.client:
+        await app.state.orchestrator.aoe2.client.close()
     if getattr(app.state.orchestrator, "media", None):
         await app.state.orchestrator.media.close()
     await app.state.orchestrator.llm.close()
@@ -462,7 +498,7 @@ async def chat(socket: WebSocket):
         """Tras borrar, la misma respuesta deja el widget al día."""
         view = message.get("view")
         await socket.send_json({"type": "memory_data", "view": view, "seq": message.get("seq"),
-                                "data": orchestrator.recall.view(view, message.get("day"), message.get("query"))})
+                                "data": orchestrator.recall.view(view, message.get("day"), message.get("query"), message.get("page"))})
 
     async def send_sports(message):
         """Puede tardar: buscar noticias con Claude lleva medio minuto. La app ignora lo que ya no está mirando."""
@@ -471,6 +507,25 @@ async def chat(socket: WebSocket):
                 await orchestrator.sports.act(message.get("action"), message.get("id"))
             data = await orchestrator.sports.view(message.get("league"), message.get("tab"), message.get("query"), bool(message.get("force")))
             await socket.send_json({"type": "memory_data", "view": "sports", "seq": message.get("seq"), "data": data})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def send_music(message):
+        """Volver a poner una canción espera a que Pear la tenga en la cola: puede tardar unos segundos."""
+        try:
+            data = await orchestrator.music.idle_view(message.get("action"), message.get("id"))
+            await socket.send_json({"type": "memory_data", "view": "song", "seq": message.get("seq"), "data": data})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
+    async def send_today(message):
+        """Hoy consulta a ESPN y a Pear. Una acción, como tachar un pendiente, responde con la vista ya al día."""
+        try:
+            today = orchestrator.today
+            if message.get("action"):
+                today.act(message.get("action"), message.get("target"))
+            data = today.games_view() if message.get("view") == "games" else await today.view()
+            await socket.send_json({"type": "memory_data", "view": message.get("view"), "seq": message.get("seq"), "data": data})
         except (WebSocketDisconnect, RuntimeError):
             pass
 
@@ -516,8 +571,14 @@ async def chat(socket: WebSocket):
                 orchestrator.board_open = bool(message.get("open"))
             elif message.get("type") == "refresh":
                 in_background(refresh_widget(message.get("id"), message.get("spec")))
+            elif message.get("type") == "today":
+                in_background(send_today(message))
             elif message.get("type") == "sports":
                 in_background(send_sports(message))
+            elif message.get("type") == "music":
+                in_background(send_music(message))
+            elif message.get("type") == "aoe2":
+                await socket.send_json({"type": "memory_data", "view": "aoe2", "seq": message.get("seq"), "data": orchestrator.aoe2.view(message.get("mode"), bool(message.get("force")))})
             elif message.get("type") == "memory":
                 await send_memory(message)
             elif message.get("type") == "memory_delete":

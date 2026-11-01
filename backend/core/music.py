@@ -13,12 +13,12 @@ from tools.games import normalize
 from tools.music import PearDenied, PearUnavailable, exposed_to_network
 
 ROOT = Path(__file__).resolve().parents[2]
-LEAD = r"^\s*¿?\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?"
+LEAD = r"^\s*¿?\s*(?:rina[,:]?\s*)?¿?\s*(?:por favor[,\s]+)?"
 END = r"\s*(?:,?\s*por favor)?\s*[?.!]*\s*$"
 
 
 def _order(body):
-    return re.compile(LEAD + body + END, re.I)
+    return re.compile(LEAD + f"(?:{body})" + END, re.I)
 
 
 # «La canción que estoy escuchando» no es algo que buscar: es lo que ya suena.
@@ -26,21 +26,37 @@ CURRENT_SONG = (r"(?:(?:(?:la|esta|esa)\s+)?(?:canci[oó]n|m[uú]sica|tema)(?:\s
                 r"|la\s+que\s+(?:estoy|estaba)\s+(?:escuchando|oyendo)|la\s+que\s+(?:suena|sonaba))")
 FROM_START = r"(?:desde\s+(?:el\s+|la\s+)?(?:inicio|principio|comienzo|cero)|al\s+inicio|de\s+nuevo|otra\s+vez)"
 RESTART = _order(rf"(?:(?:reprod[uú]ce(?:la)?|p[oó]n(?:la|me)?|t[oó]ca(?:la)?|empi[eé]za(?:la)?|in[ií]cia(?:la)?|vuelve\s+a\s+(?:poner(?:la)?|reproducir(?:la)?|empezar(?:la)?))\s+)?(?:{CURRENT_SONG}\s+)?{FROM_START}(?:\s+{CURRENT_SONG})?"
-                 rf"|rein[ií]cia(?:la)?(?:\s+{CURRENT_SONG})?|rep[ií]te(?:la|\s+{CURRENT_SONG})|vuelve\s+a\s+empezar(?:la)?(?:\s+{CURRENT_SONG})?")
-CONTINUE = _order(rf"(?:contin[uú]a(?:\s+con)?|sigue(?:\s+con)?|reanuda|retoma|reprod[uú]ce|p[oó]n(?:me)?)\s+{CURRENT_SONG}")
+                 rf"|rein[ií]cia(?:la)?(?:\s+{CURRENT_SONG})?|rep[ií]te(?:la|\s+{CURRENT_SONG})|vuelve\s+a\s+empezar(?:la)?(?:\s+{CURRENT_SONG})?|(?:regresa|vuelve)\s+al\s+(?:inicio|principio|comienzo)(?:\s+de\s+{CURRENT_SONG})?|otra\s+vez\s+{FROM_START}")
+CONTINUE = _order(rf"(?:contin[uú]a(?:\s+con)?|sigue(?:\s+con)?|reanuda|retoma|reprod[uú]ce|p[oó]n(?:me)?|vuelve\s+a\s+(?:poner|reproducir)|(?:dale|ponle|pon)\s+(?:al\s+)?play(?:\s+a)?)\s+{CURRENT_SONG}")
 ACCEPT_GUESS = _order(r"(?:s[ií]|s[ií],?\s*p[oó]nla|dale|claro|ok|okay|va|p[oó]nla|esa|esa\s+misma)")
 GUESS_MINUTES = 2
-PAUSE = _order(r"(?:pausa|pausar|pon pausa)(?:\s+(?:la|esta|esa)?\s*(?:m[uú]sica|canci[oó]n))?|(?:para|det[eé]n|quita)\s+(?:la|esta|esa)\s+(?:m[uú]sica|canci[oó]n)")
-RESUME = _order(r"(?:reanuda|contin[uú]a|quita la pausa|dale play|play|pon m[uú]sica|sigue con la m[uú]sica)(?:\s+(?:la|esta)?\s*(?:m[uú]sica|canci[oó]n))?")
-NEXT = _order(r"(?:siguiente(?:\s+canci[oó]n)?|salta(?:\s+(?:esta|esa|la))?(?:\s+canci[oó]n)?|cambia(?:\s+de|\s+la)?\s+canci[oó]n|otra\s+canci[oó]n|p[aá]sala)")
+ASK = r"(?:(?:puedes|podr[ií]as)\s+)?"
+SONG_WORD = r"(?:la|esta|esa)\s+(?:m[uú]sica|canci[oó]n)"
+PAUSE = _order(rf"{ASK}(?:pausa|pausar|p[aá]usala|pon(?:er|le)?\s+pausa|dale\s+pausa|pon(?:er)?\s+en\s+pausa)(?:\s+(?:a\s+)?(?:(?:la|esta|esa)\s+)?(?:m[uú]sica|canci[oó]n))?"
+               rf"|{ASK}pon(?:er)?\s+{SONG_WORD}\s+en\s+pausa|{ASK}(?:para|parar|det[eé]n|detener|quita|quitar|apaga|apagar)\s+{SONG_WORD}")
+RESUME = _order(rf"{ASK}(?:reanuda|reanudar|rean[uú]dala|contin[uú]a|continuar|qu[ií]ta(?:le)?\s+la\s+pausa|dale\s+(?:al\s+)?play|ponle\s+play|pon\s+play|play|pon\s+m[uú]sica|sigue\s+con\s+la\s+m[uú]sica|sigue\s+reproduciendo)(?:\s+(?:(?:la|esta)\s+)?(?:m[uú]sica|canci[oó]n))?")
+NEXT = _order(r"(?:siguiente(?:\s+canci[oó]n)?|la\s+siguiente|la\s+que\s+sigue|salta(?:\s+(?:esta|esa|la))?(?:\s+canci[oó]n)?|cambia(?:\s+de|\s+la)?\s+canci[oó]n|c[aá]mbiala|otra\s+canci[oó]n|p[aá]sala)")
 PREVIOUS = _order(r"(?:p[oó]n\s+)?(?:anterior|(?:la\s+)?canci[oó]n anterior|vuelve a la(?:\s+canci[oó]n)?\s+(?:anterior|de antes)|la anterior|la de antes)")
-VOLUME_SET = _order(r"(?:pon\s+)?(?:el\s+)?volumen(?:\s+(?:a|al|en))?\s+(?P<v>\d{1,3})\s*%?")
+VOLUME_WORDS = {"diez": 10, "veinte": 20, "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100, "máximo": 100, "maximo": 100, "mínimo": 10, "minimo": 10}
+VOLUME_VERB = r"(?:(?:puedes|podr[ií]as)\s+)?(?:pon|poner|ponle|sube|subo|suba|subir|s[uú]bele|s[uú]bale|baja|bajo|bajar|b[aá]jale|ajusta|ajustar|deja|dejar|cambia|cambiar)"
+VOLUME_TO = r"(?:a|al|en|hasta)"
+# «Música» necesita «a»: «pon música 80» es una búsqueda. Y sin objeto solo valen subir y bajar: «ponlo a 80» podría ser otra cosa.
+VOLUME_SET = _order(rf"(?:(?:{VOLUME_VERB}\s+)?(?:el\s+)?volumen(?:\s+{VOLUME_TO})?"
+                    rf"|(?:{VOLUME_VERB}\s+)?(?:el\s+|la\s+)?(?:sonido|m[uú]sica)\s+{VOLUME_TO}"
+                    rf"|(?:(?:puedes|podr[ií]as)\s+)?(?:s[uú]belo|s[uú]bele|s[uú]bela|sube|subirlo|b[aá]jalo|b[aá]jale|b[aá]jala|baja|bajarlo)\s+{VOLUME_TO})"
+                    rf"\s+(?P<v>\d{{1,3}}|{'|'.join(VOLUME_WORDS)})\s*(?:%|por\s+ciento)?")
 # Whisper también oye «subo», «suba» o «subir».
-VOLUME_UP = _order(r"(?:(?:(?:puedes|podr[ií]as)\s+)?(?:sube|subo|suba|subir|s[uú]bele|s[uú]bale)(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|m[aá]s volumen)")
-VOLUME_DOWN = _order(r"(?:(?:(?:puedes|podr[ií]as)\s+)?(?:baja|bajo|bajar|b[aá]jale)(?:\s+el)?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|menos volumen)")
-MUTE = _order(r"(?:silencia(?:\s+la\s+m[uú]sica)?|mute|quita el sonido|activa el sonido)")
-PLAYER = _order(r"(?:abre|muestra|ens[eé][nñ]a)(?:me)?\s+(?:el\s+)?(?:reproductor|pear)")
-NOW = _order(r"(?:qu[eé]\s+(?:canci[oó]n\s+)?(?:es\s+esta|es\s+esa|suena|est[aá]\s+sonando|estoy\s+escuchando)|c[oó]mo\s+se\s+llama\s+esta\s+canci[oó]n)")
+VOLUME_UP = _order(rf"(?:{ASK}(?:sube|subo|suba|subir|s[uú]bele|s[uú]bale)(?:\s+(?:el|la|al))?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|m[aá]s volumen|s[uú]bele|s[uú]belo|(?:un\s+poco\s+)?m[aá]s\s+alto)")
+VOLUME_DOWN = _order(rf"(?:{ASK}(?:baja|bajo|bajar|b[aá]jale)(?:\s+(?:el|la|al))?\s+(?:volumen|sonido|m[uú]sica)(?:\s+un poco)?|menos volumen|b[aá]jale|b[aá]jalo|(?:un\s+poco\s+)?m[aá]s\s+bajo)")
+MUTE = _order(r"(?:silencia(?:\s+la\s+m[uú]sica)?|mute|quita el sonido|activa el sonido|p[oó]nla\s+en\s+silencio|pon\s+la\s+m[uú]sica\s+en\s+silencio)")
+# Una orden de música que nadie reconoció: Gemma no puede cumplirla y prometería algo que no pasa.
+UNCLEAR = re.compile(LEAD + r"(?:(?:puedes|podr[ií]as)\s+)?(?:sube|subir|s[uú]bele|s[uú]belo|baja|bajar|b[aá]jale|b[aá]jalo|pon|ponle|poner|ajusta|cambia|deja|dale|pausa|pausar|para|parar|det[eé]n|quita|apaga|reproduce|salta|pasa|regresa|vuelve)\b.*\b(?:volumen|play|pausa|canci[oó]n|m[uú]sica)\b", re.I)
+RECENT_ROWS = 8
+ARTIST_ROWS = 6
+ARTIST_DAYS = 30
+IDLE_WIDGET = {"type": "song", "open": True, "title": "Música"}
+PLAYER = _order(r"(?:abre|muestra|ens[eé][nñ]a)(?:me)?\s+(?:el\s+|la\s+)?(?:reproductor|pear|m[uú]sica)")
+NOW = _order(r"(?:qu[eé]\s+(?:canci[oó]n\s+)?(?:es\s+esta|es\s+esa|suena|est[aá]\s+sonando|estoy\s+escuchando)|c[oó]mo\s+se\s+llama\s+esta\s+canci[oó]n|qu[eé]\s+canci[oó]n\s+es|cu[aá]l\s+es\s+(?:esta|esa)\s+canci[oó]n)")
 PLAY = _order(r"(?:(?:puedes|podr[ií]as)\s+)?(?:me\s+)?(?:pon(?:me|es|er|erme)?|reproduc(?:e|eme|ir|irme)|quiero\s+(?:escuchar|o[ií]r)|escuchemos|toca(?:r|me)?|vuelve\s+a\s+(?:poner|reproducir)|volver\s+a\s+(?:poner|reproducir))\s+(?P<q>.+?)")
 # «Vuelve a Sign»: solo si ya está en la cola. «Vuelve a intentarlo» no tiene nada que ver con la música.
 BACK_TO = _order(r"(?:vuelve|vuelva|volver|regresa|regrese|regresar)\s+a\s+(?:escuchar\s+)?(?:(?:la\s+canci[oó]n|el\s+tema)\s+)?(?P<q>.+?)")
@@ -206,7 +222,7 @@ class MusicDirector:
     def _parse(self, text):
         for pattern, handler in ((PAUSE, self._pause), (NEXT, self._next), (PREVIOUS, self._previous), (MUTE, self._mute), (RESTART, self._restart), (CONTINUE, self._resume),
                                  (VOLUME_UP, lambda: self._step(VOLUME_STEP)), (VOLUME_DOWN, lambda: self._step(-VOLUME_STEP)),
-                                 (RESUME, self._resume), (NOW, self._now), (PLAYER, self._now)):
+                                 (RESUME, self._resume), (NOW, self._now), (PLAYER, self._open_player)):
             if pattern.match(text):
                 return handler
         removal = remove_request(text)
@@ -219,7 +235,7 @@ class MusicDirector:
             return {"next": self._next, "previous": self._previous, "unknown": self._not_understood}[reference]
         match = VOLUME_SET.match(text)
         if match:
-            return lambda: self._volume(int(match["v"]))
+            return lambda: self._volume(VOLUME_WORDS.get(match["v"].lower()) or int(match["v"]))
         match = QUEUE.match(text)
         if match:
             return lambda: self._find_and(match["q"], queue=True)
@@ -243,10 +259,15 @@ class MusicDirector:
         song = await self.client.song()
         if not (song and song.get("title")):
             return self._line("nothing_playing")
-        await self.client.seek(0)
-        if song.get("isPaused"):
-            await self.client.play()
+        await self._seek_start(song)
         return self._song_line("restarted", song)
+
+    async def _seek_start(self, song=None):
+        """Vuelve al inicio de la misma canción y le quita la pausa, si la tenía."""
+        song = song or await self.client.song(may_authorize=False)
+        await self.client.seek(0)
+        if song and song.get("isPaused"):
+            await self.client.play()
 
     async def _next(self):
         await self.client.next()
@@ -340,6 +361,44 @@ class MusicDirector:
             return self._line("nothing_playing")
         return {**self._song_line("now", song), "widget": song_widget(song, media=self.media, next_title=await self._next_title())}
 
+    async def _open_player(self):
+        """Pedir el reproductor siempre lo abre: si no suena nada, muestra lo último que se escuchó."""
+        try:
+            reply = await self._now()
+        except (PearUnavailable, PearDenied):
+            reply = self._line("nothing_playing")
+        return reply if "widget" in reply else {**reply, "widget": IDLE_WIDGET}
+
+    def unclear(self, text):
+        """Se consulta al final: lo que sí es una orden ya lo atendió `respond`."""
+        return self._line("unclear") if self.client is not None and UNCLEAR.match(text) else None
+
+    async def idle_view(self, action=None, video_id=None):
+        """La sección Música cuando no suena nada. Solo se vuelve a poner una canción de lo ya escuchado: la app no decide qué suena."""
+        played = await self._replay(video_id) if action == "play" else None
+        today = datetime.datetime.now().date()
+        return {"status": await self._pear_status(), "played": played, "logging": self.memory.get_setting("music_log") != "off",
+                "recent": [{key: listen[key] for key in ("title", "artist", "album", "started_at")} | {"id": listen["video_id"]} for listen in self.memory.recent_listens(RECENT_ROWS)],
+                "artists": self.memory.listening_totals(today - datetime.timedelta(days=ARTIST_DAYS), today)[:ARTIST_ROWS], "artistDays": ARTIST_DAYS}
+
+    async def _pear_status(self):
+        if self.client is None:
+            return "closed"
+        try:
+            return "playing" if await self.client.song(may_authorize=False) else "idle"
+        except PearDenied:
+            return "denied"
+        except PearUnavailable:
+            return "closed"
+
+    async def _replay(self, video_id):
+        if self.client is None or video_id not in {listen["video_id"] for listen in self.memory.recent_listens(RECENT_ROWS)}:
+            return False
+        try:
+            return await self.client.play_now(video_id)
+        except (PearUnavailable, PearDenied):
+            return False
+
     async def _next_title(self):
         try:
             return await self.client.next_title()
@@ -357,6 +416,8 @@ class MusicDirector:
                 await self.client.next()
             elif action == "previous":
                 await self.client.back()
+            elif action == "restart":
+                await self._seek_start()
             elif action == "seek" and isinstance(seconds, (int, float)):
                 await self.client.seek(max(0, seconds))
             song = await self.client.song(may_authorize=False)

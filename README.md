@@ -15,11 +15,13 @@
 ## Qué hace
 
 - **Conversa con personalidad propia:** responde con voz VOICEVOX sincronizada con la boca, y su cara cambia según lo que dice.
+- **No se queda parada:** respira, mira alrededor y hace gestos; al hablar, pensar o escuchar, su cuerpo lo acompaña.
 - **Te escucha:** pulsa para hablar con faster-whisper, sin guardar el audio.
-- **Rina-chan Board:** partidos en vivo, lanzamientos, noticias, reproductor de música y tu tiempo de juego, dibujados en una matriz de puntos.
+- **Rina-chan Board:** tu día, deportes, lanzamientos, noticias, reproductor de música, tus partidas de Age of Empires II y tu tiempo de juego, dibujados en una matriz de puntos.
 - **Acompaña tu día:** avisa cuando termina un comando largo, detecta tus partidas y libera la VRAM mientras juegas.
 - **Práctica de japonés:** repites frases y te dice qué sonidos entendió.
 - **Recuerda:** memoria en SQLite con resúmenes diarios, modo privado y borrado a petición.
+- **Música con tus amigos:** un bot privado transmite Pear a tu canal de voz de Discord, y ellos piden canciones con `/play`.
 
 | | |
 |---|---|
@@ -43,6 +45,8 @@ flowchart LR
   end
   Backend -.->|solo a pedido o una vez al día| Claude["Claude<br/>búsquedas y resúmenes"]
   Backend -.-> ESPN["ESPN<br/>marcadores"]
+  Pear -.->|solo el audio de Pear, vía PipeWire| Bot["Bot de Discord<br/>canal de voz"]
+  Bot -.->|comandos de música| Pear
 ```
 
 | Capa | Tecnología |
@@ -51,7 +55,8 @@ flowchart LR
 | Backend | Python 3.13, FastAPI, SQLite |
 | IA local | Ollama con Gemma, VOICEVOX, faster-whisper |
 | IA en la nube | `claude -p`, sin herramientas de escritura y en una cola |
-| Calidad | Más de 490 pruebas con pytest, y TypeScript estricto |
+| Música en Discord | `discord.py` con cifrado de voz y PipeWire |
+| Calidad | Más de 1300 pruebas con pytest, y TypeScript estricto |
 
 Algunas decisiones que definen el proyecto:
 
@@ -59,7 +64,7 @@ Algunas decisiones que definen el proyecto:
 - **Privacidad por diseño.** Los secretos se filtran antes de guardar o enviar texto, el modo privado queda fuera de los resúmenes y los registros no guardan conversaciones.
 - **Barato en recursos.** El modelo se descarga de la VRAM durante las partidas y Whisper se libera si no se usa.
 
-El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md).
+El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md), con planes propios para [Age of Empires II](plans/plan-aoe2.md) y [Discord](plans/plan-discord.md).
 
 > Proyecto personal de fans, sin relación con los titulares de *Love Live!*. El modelo 3D no está en este repositorio porque su licencia prohíbe redistribuirlo; para ejecutar a Rina necesitas conseguirlo por tu cuenta.
 
@@ -94,7 +99,11 @@ scripts/rina.sh
 
 Arrastra a Rina para moverla. Al pasar el cursor aparecen los controles: vista de busto o cuerpo, tamaño, fijar y cerrar.
 
-`Enter` envía, `Esc` cancela. Fuera del cuadro de texto: números para caras, `P` para poses, `M` para el saludo VMD y `F` para probar la física.
+`Enter` envía, `Esc` cancela. Con `RINA_DEBUG_KEYS=1`, fuera del cuadro de texto: números para caras, `P` para poses, `M` para el saludo VMD y `F` para probar la física.
+
+Rina se mueve sola: respira, cambia el peso de pierna, mira a su alrededor y, cada poco, hace un gesto suelto. Al abrir saluda, y su cuerpo acompaña lo que hace al hablar, pensar y escuchar. Es animación propia sobre el esqueleto del modelo, en los dos trajes.
+
+**Varias órdenes a la vez:** `pausa y sal del canal` o `primero sube el volumen y luego salta esta canción`. Se ejecutan en el orden dicho y Rina responde una sola vez. Solo se separa si cada parte empieza por una acción, así que `pon Simon y Garfunkel` sigue siendo una orden; un título como `pon Sube y baja` se separaría por error. Mezclar una orden con conversación, como `pausa y cuéntame un chiste`, no se separa: dilo en dos mensajes.
 
 ### Comandos largos
 
@@ -174,16 +183,54 @@ Cuando pides información, Rina anuncia el tablero: la ventana se expande, el mo
 - `¿Qué partidos hay hoy de la Premier?`, `resultados de la Liga 1 ayer`, `partidos de la Champions`, `¿cómo va el Chelsea?`: marcadores en vivo desde ESPN, sin Claude. Pulsa un partido para ver goles y racha.
 - `¿Cuándo sale GTA 6?`: fecha con cuenta atrás y fuentes.
 - `¿Qué noticias hay de Age of Empires?`: titulares con enlace.
-- `¿Qué suena?` o `abre el reproductor`: portada, progreso y controles conectados a Pear.
+- `¿Cómo voy en Age?`, `mis civilizaciones`, `¿cómo me va con los francos?`, `mis mapas de Age`, `¿cómo me fue en mi última partida?`: tu puntuación y tus partidas de Age of Empires II, con logos y nombres del juego. Solo lee la API pública y los archivos instalados.
+- `¿Qué suena?` o `abre la música`: portada, progreso y controles conectados a Pear. También está fija en el menú como **Música**: si no suena nada, muestra lo último que escuchaste, con un botón para volver a ponerlo, y tus artistas de los últimos 30 días.
 - `abre el tablero` y `cierra el tablero`, o el botón **Tablero** al pasar el cursor sobre Rina.
 
-Las ligas están en `config/sports.json`.
+Las ligas están en `config/sports.json`, y tu perfil de Age of Empires II, en `config/aoe2.json`.
 
 ### Música
 
 Requiere el API Server de Pear con Hostname `127.0.0.1`. La primera orden abre un diálogo en Pear para autorizar a Rina.
 
-Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, `pausa`, `siguiente`, `la anterior`, `salta dos canciones`, `vuelve a Sign`, `desde el inicio`, `quita las dos siguientes de la cola`, `quita Sign de la cola`, `volumen 30`, `¿qué suena?` o `¿qué escuché hoy?`. Si lo que encuentra no se parece a lo que pediste, pregunta antes de cambiar la canción. Registra lo que escuchas, salvo en modo privado o tras `pausa el registro`.
+Escríbele `pon Dream On`, `ponme algo de Aerosmith`, `añade Crazy a la cola`, `pausa`, `siguiente`, `sube el volumen a 80` (de 0 a 100), `la anterior`, `salta dos canciones`, `vuelve a Sign`, `desde el inicio`, `quita las dos siguientes de la cola`, `quita Sign de la cola`, `volumen 30`, `¿qué suena?` o `¿qué escuché hoy?`. Si lo que encuentra no se parece a lo que pediste, pregunta antes de cambiar la canción. Registra lo que escuchas, salvo en modo privado o tras `pausa el registro`.
+
+### Discord
+
+`abre discord` y `cierra discord` abren y cierran la app. Rina solo dice que la cerró si comprueba que terminó; si ya estaba abierta, intenta traer su ventana al frente. `sal de discord` no cierra la app: saca al bot del canal.
+
+**Bot de música.** Transmite lo que suena en Pear a un canal de voz. Es para un servidor privado de amigos, no para uso público.
+
+| Quién | Cómo |
+|---|---|
+| **Tú, en Rina** | `entra al canal`, `sal del canal`, y tus órdenes de música de siempre, por voz o por texto |
+| **Todos, en el chat del servidor** | `/play`, `/skip`, `/anterior`, `/pausa`, `/sigue`, `/ahora`, `/cola` |
+
+`/play` acepta el nombre de una canción, con sugerencias mientras escribes, o un enlace de YouTube o YouTube Music; no acepta listas ni otros sitios. Las canciones pedidas suenan por orden de llegada, antes que la radio automática de Pear. Si lo que encuentra no se parece a lo pedido, responde que no la encontró.
+
+Al entrar y al salir, Rina habla en el canal con una frase según la hora del PC y su frase del tablero, mientras la música baja (`persona/avisos_canal.json`). Si VOICEVOX falla, el bot entra y sale igual, sin hablar.
+
+- **Te oyes dos veces** si estás en el mismo canal: por tus altavoces y por el bot. En Discord, haz clic derecho sobre el bot y baja a 0 **Volumen del usuario**; solo cambia para ti.
+- **Se captura solo el audio de Pear**, nunca el del sistema: en el canal no se oyen tus notificaciones ni la voz que Rina usa contigo.
+- **El bot no escucha el canal ni lee mensajes.** Tampoco tiene acceso a la memoria, los juegos ni el modelo de Rina.
+- **Tus estadísticas:** lo que suena mientras transmite no cuenta en «tus artistas», pero las peticiones sí afectan tus recomendaciones de YouTube Music.
+- **Sale solo** tras 5 minutos sin nadie en el canal, y si lo agregan a otro servidor, se va de ahí.
+- **Necesita tu PC encendido,** con Rina y Pear abiertos. Las normas de YouTube no contemplan este uso.
+
+**Configurarlo:**
+
+1. En el [portal de desarrolladores](https://discord.com/developers/applications), crea una aplicación. En **Installation**, deja **Install Link** en **None** y solo **Instalación de servidor**. En **Bot**, desactiva **Public Bot**.
+2. En **OAuth2 → URL Generator**, marca `bot` y `applications.commands`, y los permisos **Connect** y **Speak**. Abre la URL y elige tu servidor.
+3. En **Bot**, pulsa **Reset Token** y guárdalo con este comando, sin pegarlo en ningún chat:
+
+   ```bash
+   (umask 077; read -rs "?Token: " t; print -r -- "$t" > data/discord.token)
+   ```
+
+4. Pon los ID de tu servidor y del canal de voz en `config/discord.json`, donde también está el volumen de la música.
+5. Agrega a la descripción del bot el crédito `Voz: VOICEVOX:ナースロボ＿タイプＴ` y reinicia a Rina.
+
+Sin `data/discord.token` no hay bot, y Rina funciona igual.
 
 ### Memoria
 
@@ -193,7 +240,7 @@ En el tablero hay tres widgets siempre a mano. También se abren con la voz o el
 
 | Widget | Órdenes | Qué contiene |
 |---|---|---|
-| **Historial** | `abre el historial`, `busca en el historial mongoles` | Conversaciones por día, búsqueda y botón para volver a oír cada frase de Rina. El audio no se guarda: se sintetiza de nuevo. |
+| **Historial** | `abre el historial`, `busca en el historial mongoles` | Conversaciones por día, de lo más reciente a lo más antiguo y por páginas de 20 mensajes, búsqueda y botón para volver a oír cada frase de Rina. El audio no se guarda: se sintetiza de nuevo. |
 | **Lo que vi** | `¿qué viste?`, `muestra tus capturas` | Las capturas que pediste, con su comentario y la partida. Se guardan en `data/capturas/`, solo para tu usuario, y caducan a los 30 días (`captures_keep_days` en `config/assistant.json`). |
 | **Memoria** | `abre tu memoria`, `¿qué recuerdas de mí?` | Preferencias, resúmenes, música y tiempo jugado. |
 
@@ -230,6 +277,20 @@ El widget **Deportes** del tablero reúne fútbol, NBA y F1, con datos de ESPN y
 **Avisos:** tras el saludo del día, Rina te dice si un equipo tuyo juega hoy o mañana; si falta más, no dice nada. También recuerda el partido 30 minutos antes (`reminder_minutes`). Si abres cuando ya empezó o terminó, pregunta antes de decir el marcador, para no destriparte un partido. De la F1 avisa la clasificación y la carrera, no las prácticas. De la NBA no avisa: son demasiados partidos. Respeta el silencio y las partidas, y no consume ningún modelo.
 
 Las noticias guardan el resultado 6 horas (`news_hours`) para no gastar cuota; **Buscar de nuevo** las actualiza. A Claude solo le llega el nombre del equipo o la liga. ESPN es una API pública no oficial, así que puede cambiar sin avisar: si falla, se usa lo último conseguido.
+
+### Hoy y pendientes
+
+El tablero abre en **Hoy**: tus partidos de hoy y mañana, pendientes, lo que suena, lo que jugaste ayer, la próxima carrera y los lanzamientos cercanos. Un partido empezado o terminado sale sin marcador, para no destriparlo. También responde a `¿qué hay hoy?`.
+
+Pendientes: `apunta comprar café`, `ya hice comprar café`, `quita comprar café de mis pendientes`.
+
+### Juegos y lanzamientos
+
+El widget **Juegos** (`mis juegos`) muestra por juego el tiempo total, las partidas, la más larga y los últimos 14 días. Rina prepara comentarios para todos tus juegos, uno por hora (`bank_every_minutes`), y a Claude solo le llega el nombre del juego.
+
+`avísame cuando salga GTA 6` lo vigila: Rina avisa si cambia la fecha, la víspera y el mismo día, y consulta a Claude como mucho una vez al día. `deja de seguir GTA 6` lo quita.
+
+**Goles:** si Rina te avisó del partido o aceptaste el marcador, te dice los goles de tus equipos y el final. Apágalos con `no me avises de goles`.
 
 ## Registros y copias de seguridad
 
@@ -295,6 +356,16 @@ Al abrir a Rina de nuevo, todo vuelve a ese día. Cuando compruebes que está bi
 
 ```bash
 (cd backend && uv run pytest -q)
+```
+
+```bash
+(cd app && pnpm typecheck)
+```
+
+`pnpm smoke`, en `app/`, abre la app real un momento, recorre caras y poses, y guarda capturas y medidas en `app/smoke/`. Con el movimiento, desde `app/`:
+
+```bash
+pnpm exec electron --ozone-platform=x11 . --smoke --motion
 ```
 
 ## Créditos

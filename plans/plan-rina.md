@@ -1,8 +1,8 @@
 # Proyecto RINA — Asistente Personal de IA Local
 
 **Versión:** 2.0 — Plan revisado tras interrogatorio, investigación y benchmark
-**Fecha:** 2026-10-31
-**Estado:** las 9 etapas construidas; faltan pruebas de Sebas (clics que atraviesan, Lutris); hoja de ruta en la sección 11
+**Fecha:** 2026-10-31; última revisión: 2026-11-01
+**Estado:** las 9 etapas y las fases A a C2 construidas, y en marcha la D (movimiento) y la D2 (Discord); faltan pruebas de Sebas (clics que atraviesan, Lutris); hoja de ruta en la sección 11
 **Plataforma:** CachyOS Linux / GNOME / Wayland
 **Enfoque:** Conversación local con personaje; trabajo pesado delegado a Claude Code por suscripción
 
@@ -66,6 +66,7 @@ Datos medidos en los dos PMX:
 | Memoria | SQLite estructurado con FTS5, sin grafo | Con 8B, el grafo empató en un estudio y costó mucho más |
 | Delegación | `claude -p` con la sesión Max | Sin API key; `ANTHROPIC_API_KEY` se elimina del entorno del proceso |
 | Herramientas | Funciones Python en lista cerrada | Sin framework de agentes |
+| Música en Discord | `discord.py` 2.7 o superior y `pw-record` | Discord exige cifrado de voz desde marzo de 2026, y esta versión lo soporta. Corre en el mismo bucle del backend para compartir `PearClient`, pero no ve el resto de Rina |
 
 ### Reparto de responsabilidades
 
@@ -252,12 +253,12 @@ El orden importa más que las fechas: cada etapa deja algo usable.
 Capas, de abajo arriba:
 
 1. **Pose base** en `app/src/poses.ts`, con transición suave. Ya existen `reposo` y `animada`, inspirada en la portada. El modelo no incluye archivos de pose.
-2. **Reposo:** respiración, mirada, cambio de peso y parpadeo. Hecho.
+2. **Reposo** (`app/src/motion.ts`): respiración, mirada que salta a puntos al azar, cambio de peso con los pies fijos por IK, vaivén de brazos, manos relajadas y parpadeo. Cada 7 a 18 s, un gesto suelto: mirar a un lado, ladear la cabeza, tocarse el audífono, estirarse o balancearse. Hecho.
 3. **Física** de cabello, falda, corbata y cola. Hecho.
-4. **Gestos por estado** (Etapa 3): escuchar, pensar y hablar, con asentimientos y poses breves.
+4. **Gestos por estado:** al hablar, asiente y mueve los antebrazos; al pensar, mira hacia arriba, despacio y con la mano en el mentón; al escuchar, se inclina y asiente. Al abrir saluda, y algunas expresiones llevan su reacción: `wakuwaku` celebra, `bikkuri` y `gaan` dan un respingo, `teretere` aparta la mirada. Lo elige el código, nunca el LLM. Hecho.
 5. **Animaciones VMD** para gestos más complejos y momentos especiales. Se desarrollan así:
    - **Prueba técnica (Etapa 3):** cargar un VMD con `createRuntimeAnimation`, comprobar los huesos y morphs compatibles, y que la física no atraviese el modelo.
-   - **Mezcla con las demás capas:** transición suave desde y hacia la pose base. Mientras suena un VMD, el reposo se atenúa y el tablero sigue bajo el control de Rina salvo que la animación lo necesite.
+   - **Mezcla con las demás capas:** mientras suena un VMD, lo procedural se apaga en un tercio de segundo y vuelve al terminar. El tablero sigue bajo el control de Rina salvo que la animación lo necesite. Falta la transición suave de los huesos que el VMD mueve, al entrar y al salir.
    - **Catálogo en `assets/motions/`, fuera de git:** cada archivo guarda autor, fuente, licencia y su asociación con eventos, como saludar, celebrar o bailar al sonar música.
    - **Licencias:** solo animaciones que permitan este uso, respetando crédito y restricciones; no se redistribuyen. Las que Sebas aporte también se revisan.
    - **Disparadores:** los elige el código según eventos o la expresión, no el LLM.
@@ -425,7 +426,7 @@ Capas, de abajo arriba:
 - **Exposición a la red:** Rina no cambia los ajustes de Pear. Si detecta que escucha fuera de `127.0.0.1`, lo avisa una vez.
 - **Fuera del resumen:** el registro de música no se envía a Claude; sus artistas más escuchados solo llegan a Gemma.
 - **«Pon» espera a la cola:** Pear inserta sin esperar, y saltar enseguida ponía otra canción. Ahora confirma que la canción quedó siguiente y que suena; si no, dice que quedó en la cola.
-- **Volumen:** Pear 3.12.0 no informa el real (la API da 0 y el canal en vivo 100, aunque se haya fijado otro). Rina no lo lee: «sube el volumen» parte del último número que Sebas le dio y, sin él, pide uno.
+- **Volumen:** Pear 3.12.0 no informa el real (la API da 0 y el canal en vivo 100, aunque se haya fijado otro). Rina no lo lee: «sube el volumen» parte del último número que Sebas le dio y, sin él, pide uno. La escala es de 0 a 100. Se entienden también «sube el volumen a 80», «súbelo a 80», «baja la música a 40» y «volumen a ochenta»: antes, esas frases llegaban a Gemma y no cambiaban nada (fallo que vio Sebas).
 - **Búsquedas sin coincidencia:** YouTube Music siempre devuelve algo. Rina lo pone, pero aclara que no encontró lo pedido.
 
 **Medido:** autorización en 5,8 s; `pon` entre 1,7 y 2,8 s; órdenes directas en menos de 0,6 s, sin cargar Gemma.
@@ -514,7 +515,7 @@ Se eligió turbo porque `small` confundía justo lo que Sebas dirá: «Premier»
 
 **Estado:** construida el 2026-10-31. La captura funcionó con AoE2 real: `rina mira` respondió en unos 10 s con un comentario correcto del menú. **Falta que Sebas confirme** que los clics atraviesan lo transparente.
 
-- [x] Paso de clics en las zonas transparentes (`app/src/shape.ts`): la ventana toma la silueta de Rina, recalculada unas 3 veces por segundo. Al entrar el cursor se abre entera para llegar a los botones.
+- [x] Paso de clics en las zonas transparentes (`app/src/shape.ts`): la ventana toma la silueta de Rina, recalculada unas 3 veces por segundo y con 32 px de margen. Al entrar el cursor se abre entera para llegar a los botones, y también mientras Rina gesticula, habla, piensa o escucha, porque la silueta iba por detrás del cuerpo y lo cortaba en escalones.
 - [x] Atajos: `rina alternar` muestra u oculta, y `rina mira` enseña la pantalla. Sebas los crea en Ajustes, como `rina escucha`.
 - [x] Iniciativa propia con botón de silencio (`backend/core/initiative.py`, `persona/iniciativa.json`).
 - [x] Comentarios con captura bajo pedido: «mira mi pantalla» o `rina mira`.
@@ -544,7 +545,7 @@ Se eligió turbo porque `small` confundía justo lo que Sebas dirá: «Premier»
 ```text
 Rina-assitant/
 ├── app/                 # Electron y babylon-mmd
-├── backend/             # FastAPI: core, llm, tts, stt, memory, tools, claude
+├── backend/             # FastAPI: core, llm, tts, stt, memory, tools, claude, discord_bot
 ├── persona/             # Guía de estilo, ejemplos y frases
 ├── config/              # Alias, voz, tablero, ligas y permisos
 ├── benchmarks/          # Pruebas de modelos
@@ -555,6 +556,8 @@ Rina-assitant/
 ├── plans/  docs/  reports/  research_notes/
 └── README.md
 ```
+
+Planes por área: [plan-aoe2.md](plan-aoe2.md) (Age of Empires II) y [plan-discord.md](plan-discord.md) (música en Discord).
 
 ## 10. Riesgos
 
@@ -570,6 +573,7 @@ Rina-assitant/
 | API de Pear distinta en 3.12.0 | Probarla en la Etapa 7 y fijar la versión |
 | Voz monótona que canse | Pruebas de escucha de sesiones largas y ajuste por oído |
 | Licencias del avatar o de las voces | Uso privado, sin redistribuir, con créditos |
+| Discord cambia su cifrado de voz o las normas de YouTube | Bot opcional: sin él, Rina funciona igual. Ver [plan-discord.md](plan-discord.md) |
 
 ## 11. Hoja de ruta
 
@@ -590,7 +594,7 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 **Estado:** terminada el 2026-10-31. Se probó con la app real, datos de ejemplo, Gemma y VOICEVOX, y Sebas la probó y le gustó.
 
-- [x] **Widget «Historial»:** conversaciones por día, con voz y subtítulos, y búsqueda FTS5 (`memory_fts`, `trigram` sin acentos; los términos de menos de tres caracteres usan `LIKE`).
+- [x] **Widget «Historial»:** conversaciones por día, de lo más reciente a lo más antiguo y por páginas de 20 mensajes (pedido de Sebas), con voz y subtítulos, y búsqueda FTS5 (`memory_fts`, `trigram` sin acentos; los términos de menos de tres caracteres usan `LIKE`). Los resúmenes siguen leyendo el día en orden cronológico.
 - [x] **Widget «Lo que vi»:** capturas guardadas junto al comentario de Rina y la partida, en puntos y a tamaño real al pulsarlas.
 - [x] **Reglas de las capturas:** solo las que Sebas pida, en `data/capturas/` con permisos privados; nada en modo privado; nunca entran en los resúmenes ni se reenvían; borrado individual y caducidad a los 30 días.
 - [x] **Widget «Memoria»:** preferencias, resúmenes, música y tiempo jugado, con borrado.
@@ -649,17 +653,65 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 ### Fase C — Compañera del día a día
 
-- [ ] **Widget «Hoy»:** al abrir por la mañana, partidos, canción, tiempo jugado ayer y pendientes. La parte de partidos ya está en la Fase B2.
-- [ ] **Aviso de gol de tus equipos:** con voz, sin consumir Claude.
-- [ ] **Seguimiento de lanzamientos:** vigilar GTA 6 y otros, y avisar si cambia la fecha o llega el día.
-- [ ] **Bancos de comentarios para todos los juegos,** y estadísticas de partidas por juego.
+**Estado:** construida el 2026-10-31. Probados con datos reales el marcador de ESPN con un partido ya jugado, la búsqueda de GTA 6 con Claude y la vista de Hoy con Pear real; el diseño, en navegador con el widget real. **Falta** ver un gol de verdad durante un partido y que Sebas lo pruebe.
+
+- [x] **Widget «Hoy»:** partidos de tus equipos, canción, tiempo jugado ayer, próxima carrera, lanzamientos y pendientes (`backend/core/today.py`).
+- [x] **Pendientes:** «apunta X», «ya hice X», «quita X de mis pendientes», también en el widget. No existían y Hoy los pedía.
+- [x] **Aviso de gol de tus equipos:** con voz, sin consumir Claude, con final y marcador acumulado si estabas ausente.
+- [x] **Seguimiento de lanzamientos:** «avísame cuando salga GTA 6» avisa si cambia la fecha, la víspera y el día (`backend/core/releases.py`).
+- [x] **Bancos de comentarios para todos los juegos,** y estadísticas de partidas por juego (widget «Juegos»).
+
+**Decisiones de implementación**
+
+- **Órdenes de música con otras palabras (fallo que vio Sebas):** «ponle pausa a la canción» recibió «eso no puedo hacerlo». Se probó un conjunto de 91 frases y fallaban 38; ahora funcionan, salvo «otra» y «detente», que se dejan fuera porque también son conversación. «Silencio» sigue siendo el modo silencio de Rina. Además, un `|` sin agrupar en las reglas aceptaba frases por su comienzo: «pausa mi vida» pausaba la música.
+- **Búsqueda que nunca empezó (fallo que vio Sebas):** «¿Y puedes investigar…?» no se reconoció por la «y», y Gemma copió del historial «Sí, voy a buscarlo». Parecía que el juego que se abrió después la había cancelado. Ahora «y», «oye», «entonces» y similares se ignoran al reconocer órdenes, y si Gemma promete buscar o tocar la música, el código sustituye la respuesta: no empezó nada y lo dice.
+- **Sesión de Claude caducada (fallo que vio Sebas):** las búsquedas daban «no pude consultarlo» y el registro solo decía «código 1». El motivo real estaba en la salida JSON. Ahora Rina dice que la sesión caducó y cómo renovarla. También entiende «¿podrías buscar…?», que antes llegaba a Gemma y respondía «eso no puedo hacerlo».
+- **Órdenes de música que Gemma prometía sin hacer (fallo que vio Sebas):** «Irina, pon volumen ochenta» y «ponle play a la canción actual» recibieron «Subiré el volumen» y «Voy a reproducirla», sin cambiar nada. Whisper a veces oye «Irina» o «Reina»: con coma se corrige en todas las órdenes. Una orden con volumen o play que nadie reconoce ya no llega a Gemma: Rina dice que no la entendió.
+- **Botón «Volver al inicio» (fallo que vio Sebas):** pulsó el de Anterior creyendo que reiniciaba la canción. Ahora son dos botones, y este le quita la pausa, igual que la orden de voz.
+- **«Música» fija en el menú (pedido de Sebas):** el reproductor solo aparecía si se pedía y desaparecía al reiniciar. Sin nada sonando muestra las últimas canciones, con «Poner», y los artistas de 30 días. Solo se vuelve a poner una canción ya escuchada: la app no decide qué suena. Una lectura fallida de Pear no quita lo que suena; dos seguidas, sí. Probado con Pear simulado, para no cortar la música de Sebas.
+- **Hoy no se abre solo por la mañana:** es lo primero que muestra el tablero al abrirlo sin nada activo. Abrir el tablero entero cada mañana taparía a Rina sin pedirlo.
+- **Hoy no destripa:** como aparece solo, un partido empezado o terminado sale sin marcador hasta que Sebas lo pida. La pestaña Fixture sí lo muestra, porque se abre a propósito.
+- **Goles solo si ya sabe del partido:** si Rina avisó antes de empezar o aceptó el marcador. Se apagan con «no me avises de goles». Solo se consulta ESPN durante las 3 horas desde el inicio de un partido de sus equipos.
+- **Ausente no recibe goles al vacío:** si lleva más de 5 minutos sin usar el PC, calla y al volver dice el marcador. Esto incluye ver un partido sin tocar el teclado.
+- **Lanzamientos, una búsqueda al día como máximo:** cada 7 días por título, o cada 2 si sale en menos de un mes. Solo una fecha válida cambia lo guardado: que no aparezca no significa que la quitaran. Se olvida a los 7 días de salir.
+- **Bancos:** uno cada hora, por cuota. A Claude solo le llega el nombre del juego y el carácter de Rina.
+- **Ficha de partida (revisión de Sebas):** antes solo daba el tiempo y una semana. Ahora une portada, partida, hoy, semana, total, partidas, media, la más larga y 14 días, con una ficha por juego.
+- **Portadas de Steam:** los juegos recientes dan 404 en la dirección clásica, y al fallar la imagen el contenido saltaba a la izquierda. Ahora la dirección sale de la API de la tienda, a la que solo llega el número del juego, y toda imagen va en un hueco de tamaño fijo (`artBox`).
+- **Abrir juegos con voz:** Whisper escribe comas y palabras pegadas («Abre, Football Manager, 26», «Abrefootball Manager»). Se aceptan, y un título casi igual («Football Managear») vale si solo hay un candidato. Los títulos instalados se añaden a las pistas de Whisper. Un verbo mal oído («Abdi») sigue sin entenderse.
+
+**Limitaciones**
+
+- **Rumores:** la fecha depende de lo que Claude encuentre, aunque se le pide solo la oficial. Por eso muestra sus fuentes.
+- **Gol:** ESPN puede tardar en publicarlo, y la consulta es cada minuto; el aviso puede llegar más tarde que la tele.
+
+### Fase C2 — Age of Empires II
+
+**Plan propio:** [plan-aoe2.md](plan-aoe2.md).
+
+**Estado:** construida el 2026-10-31 y probada con datos reales. **Falta** que Sebas la pruebe en la app.
+
+- [x] **Sección «AoE2»:** puntuación, civilizaciones, mapas, partidas y evolución, con logos y nombres reales del juego.
+- [x] **Solo análisis:** usa la API pública del juego y lee sus archivos; no modifica nada ni interviene en la partida.
 
 ### Fase D — Más presencia y personaje
 
-- [ ] **Animaciones VMD:** saludo, celebración de gol, baile con música. Exige transición suave y animaciones cuya licencia lo permita.
+- [x] **Movimiento propio del cuerpo** (`app/src/motion.ts`): reposo, gestos, estados, saludo y celebración, sin VMD de terceros ni rig nuevo: el PMX ya trae esqueleto, IK y física. Construido el 2026-10-31 y medido en los dos trajes; **falta que Sebas lo vea en la app real.**
+  - **Prueba:** desde `app/`, `electron --ozone-platform=x11 . --smoke --motion` guarda `movimiento.json` y una captura de cada gesto. `RINA_MOTION_ONLY` filtra qué repetir y `RINA_WINDOW_STATE` elige traje y vista sin tocar los de Sebas.
+  - **Hallazgos:** Babylon medía el tiempo entre vueltas del bucle, no entre dibujos: en una pantalla de 165 Hz con límite de 60 FPS, el cuerpo, la física y los VMD iban al 36 %. Además, en el torso y la cabeza la x negativa inclina hacia delante: las poses `feliz`, `timida`, `decidida`, `triste` y `sorpresa` la tenían al revés. Ambas cosas quedaron corregidas.
+- [ ] **Animaciones VMD:** baile con música y otros momentos especiales. Exige transición suave y animaciones cuya licencia lo permita.
 - [ ] **Más caras** en el tablero del modelo.
 - [ ] **Evaluar conversaciones largas:** pendientes de la Etapa 3, como respuestas genéricas o nombres en letras latinas en la voz.
 - [ ] **Práctica de japonés:** más frases, repaso espaciado y progreso por días.
+
+### Fase D2 — Música en Discord
+
+**Plan propio:** [plan-discord.md](plan-discord.md).
+
+**Estado:** construida y probada por Sebas el 2026-11-01 en un servidor de prueba. **Falta** llevarla al servidor de sus amigos. Bot privado que transmite Pear a un canal de voz.
+
+- [x] **Abrir y cerrar la app de Discord** (`backend/core/apps.py`): «sal de Discord» saca al bot y nunca cierra la app, donde Sebas puede estar en una llamada.
+- [x] **Bot:** captura solo de Pear, comandos `/play` y otros, saludo y despedida con la voz de Rina.
+- **Varias órdenes en una frase (fallo que vio Sebas):** «Pausa y sal del canal» solo sacó al bot: la primera regla que coincidía se quedaba con la frase. `core/compound.py` la separa si cada parte empieza por una acción, las ejecuta en orden y responde una sola vez. «Pon Simon y Garfunkel» sigue siendo una orden. Un título con conector seguido de un verbo, como «pon Sube y baja», se separaría por error.
 
 ### Fase E — Solo si hace falta
 
@@ -668,6 +720,6 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - Comentarios en vivo durante la partida: costosos en VRAM y en cuota de Claude.
 - Grafo de memoria: solo si se cumple la condición de la sección 5.
 
-**Orden recomendado:** A → B → C → D.
+**Orden recomendado:** A → B → C → D. La D2 se adelantó a pedido de Sebas.
 
 **Principio del proyecto:** primero, una Rina que se sienta presente y hable como ella. Después, más capacidades.

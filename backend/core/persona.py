@@ -59,7 +59,7 @@ def build_system_prompt(remembered=(), summaries=(), artists=()):
     if artists:
         prompt += "\n\nセバスが最近よく聴いているアーティスト（ピアの記録。名前はカタカナで言う）: " + "、".join(artists)
     if summaries:
-        prompt += "\n\n最近の日々の要約（スペイン語の原文。「昨日」などを聞かれたら、ここから答える）:\n" + "\n".join(f"- {item}" for item in summaries)
+        prompt += "\n\n最近の日々の要約（あなた自身の記憶。文中の「yo」はあなた。スペイン語の原文。「昨日」などを聞かれたら、ここから答える）:\n" + "\n".join(f"- {item}" for item in summaries)
     if remembered:
         prompt += "\n\nセバスに頼まれて覚えていること（スペイン語の原文）:\n" + "\n".join(f"- {item}" for item in remembered)
     return prompt

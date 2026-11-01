@@ -35,7 +35,7 @@ def clean_env():
     return {key: value for key, value in os.environ.items() if key not in BLOCKED_ENV and not key.startswith("RINA_")}
 
 
-def build_command(prompt, model, system_prompt, schema, tools=(), allowed=(), deny=()):
+def build_command(prompt, model, system_prompt, schema, tools=(), allowed=(), deny=(), effort=None):
     """Sin `allowed`, las herramientas de lectura solo alcanzan la carpeta de trabajo y lo demás se deniega."""
     command = [
         shutil.which("claude") or "claude", "-p", prompt, "--model", model, "--output-format", "json",
@@ -46,6 +46,8 @@ def build_command(prompt, model, system_prompt, schema, tools=(), allowed=(), de
         command += ["--allowedTools", ",".join(allowed)]
     if deny:
         command += ["--settings", json.dumps({"permissions": {"deny": list(deny)}})]
+    if effort:
+        command += ["--effort", effort]
     return command
 
 
@@ -60,9 +62,9 @@ class ClaudeCli:
         self.timeout_s = timeout_s
         self.lock = asyncio.Lock()
 
-    async def structured(self, prompt, model, system_prompt, schema, tools=(), allowed=(), deny=(), cwd=None, timeout_s=None):
+    async def structured(self, prompt, model, system_prompt, schema, tools=(), allowed=(), deny=(), cwd=None, timeout_s=None, effort=None):
         """Ejecuta una consulta y devuelve su salida estructurada. Sin `cwd` trabaja en una carpeta vacía y temporal."""
-        command = build_command(prompt, model, system_prompt, schema, tools, allowed, deny)
+        command = build_command(prompt, model, system_prompt, schema, tools, allowed, deny, effort)
         async with self.lock:
             with tempfile.TemporaryDirectory(prefix="rina-claude-") as empty:
                 stdout, code = await self._execute(command, cwd or empty, timeout_s or self.timeout_s)

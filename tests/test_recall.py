@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 import main
 from core.delegate import Delegate, load_config as load_claude
 from core.orchestrator import Orchestrator
+from core.persona import build_system_prompt
 from core.recall import RecallDirector, find_period, find_topic, spoken_day
 from core.summaries import DailySummary
 from memory.captures import CaptureStore
@@ -275,6 +276,24 @@ async def test_borrar_un_dia_incluye_sus_capturas(tmp_path):
     token = captures.memory.captures()[0]["token"]
     orchestrator.recall.delete("day", today().isoformat())
     assert captures.memory.captures() == [] and not (tmp_path / "capturas" / f"{token}.png").exists()
+
+
+async def test_resumen_del_dia_se_escribe_como_recuerdo_de_rina(tmp_path):
+    memory = MemoryStore(str(tmp_path / "t.db"))
+    for index in range(5):
+        backdate(memory, memory.add_message("s", "user", f"mensaje {index}"), 1)
+    system_prompts = []
+
+    class Summarizer:
+        async def structured(self, prompt, model, system_prompt, *args, **options):
+            system_prompts.append(system_prompt)
+            assert model == "sonnet" and options["effort"] == "medium"
+            return {"text": "Sebas jugó a Age. Yo solo miré."}
+
+    await DailySummary(memory, Summarizer(), load_claude()).run_if_due()
+    assert "primera persona" in system_prompts[0] and "femenino" in system_prompts[0]
+    assert memory.summaries()[0]["text"] == "Sebas jugó a Age. Yo solo miré."
+    assert "あなた自身の記憶" in build_system_prompt(summaries=["Yo solo miré."])
 
 
 def test_diagnostico_no_alcanza_los_datos_de_rina():

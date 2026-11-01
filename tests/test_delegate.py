@@ -254,6 +254,8 @@ def test_comando_de_claude():
     command = build_command("p", "haiku", "s", {}, ("Read", "Grep"), (), ["Read(**/.env*)"])
     assert command[command.index("--tools") + 1] == "Read,Grep" and "--allowedTools" not in command
     assert json.loads(command[command.index("--settings") + 1]) == {"permissions": {"deny": ["Read(**/.env*)"]}}
+    assert "--effort" not in command
+    assert build_command("p", "sonnet", "s", {}, effort="medium")[-2:] == ["--effort", "medium"]
     web = build_command("p", "haiku", "s", {}, ("WebSearch",), ("WebSearch",))
     assert web[web.index("--allowedTools") + 1] == "WebSearch" and "--settings" not in web
 
@@ -415,7 +417,7 @@ async def test_resumen_una_vez_al_dia_sin_privado_ni_secretos():
     assert "mensaje 1-0" in call["prompt"] and "Respuesta de Rina" in call["prompt"]
     for private in ("secreto íntimo", "hunter2", "día sin terminar", '"expression"'):
         assert private not in call["prompt"]
-    assert call["model"] == "haiku" and "tools" not in call and "carácter" not in call["system"]
+    assert call["model"] == "sonnet" and call["effort"] == "medium" and "tools" not in call and "carácter" not in call["system"]
     stored = memory.summaries()[0]
     assert stored["day"] == "2026-11-02" and "abc" not in stored["text"] and stored["stale"] == 0
     assert await daily.run_if_due(TODAY) is None and len(claude.calls) == 1

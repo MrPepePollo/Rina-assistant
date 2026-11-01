@@ -393,7 +393,7 @@ Capas, de abajo arriba:
 
 **Decisiones de implementación**
 
-- **Modelos:** Haiku para búsquedas y resúmenes; Sonnet para verificar, revisar fallos o con «a fondo» y «con sonnet».
+- **Modelos:** Haiku para búsquedas; Sonnet con esfuerzo medio para los resúmenes, que Rina escribe en primera persona (pedido de Sebas: Haiku añadía imprecisiones); Sonnet para verificar, revisar fallos o con «a fondo» y «con sonnet».
 - **Sin LLM local:** Claude redacta también la frase de Rina, así que no se carga Gemma. Lo que no pasa el filtro cae a una frase genérica y conserva el subtítulo.
 - **Revisión:** no lee archivos si el comando se lanzó desde la carpeta personal, la raíz o `/tmp`. Se deniegan `.env`, claves y credenciales por patrón; un secreto escrito en otro archivo del proyecto sí podría leerse.
 - **Escritura y ejecución de Claude:** no existen. El nivel «con confirmación» queda sin usar hasta que haga falta.

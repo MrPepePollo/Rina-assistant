@@ -25,6 +25,7 @@ import "./avatar.css";
 import { RinaBoard } from "./boardUi";
 import { dotIcon } from "./dotFont";
 import { Chat, type RinaState } from "./chat";
+import { Motion, MOTION_BONES, type GestureName } from "./motion";
 import { EXPRESSION_POSES, POSES, type Euler, type Pose } from "./poses";
 import { WindowShape, type ShapeRect } from "./shape";
 
@@ -42,6 +43,13 @@ const PROBE_BONES: [string, string][] = [
   ["TailA1_Dyna", "下半身"],
   ["Head_End", "頭"],
 ];
+// Huesos cuyo recorrido mide la prueba: el cuerpo debe moverse y los pies, no.
+const MOTION_PROBE_BONES = ["頭", "上半身2", "左手首", "右手首", "左足首", "右足首"];
+const GREET_DELAY_MS = 1500;
+const MAX_FRAME_MS = 100;
+// La silueta de la ventana solo se ajusta con el cuerpo quieto y el pelo ya asentado.
+const SHAPE_SETTLE_S = 0.5;
+const POSE_SETTLED = 0.01;
 const TARGET_FPS = 60;
 // En XWayland, sin fotogramas de WebGL la ventana deja de presentar los cambios de la página y la pantalla se queda atrás.
 const BOARD_FPS = 10;
@@ -65,6 +73,12 @@ interface RinaDebug {
   setPose(name: string): void;
   poses(): string[];
   stopPhysicsProbe(): { grados: Record<string, number>; muestras: number };
+  gestures(): { name: GestureName; duration: number }[];
+  playGesture(name: GestureName, side?: "izquierda" | "derecha"): void;
+  holdGesture(name: GestureName | null, time?: number): void;
+  setMotionState(state: RinaState | null, mouth: boolean): void;
+  startMotionProbe(): void;
+  stopMotionProbe(): Record<string, number>;
   focusHead(on: boolean): void;
   stats(): Record<string, unknown>;
   chat: Chat;
@@ -192,15 +206,14 @@ async function start(): Promise<void> {
       animated.set(name, { bone, rest: bone.linkedBone.position.clone(), rotation: [0, 0, 0], position: [0, 0, 0] });
     }
   };
-  for (const name of ["上半身", "首", "頭", "左腕", "右腕", "グルーブ"]) track(name);
+  MOTION_BONES.forEach(track);
   for (const pose of Object.values(POSES)) {
     Object.keys(pose.rotations).forEach(track);
     Object.keys(pose.positions ?? {}).forEach(track);
   }
   let currentPose: Pose = POSES.reposo;
   const offset = (values: Euler | undefined, axis: number): number => values?.[axis] ?? 0;
-  const idleRotation: Record<string, Euler> = {};
-  const idlePosition: Record<string, Euler> = {};
+  const motion = new Motion();
   const tempQuaternion = new Quaternion();
 
   let probing = false;
@@ -217,11 +230,16 @@ async function start(): Promise<void> {
   const probeBoneMatrix = new Matrix();
   const probeAnchorMatrix = new Matrix();
   const probeHead = new Vector3();
+  let motionProbe: { bone: IMmdRuntimeBone; low: Vector3; high: Vector3 }[] | null = null;
+  const probePoint = new Vector3();
 
   let time = 0;
   let nextBlink = 2.5;
   let blinkUntil = 0;
   let rinaState: RinaState = "idle";
+  // Solo para las pruebas: sin backend, el chat devuelve el estado a «idle» al reintentar la conexión.
+  let forcedState: RinaState | null = null;
+  let bodyMovedAt = 0;
   let chat: Chat | null = null;
   let present = true;
   // Con el tablero abierto el modelo no se ve, pero sigue dibujándose despacio (ver BOARD_FPS).
@@ -233,39 +251,38 @@ async function start(): Promise<void> {
       const delta = Math.min(engine.getDeltaTime() / 1000, 0.1);
       time += delta;
 
-      // Capas de reposo: respiración, mirada y cambio de peso, sumadas a la pose.
-      const breath = Math.sin(time * 1.4);
-      idleRotation["上半身"] = [breath * 0.012, Math.sin(time * 0.7) * 0.03, 0];
-      idleRotation["首"] = [0, Math.sin(time * 0.5) * 0.02, 0];
-      // Al hablar asiente levemente; al pensar, la cabeza se mueve más despacio.
-      const nod = rinaState === "speaking" ? Math.sin(time * 3.4) * 0.025 : 0;
-      idleRotation["頭"] = [Math.sin(time * 0.9) * 0.015 + nod, Math.sin(time * 0.37) * 0.05, Math.sin(time * 0.61) * 0.012];
-      idleRotation["左腕"] = [0, 0, breath * 0.008];
-      idleRotation["右腕"] = [0, 0, -breath * 0.008];
-      const shift = probing && probeSway ? Math.sin(time * 4) * 1.2 : Math.sin(time * 0.31) * 0.09;
-      idlePosition["グルーブ"] = [shift, breath * 0.025, 0];
+      const motionState = forcedState ?? rinaState;
+      const listening = document.body.classList.contains("listening");
+      const frame = motion.update(delta, motionState, listening);
+      let moving = motionState !== "idle" || listening || !motion.calm() || (probing && probeSway);
+      if (probing && probeSway) frame.position["グルーブ"][0] = Math.sin(time * 4) * 1.2;
 
       const blend = 1 - Math.exp(-delta * POSE_SMOOTHING);
       for (const [name, state] of animated) {
         const rotationTarget = currentPose.rotations[name];
         const positionTarget = currentPose.positions?.[name];
         for (let axis = 0; axis < 3; axis++) {
-          state.rotation[axis] += (offset(rotationTarget, axis) - state.rotation[axis]) * blend;
-          state.position[axis] += (offset(positionTarget, axis) - state.position[axis]) * blend;
+          const turn = offset(rotationTarget, axis) - state.rotation[axis];
+          const shift = offset(positionTarget, axis) - state.position[axis];
+          state.rotation[axis] += turn * blend;
+          state.position[axis] += shift * blend;
+          if (Math.abs(turn) > POSE_SETTLED || Math.abs(shift) > POSE_SETTLED) moving = true;
         }
         Quaternion.FromEulerAnglesToRef(
-          state.rotation[0] + offset(idleRotation[name], 0),
-          state.rotation[1] + offset(idleRotation[name], 1),
-          state.rotation[2] + offset(idleRotation[name], 2),
+          state.rotation[0] + offset(frame.rotation[name], 0),
+          state.rotation[1] + offset(frame.rotation[name], 1),
+          state.rotation[2] + offset(frame.rotation[name], 2),
           tempQuaternion,
         );
         state.bone.linkedBone.rotationQuaternion.copyFrom(tempQuaternion);
         state.bone.linkedBone.position.set(
-          state.rest.x + state.position[0] + offset(idlePosition[name], 0),
-          state.rest.y + state.position[1] + offset(idlePosition[name], 1),
-          state.rest.z + state.position[2] + offset(idlePosition[name], 2),
+          state.rest.x + state.position[0] + offset(frame.position[name], 0),
+          state.rest.y + state.position[1] + offset(frame.position[name], 1),
+          state.rest.z + state.position[2] + offset(frame.position[name], 2),
         );
       }
+
+      if (moving) bodyMovedAt = time;
 
       if (time > nextBlink) {
         board.setBlink(true);
@@ -283,6 +300,10 @@ async function start(): Promise<void> {
   );
 
   scene.onAfterRenderObservable.add(() => {
+    for (const item of motionProbe ?? []) {
+      item.bone.getWorldTranslationToRef(probePoint);
+      Vector3.CheckExtends(probePoint, item.low, item.high);
+    }
     if (!probing) return;
     // Ángulo entre la pieza y su ancla: si no hay balanceo, se mantiene constante.
     for (const probe of probes) {
@@ -338,9 +359,11 @@ async function start(): Promise<void> {
         rinaBoard.setExpression(name);
         setFace(FACES[name] ? name : "neutral");
         currentPose = POSES[EXPRESSION_POSES[name] ?? "reposo"];
+        motion.react(name, document.body.classList.contains("listening"));
       },
       setSpeechMouth(name) {
         rinaBoard.setTalking(name !== null && name !== "ん");
+        motion.setMouth(name !== null && name !== "ん");
         board.setSpeechMouth(name);
       },
       setPresent(next, focus) {
@@ -363,6 +386,7 @@ async function start(): Promise<void> {
   const playMotion = async (name: string) => {
     const animation = await vmdLoader.loadAsync(name, `rina://app/motions/${name}.vmd`);
     const handle = model.createRuntimeAnimation(animation);
+    motion.setMuted(true);
     model.setRuntimeAnimation(handle);
     await runtime.seekAnimation(0, true);
     const finished = new Promise<void>((resolve) => runtime.onPauseAnimationObservable.addOnce(() => resolve()));
@@ -370,6 +394,7 @@ async function start(): Promise<void> {
     await finished;
     model.setRuntimeAnimation(null);
     model.destroyRuntimeAnimation(handle);
+    motion.setMuted(false);
     board.refresh();
     return { duracion: animation.endFrame / 30, fotogramas: animation.endFrame };
   };
@@ -443,19 +468,27 @@ async function start(): Promise<void> {
     canvas.addEventListener("pointercancel", onEnd);
   });
 
-  const shape = new WindowShape(engine._gl as WebGL2RenderingContext, (rects) => window.rinaWindow.setShape(rects), () => modelVisible);
+  const shape = new WindowShape(engine._gl as WebGL2RenderingContext, (rects) => window.rinaWindow.setShape(rects), () => modelVisible && time - bodyMovedAt > SHAPE_SETTLE_S);
   let lastFrame = 0;
   let renderedFrames = 0;
+  // Babylon mide el tiempo entre vueltas del bucle, no entre dibujos: en una pantalla de 165 Hz con límite de 60 FPS,
+  // el reposo, la física y los VMD iban al 36 % de su velocidad. Todos leen este valor.
+  let frameMs = 0;
+  engine.getDeltaTime = () => frameMs;
   engine.runRenderLoop(() => {
     if (!present) return; // En modo juego no gasta GPU.
     const now = performance.now();
     if (now - lastFrame < 1000 / (modelVisible ? TARGET_FPS : BOARD_FPS) - 1) return;
+    frameMs = Math.min(now - lastFrame, MAX_FRAME_MS);
     lastFrame = now;
     renderedFrames++;
     scene.render();
     shape.afterRender(now);
   });
   window.addEventListener("resize", () => engine.resize());
+  window.setTimeout(() => {
+    if (present) motion.play("saludo");
+  }, GREET_DELAY_MS);
 
   const gl = engine._gl as WebGL2RenderingContext;
   const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
@@ -495,6 +528,25 @@ async function start(): Promise<void> {
         applyCamera();
       }
       caption.style.display = on ? "none" : "";
+    },
+    gestures: () => motion.gestureNames().map((name) => ({ name, duration: motion.gestureDuration(name) })),
+    playGesture: (name: GestureName, side?: "izquierda" | "derecha") => motion.play(name, side ?? "izquierda"),
+    holdGesture: (name: GestureName | null, at?: number) => motion.hold(name, at),
+    setMotionState(state: RinaState | null, mouth: boolean) {
+      forcedState = state;
+      motion.setMouth(mouth);
+    },
+    startMotionProbe() {
+      motionProbe = MOTION_PROBE_BONES.map((name) => ({
+        bone: findBone(bones, name),
+        low: new Vector3(Infinity, Infinity, Infinity),
+        high: new Vector3(-Infinity, -Infinity, -Infinity),
+      }));
+    },
+    stopMotionProbe() {
+      const measured = (motionProbe ?? []).map(({ bone, low, high }) => [bone.name, Number(high.subtract(low).length().toFixed(2))]);
+      motionProbe = null;
+      return Object.fromEntries(measured);
     },
     stats: () => ({
       fps: Math.round(engine.getFps()),

@@ -1,4 +1,5 @@
 // Poses como rotaciones locales de hueso (radianes). Son la base; el movimiento en reposo se suma encima.
+// En el torso y la cabeza, x negativa inclina hacia delante: esta malla mira hacia z negativa.
 export type Euler = [number, number, number];
 
 export interface Pose {
@@ -37,7 +38,7 @@ export const POSES: Record<string, Pose> = {
   // Poses breves mientras responde; siempre mantienen los pies en el suelo.
   feliz: {
     rotations: {
-      上半身: [-0.02, 0, 0], 頭: [-0.03, 0, 0.05],
+      上半身: [0.02, 0, 0], 頭: [0.03, 0, 0.05],
       左腕: [0, 0.25, -0.55], 右腕: [0, -0.25, 0.55],
       左ひじ: [0, 0.2, 1.1], 右ひじ: [0, -0.2, -1.1],
       ...fist("左"), ...fist("右"),
@@ -45,14 +46,14 @@ export const POSES: Record<string, Pose> = {
   },
   timida: {
     rotations: {
-      上半身: [0.05, 0, 0], 首: [0.05, 0, 0], 頭: [0.14, 0.08, 0.06],
+      上半身: [-0.05, 0, 0], 首: [-0.05, 0, 0], 頭: [-0.14, 0.08, 0.06],
       左腕: [0, 0.25, -0.62], 右腕: [0, -0.25, 0.62],
       左ひじ: [0, 0.55, 0.15], 右ひじ: [0, -0.55, -0.15],
     },
   },
   decidida: {
     rotations: {
-      上半身: [-0.03, 0, 0], 頭: [-0.02, 0, 0],
+      上半身: [0.03, 0, 0], 頭: [0.02, 0, 0],
       左腕: [0, 0.2, -0.5], 右腕: [0, -0.2, 0.5],
       左ひじ: [0, 0.45, 0.7], 右ひじ: [0, -0.45, -0.7],
       ...fist("左"), ...fist("右"),
@@ -60,14 +61,14 @@ export const POSES: Record<string, Pose> = {
   },
   triste: {
     rotations: {
-      上半身: [0.07, 0, 0], 首: [0.05, 0, 0], 頭: [0.16, 0, -0.04],
+      上半身: [-0.07, 0, 0], 首: [-0.05, 0, 0], 頭: [-0.16, 0, -0.04],
       左腕: [0, 0, -0.56], 右腕: [0, 0, 0.56],
       左ひじ: [0, 0.12, 0], 右ひじ: [0, -0.12, 0],
     },
   },
   sorpresa: {
     rotations: {
-      上半身: [-0.05, 0, 0], 頭: [-0.05, 0, 0],
+      上半身: [0.05, 0, 0], 頭: [0.05, 0, 0],
       左腕: [0, 0.15, -0.2], 右腕: [0, -0.15, 0.2],
       左ひじ: [0, 0.3, 0.75], 右ひじ: [0, -0.3, -0.75],
     },
@@ -75,8 +76,8 @@ export const POSES: Record<string, Pose> = {
   pensando: {
     rotations: {
       上半身: [0.01, 0.06, 0], 首: [0, 0.05, 0.02], 頭: [0.05, 0.14, 0.12],
-      左腕: [0, 0, -0.42], 右腕: [0, -0.2, 0.42],
-      左ひじ: [0, 0.3, 0], 右ひじ: [0, -0.5, -0.6],
+      左腕: [0, 0, -0.42], 右腕: [-0.4, -1.4, 0.4],
+      左ひじ: [0, 0.3, 0], 右ひじ: [0, -1.6, -1.94],
     },
   },
   // Inspirada en TOKIMEKI Runners de la portada: puños arriba, rodilla alzada y guiño.

@@ -18,8 +18,12 @@ const GPU_BUSY_SYSFS = "/sys/class/drm/card1/device/gpu_busy_percent";
 const MOTIONS = path.join(ROOT, "..", "assets", "motions");
 const SMOKE = process.argv.includes("--smoke");
 const E2E = process.argv.includes("--e2e");
+const MOTION_SMOKE = process.argv.includes("--motion");
+// Rectángulos de la última silueta: 1 es la ventana entera. La prueba de movimiento comprueba que se abre al gesticular.
+let shapeRects = 0;
 const SMOKE_DIR = process.env.RINA_SMOKE_DIR || path.join(ROOT, "smoke");
-const WINDOW_STATE = path.join(ROOT, "..", "data", "window.json");
+// Las pruebas usan su propio archivo para no cambiarle a Sebas la vista ni el traje.
+const WINDOW_STATE = process.env.RINA_WINDOW_STATE || path.join(ROOT, "..", "data", "window.json");
 // Tamaño lógico por vista, antes de aplicar la escala que elija Sebas.
 const VIEW_SIZES = { busto: { width: 300, height: 400 }, cuerpo: { width: 320, height: 640 } };
 const SCALE_LIMITS = [0.6, 1.8];
@@ -210,6 +214,7 @@ function createWindow() {
     if (process.env.RINA_NO_SHAPE || !Array.isArray(rects) || !rects.length || rects.length > MAX_SHAPE_RECTS) return;
     const clean = rects.map(({ x, y, width, height }) => ({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }))
       .filter((rect) => rect.width > 0 && rect.height > 0 && Number.isFinite(rect.x + rect.y));
+    shapeRects = clean.length;
     win.setShape(clean);
   });
   // Las fuentes vienen de la web: solo se abren enlaces https y siempre en el navegador, nunca dentro de la app.
@@ -461,6 +466,94 @@ async function runNoticesE2e(win) {
   console.log(JSON.stringify(report, null, 2));
 }
 
+// Movimiento: mide cuánto se mueve el cuerpo, que los pies no se deslicen y que la física no se dispare, y captura cada gesto.
+async function runMotionSmoke(win) {
+  fs.mkdirSync(SMOKE_DIR, { recursive: true });
+  win.setIgnoreMouseEvents(true); // El cursor sobre la ventana muestra la barra y un clic cambiaría la vista a media prueba.
+  win.setAlwaysOnTop(true); // Tapada dibuja a pocos FPS y las medidas no valdrían.
+  const ask = (code) => win.webContents.executeJavaScript(code);
+  const capture = async (name) => fs.writeFileSync(path.join(SMOKE_DIR, `${name}.png`), (await win.webContents.capturePage()).toPNG());
+  for (let i = 0; i < 300; i++) {
+    if (await ask("window.__rina?.ready === true || window.__rina?.error || false")) break;
+    await sleep(200);
+  }
+  const error = await ask("window.__rina?.error || null");
+  if (error) throw new Error(error);
+  await sleep(6000); // Termina el saludo al abrir.
+
+  const measure = async (name, shots) => {
+    await ask("window.__rina.startMotionProbe(); window.__rina.startPhysicsProbe(false)");
+    let elapsed = 0;
+    for (const [at, label] of shots) {
+      await sleep(at - elapsed);
+      elapsed = at;
+      if (label) await capture(`${name}-${label}`);
+    }
+    return { recorrido: await ask("window.__rina.stopMotionProbe()"), fisica: (await ask("window.__rina.stopPhysicsProbe()")).grados };
+  };
+  // Con RINA_MOTION_ONLY=saludo,pensando se repite solo lo que se está ajustando.
+  const only = process.env.RINA_MOTION_ONLY?.split(",");
+  const wanted = (name) => !only || only.includes(name);
+  const report = { stats: await ask("window.__rina.stats()"), gestos: {} };
+  if (wanted("reposo")) {
+    const before = await ask("window.__rina.renderedFrames()");
+    const resting = Array.from({ length: 6 }, (_, index) => [(index + 1) * 5000, `t${(index + 1) * 5}`]);
+    const samples = [];
+    const sampling = setInterval(() => samples.push(shapeRects), 500);
+    report.reposo = await measure("reposo", resting);
+    clearInterval(sampling);
+    report.reposo.siluetaAjustada = samples.filter((rects) => rects > 1).length / samples.length;
+    report.fotogramasPorSegundo = Math.round(((await ask("window.__rina.renderedFrames()")) - before) / 30);
+  }
+  for (const { name, duration } of await ask("window.__rina.gestures()")) {
+    if (!wanted(name)) continue;
+    await sleep(800);
+    // Estos gestos siempre llegan con la pose de su expresión.
+    const pose = { celebrar: "feliz", sobresalto: "sorpresa", timidez: "timida" }[name] ?? "reposo";
+    await ask(`window.__rina.setPose(${JSON.stringify(pose)})`);
+    await sleep(pose === "reposo" ? 0 : 500);
+    await ask(`window.__rina.playGesture(${JSON.stringify(name)})`);
+    const ms = duration * 1000;
+    const before = await ask("window.__rina.renderedFrames()");
+    const samples = [];
+    const sampling = setInterval(() => samples.push(shapeRects), 100);
+    report.gestos[name] = await measure(`gesto-${name}`, [[ms * 0.7, null], [ms + 300, null]]);
+    clearInterval(sampling);
+    // Se mira solo lo que dura el gesto; lo último ya es la espera tras él.
+    report.gestos[name].ventanaEntera = samples.slice(1, Math.floor(samples.length * 0.75)).every((rects) => rects === 1);
+    report.gestos[name].fotogramasPorSegundo = Math.round(((await ask("window.__rina.renderedFrames()")) - before) / ((ms + 300) / 1000));
+    // Las capturas, con el gesto detenido: capturePage tarda y en movimiento no se sabe qué instante retrata.
+    for (const [part, label] of [[0.3, "a"], [0.55, "b"], [0.8, "c"]]) {
+      await ask(`window.__rina.holdGesture(${JSON.stringify(name)}, ${duration * part})`);
+      await sleep(700);
+      await capture(`gesto-${name}-${label}`);
+    }
+    await ask("window.__rina.holdGesture(null); window.__rina.setPose('reposo')");
+    await sleep(900);
+  }
+  const during = async (name, code, undo) => {
+    if (!wanted(name)) return;
+    await ask(code);
+    await sleep(1200);
+    report[name] = await measure(name, [[3000, "a"], [6000, "b"], [9000, "c"]]);
+    await ask(undo);
+    await sleep(1200);
+  };
+  await during("pensando", "window.__rina.setPose('pensando'); window.__rina.setMotionState('thinking', false)", "window.__rina.setPose('reposo'); window.__rina.setMotionState(null, false)");
+  await during("hablando", "window.__rina.setMotionState('speaking', true)", "window.__rina.setMotionState(null, false)");
+  await during("escuchando", "document.body.classList.add('listening')", "document.body.classList.remove('listening')");
+  if (wanted("vmd")) {
+    await ask("window.__rina.startMotionProbe(); window.__rina.startPhysicsProbe(false)");
+    const played = await ask("window.__rina.playMotion('prueba_saludo')");
+    await capture("vmd-fin");
+    report.vmd = { ...played, recorrido: await ask("window.__rina.stopMotionProbe()"), fisica: (await ask("window.__rina.stopPhysicsProbe()")).grados };
+    await sleep(1500);
+    await capture("vmd-despues");
+  }
+  fs.writeFileSync(path.join(SMOKE_DIR, "movimiento.json"), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(report, null, 2));
+}
+
 // Prueba del modo juego con un proceso que imita a Steam. Exige RINA_NO_LAUNCH: no abre juegos.
 async function runGamesE2e(win) {
   fs.mkdirSync(SMOKE_DIR, { recursive: true });
@@ -588,13 +681,15 @@ app.whenReady().then(async () => {
   const isOurs = (origin) => (origin || "").startsWith("rina://app");
   session.defaultSession.setPermissionRequestHandler((_, permission, respond, details) => respond(permission !== "media" || isOurs(details.requestingUrl)));
   session.defaultSession.setPermissionCheckHandler((_, permission, origin) => permission !== "media" || isOurs(origin));
+  // El humo solo mira el cuerpo: si Rina está abierta, un segundo cliente le quitaría el aviso de conexión al cerrarse.
+  if (SMOKE) session.defaultSession.webRequest.onBeforeRequest({ urls: ["ws://127.0.0.1:8765/*"] }, (_, respond) => respond({ cancel: true }));
   const vramBefore = vramMib();
   const win = createWindow();
   mainWindow = win;
   if (!SMOKE && !E2E) return;
   try {
     const e2e = process.env.RINA_NO_LAUNCH ? runGamesE2e : process.env.RINA_E2E_NOTICES ? runNoticesE2e : runE2e;
-    await (E2E ? e2e(win) : runSmoke(win, vramBefore));
+    await (E2E ? e2e(win) : MOTION_SMOKE ? runMotionSmoke(win) : runSmoke(win, vramBefore));
     app.exit(0);
   } catch (error) {
     console.error("FALLO:", error);

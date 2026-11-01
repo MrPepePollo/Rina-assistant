@@ -2,7 +2,8 @@
 // Se calcula leyendo el alfa de lo dibujado. Leer la GPU es caro, así que solo se hace unas pocas veces por segundo.
 const UPDATE_MS = 300;
 const STEP_CSS = 6;
-const MARGIN_CSS = 10;
+// Debe cubrir lo que se mueve entre dos lecturas: con menos, la mirada al saltar cortaba la cabeza en escalones.
+const MARGIN_CSS = 32;
 
 export interface ShapeRect {
   x: number;
@@ -78,7 +79,7 @@ export class WindowShape {
   constructor(
     private readonly gl: WebGL2RenderingContext,
     private readonly apply: (rects: ShapeRect[]) => void,
-    /** Con el tablero abierto o en partida, la ventana entera vale. */
+    /** Con el tablero abierto, en partida o con el cuerpo en pleno gesto, la ventana entera vale. */
     private readonly active: () => boolean,
   ) {
     // Al entrar en la silueta se abre toda la ventana para poder llegar a los botones.
@@ -108,12 +109,13 @@ export class WindowShape {
 
   /** Se llama justo después de dibujar, mientras el lienzo conserva la imagen. */
   afterRender(now: number): void {
-    if (now - this.lastUpdate < UPDATE_MS) return;
-    this.lastUpdate = now;
+    // Sin esperar: un gesto no puede empezar con la silueta vieja, porque la máscara lo cortaría.
     if (!this.active() || this.hovered) {
       this.sendWhole();
       return;
     }
+    if (now - this.lastUpdate < UPDATE_MS) return;
+    this.lastUpdate = now;
     const { drawingBufferWidth: width, drawingBufferHeight: height } = this.gl;
     if (this.buffer?.length !== width * height * 4) this.buffer = new Uint8Array(width * height * 4);
     this.gl.readPixels(0, 0, width, height, this.gl.RGBA, this.gl.UNSIGNED_BYTE, this.buffer);

@@ -161,6 +161,8 @@ class MemoryStore:
         self.db.executescript(SCHEMA)
         if "private" not in {row["name"] for row in self.db.execute("PRAGMA table_info(messages)")}:
             self.db.execute("ALTER TABLE messages ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
+        if "map_id" not in {row["name"] for row in self.db.execute("PRAGMA table_info(aoe2_matches)")}:
+            self.db.execute("ALTER TABLE aoe2_matches ADD COLUMN map_id INTEGER")
         if not self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone():
             self.db.executescript(FTS_SCHEMA)
         self.db.commit()
@@ -379,14 +381,16 @@ class MemoryStore:
         return cursor.rowcount
 
     def add_aoe2_matches(self, rows):
-        """Una partida ya guardada no se reescribe. Devuelve cuántas son nuevas."""
+        """Una partida ya guardada no se reescribe, salvo para completar el mapa si aún no lo tenía. Devuelve cuántas son nuevas."""
         before = self.db.total_changes
         self.db.executemany(
-            "INSERT OR IGNORE INTO aoe2_matches (id, started_at, ended_at, map, match_type, civ, won, old_rating, new_rating, players) "
-            "VALUES (:id, :started_at, :ended_at, :map, :match_type, :civ, :won, :old_rating, :new_rating, :players)",
+            "INSERT OR IGNORE INTO aoe2_matches (id, started_at, ended_at, map, map_id, match_type, civ, won, old_rating, new_rating, players) "
+            "VALUES (:id, :started_at, :ended_at, :map, :map_id, :match_type, :civ, :won, :old_rating, :new_rating, :players)",
             [{**row, "players": json.dumps(row["players"], ensure_ascii=False)} for row in rows])
+        added = self.db.total_changes - before
+        self.db.executemany("UPDATE aoe2_matches SET map_id = :map_id WHERE id = :id AND map_id IS NULL", [{"id": row["id"], "map_id": row["map_id"]} for row in rows])
         self.db.commit()
-        return self.db.total_changes - before
+        return added
 
     def aoe2_matches(self):
         """De la más reciente a la más antigua."""

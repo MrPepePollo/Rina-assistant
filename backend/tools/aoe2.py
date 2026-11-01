@@ -2,8 +2,10 @@
 
 La API no tiene documentación oficial. A ella solo llega el número de perfil.
 """
+import base64
 import json
 import re
+import zlib
 from pathlib import Path
 
 import httpx
@@ -15,6 +17,8 @@ TIMEOUT_S = 15
 STEAM_ROOT = Path.home() / ".local" / "share" / "Steam"
 WIN, LOSS = 1, 0
 STRING_LINE = re.compile(r'^(\d+)\s+"(.*)"')
+MAP_OPTION = b"10"
+UNKNOWN_MAP = {"name": "Mapa desconocido", "image": None}
 
 
 class Aoe2Error(Exception):
@@ -51,6 +55,25 @@ def _result(value):
     return value if value in (WIN, LOSS) else None
 
 
+def parse_map_id(options):
+    """El mapa que se jugó, o None. `mapname` no sirve: en muchas partidas nombra otro mapa, y aquí viene el real, como número de su nombre en el juego.
+
+    `options` es base64 de zlib de un texto entre comillas, y ese texto es base64 de un byte seguido de pares «clave:valor» con su largo delante.
+    """
+    try:
+        payload = base64.b64decode(zlib.decompress(base64.b64decode(options)).strip(b'"\0'))
+        position = 1
+        while position < len(payload):
+            size = int.from_bytes(payload[position:position + 4], "little")
+            key, _, value = payload[position + 4:position + 4 + size].partition(b":")
+            if key == MAP_OPTION:
+                return int(value)
+            position += 4 + size
+    except (TypeError, ValueError, zlib.error):
+        pass
+    return None
+
+
 def parse_match(raw, profile_id, races, aliases):
     """Convierte una partida en la fila que se guarda, o None si Sebas no está en ella o el formato no es el esperado."""
     try:
@@ -62,7 +85,7 @@ def parse_match(raw, profile_id, races, aliases):
         players = [{"id": row["profile_id"], "alias": aliases.get(row["profile_id"], ""), "civ": races.get(row["civilization_id"], f"#{row['civilization_id']}"),
                     "team": row["teamid"], "won": _result(row["resulttype"])} for row in results]
         return {
-            "id": raw["id"], "started_at": raw["startgametime"], "ended_at": raw["completiontime"], "map": raw["mapname"], "match_type": raw["matchtype_id"],
+            "id": raw["id"], "started_at": raw["startgametime"], "ended_at": raw["completiontime"], "map": raw["mapname"], "map_id": parse_map_id(raw.get("options")), "match_type": raw["matchtype_id"],
             "civ": races.get(mine["civilization_id"], f"#{mine['civilization_id']}"), "won": _result(mine["resulttype"]),
             "old_rating": member.get("oldrating"), "new_rating": member.get("newrating"), "players": players,
         }
@@ -135,7 +158,7 @@ def _strings(path):
 
 
 class GameFiles:
-    """Nombres, logos e iconos del juego instalado. Sin el juego, todo devuelve el nombre de la API y ninguna imagen."""
+    """Nombres, logos e iconos del juego instalado. Sin el juego, las civilizaciones usan el nombre de la API, los mapas no tienen nombre y no hay imágenes."""
 
     def __init__(self, install, language="mx"):
         self.civs, self.maps = {}, {}
@@ -156,11 +179,10 @@ class GameFiles:
             script = item.get("script_filename")
             if script:
                 icon = art / "resources" / "mapicons" / f"{item.get('map_icon_filename')}.png"
-                self.maps[script.lower()] = {"name": strings.get(str(item.get("name_string_id")), script), "image": icon if icon.is_file() else None}
+                self.maps[item.get("name_string_id")] = {"name": strings.get(str(item.get("name_string_id")), script), "image": icon if icon.is_file() else None}
 
     def civ(self, key):
         return self.civs.get(key) or {"name": key, "image": None}
 
-    def map(self, script):
-        fallback = re.sub(r"\.rms2?$", "", script or "", flags=re.I).replace("_", " ")
-        return self.maps.get((script or "").lower()) or {"name": fallback or "Mapa desconocido", "image": None}
+    def map(self, map_id):
+        return self.maps.get(map_id) or UNKNOWN_MAP

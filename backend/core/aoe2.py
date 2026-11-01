@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from core.game_comments import LineBank
-from tools.aoe2 import Aoe2Error
+from tools.aoe2 import UNKNOWN_MAP, Aoe2Error
 from tools.games import normalize
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,9 +117,13 @@ class Aoe2Director:
         civ = self.files.civ(key) if self.files else {"name": key, "image": None}
         return {"name": civ["name"], "image": self._image(civ["image"])}
 
-    def _map(self, script):
-        found = self.files.map(script) if self.files else {"name": script, "image": None}
+    def _map(self, map_id):
+        found = self.files.map(map_id) if self.files else UNKNOWN_MAP
         return {"name": found["name"], "image": self._image(found["image"])}
+
+    def _map_key(self, row):
+        """Las de mapa desconocido se agrupan todas en una, con 0 y no None porque las claves se ordenan."""
+        return row["map_id"] if self.files and row["map_id"] in self.files.maps else 0
 
     def _rows(self, mode):
         rows = self.memory.aoe2_matches()
@@ -144,7 +148,7 @@ class Aoe2Director:
         delta = row["new_rating"] - row["old_rating"] if row["match_type"] in self._rated_types() and row["new_rating"] and row["old_rating"] else None
         return {
             "id": row["id"], "day": when.date().isoformat(), "time": f"{when:%H:%M}", "mode": self.config["modes"].get(str(row["match_type"]), "Otro modo"),
-            "map": self._map(row["map"]), "civ": self._civ(row["civ"]), "won": row["won"], "delta": delta,
+            "map": self._map(row["map_id"]), "civ": self._civ(row["civ"]), "won": row["won"], "delta": delta,
             "rating": row["new_rating"] if delta is not None else None, "seconds": max(0, row["ended_at"] - row["started_at"]),
             "players": [{"alias": player["alias"], "civ": self._civ(player["civ"]), "team": player["team"], "won": player["won"], "me": player["id"] == self.config["profile_id"]} for player in row["players"]],
         }
@@ -162,7 +166,7 @@ class Aoe2Director:
         rows = self._rows(mode)
         everything = self.memory.aoe2_matches()
         civs = [{**item, **self._civ(item["key"])} for item in _group(rows, lambda row: row["civ"])]
-        maps = [{**item, **self._map(item["key"])} for item in _group(rows, lambda row: row["map"])]
+        maps = [{**item, **self._map(item["key"])} for item in _group(rows, self._map_key)]
         stats = self._stats()
         return {
             "available": True, "alias": stats["alias"], "ladders": self._ladders(everything), "mode": mode,
@@ -231,7 +235,7 @@ class Aoe2Director:
 
     def _map_list(self):
         rows = self._rows("all")
-        top = _group(rows, lambda row: row["map"])
+        top = _group(rows, self._map_key)
         names = ", ".join(f"{self._map(item['key'])['name']} ({item['games']})" for item in top[:TOP_CIVS])
         return {**self._line("maps", x=f"Donde más juegas: {names}. Son {len(rows)} partidas guardadas."), "widget": self._widget("maps")}
 

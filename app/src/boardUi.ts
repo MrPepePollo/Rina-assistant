@@ -223,7 +223,7 @@ interface Aoe2Art {
 }
 
 interface Aoe2Group extends Aoe2Art {
-  key: string;
+  key: string | number;
   games: number;
   wins: number;
   losses: number;

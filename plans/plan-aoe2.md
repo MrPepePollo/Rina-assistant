@@ -24,12 +24,13 @@ Una sección «AoE2» en el tablero con tu puntuación, tus civilizaciones y map
 | Petición | Uso |
 |---|---|
 | `getPersonalStat` con `profile_ids` | Puntuación, máxima, victorias, derrotas, racha y puesto por clasificación |
-| `getRecentMatchHistory` con `profile_ids` | Partidas: mapa, modo, civilización y equipo de cada jugador, resultado y puntuación antes y después |
+| `getRecentMatchHistory` con `profile_ids` | Partidas: mapa (en `options`), modo, civilización y equipo de cada jugador, resultado y puntuación antes y después |
 | `getAvailableLeaderboards` | Tabla de civilizaciones |
 
 ### Lo que se comprobó con datos reales
 
 - **El número de civilización no es su posición en `civilizations.json`.** Con esa lista, 29 de 30 civilizaciones salían mal. Con `races`, las 30 coinciden con aoe2companion; una se llama distinto en cada fuente, Indians y Hindustanis, y es la misma.
+- **`mapname` no es el mapa que se jugó.** En 26 de tus 42 partidas nombra otro. El real va dentro de `options`, en la clave 10, como el número del nombre del mapa en `maps.json` (`name_string_id`). Las partidas guardadas antes de esta corrección solo se reparan mientras la API las siga entregando; las demás aparecen como «Mapa desconocido».
 - **`races` no es continua:** van del 0 al 63 sin el 53 ni el 54, así que no se puede deducir por orden.
 - **El historial devuelve como máximo 10 partidas recientes por modo.** Tu perfil dio 42 partidas: 10 de cada modo clasificatorio y 2 personalizadas.
 - **Resultado:** `resulttype` 1 es victoria y 0 es derrota. Coincide con la subida o bajada de puntuación en tus 42 partidas.

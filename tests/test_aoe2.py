@@ -1,7 +1,9 @@
 """Pruebas de la sección de AoE2, con la API simulada y una carpeta de juego de mentira."""
 import asyncio
+import base64
 import datetime
 import json
+import zlib
 from pathlib import Path
 
 import httpx
@@ -13,12 +15,13 @@ from core.game_comments import valid_lines
 from core.orchestrator import Orchestrator
 from memory.store import MemoryStore
 from test_backend import FakeLlm, FakeVoice, GOOD, collect
-from tools.aoe2 import Aoe2Client, Aoe2Error, GameFiles, find_install, load_config, parse_match, parse_races, parse_stats
+from tools.aoe2 import Aoe2Client, Aoe2Error, GameFiles, find_install, load_config, parse_map_id, parse_match, parse_races, parse_stats
 from tools.media import MediaError, MediaStore
 
 ME = 11921169
 RIVAL = 42
 ROOT = Path(__file__).resolve().parents[1]
+ARABIA, NO_ICON, BLACK_FOREST = 10875, 1, 10878
 NOW = datetime.datetime(2026, 11, 1, 12, 0).astimezone()
 RACES = {"races": [{"id": 0, "name": "Armenians"}, {"id": 15, "name": "Franks"}, {"id": 21, "name": "Indians"}, {"id": 63, "name": "Danes"}]}
 STATS = {
@@ -32,9 +35,15 @@ STATS = {
 }
 
 
-def raw_match(match_id, civ=15, won=1, kind=7, start=1793000000, old=1000, new=1016, map_name="Arabia.rms"):
+def options_blob(map_id):
+    """Con la misma forma que manda la API: el mapa va entre otras opciones."""
+    pairs = b"".join(len(pair).to_bytes(4, "little") + pair for pair in (b"61:3", b"52:p/PKql1DlE==", f"10:{map_id}".encode(), b"58:10"))
+    return base64.b64encode(zlib.compress(b'"' + base64.b64encode(b"K" + pairs) + b'"\0')).decode()
+
+
+def raw_match(match_id, civ=15, won=1, kind=7, start=1793000000, old=1000, new=1016, map_id=ARABIA, map_name="Black_Forest.rms"):
     return {
-        "id": match_id, "mapname": map_name, "matchtype_id": kind, "startgametime": start, "completiontime": start + 1500,
+        "id": match_id, "mapname": map_name, "options": options_blob(map_id), "matchtype_id": kind, "startgametime": start, "completiontime": start + 1500,
         "matchhistoryreportresults": [
             {"profile_id": ME, "resulttype": won, "teamid": 0, "civilization_id": civ},
             {"profile_id": RIVAL, "resulttype": 1 - won if won in (0, 1) else won, "teamid": 1, "civilization_id": 21},
@@ -136,6 +145,17 @@ def test_match_translates_civ_result_and_rating():
     assert row["players"][1] == {"id": RIVAL, "alias": "Rival", "civ": "Indians", "team": 1, "won": 0}
 
 
+def test_map_comes_from_the_options_and_not_from_mapname():
+    row = parse_match(raw_match(9, map_id=BLACK_FOREST, map_name="fortified_clearing.rms"), ME, parse_races(RACES), {})
+    assert row["map_id"] == BLACK_FOREST
+
+
+@pytest.mark.parametrize("options", [None, "", "no es base64", base64.b64encode(b"no es zlib").decode(), base64.b64encode(zlib.compress(b'"AAAA"')).decode()])
+def test_unreadable_options_leave_the_map_unknown(options):
+    assert parse_map_id(options) is None
+    assert parse_match({**raw_match(9), "options": options}, ME, parse_races(RACES), {})["map_id"] is None
+
+
 def test_unknown_result_counts_as_neither_win_nor_loss():
     assert parse_match(raw_match(9, won=4), ME, parse_races(RACES), {})["won"] is None
 
@@ -167,15 +187,15 @@ def test_find_install_without_steam(tmp_path):
 def test_game_files_give_real_names_and_images(game):
     files = GameFiles(game)
     assert files.civ("Franks")["name"] == "Francos" and files.civ("Franks")["image"].name == "menu_techtree_franks.png"
-    assert files.map("arabia.RMS") == {"name": "Arabia", "image": files.map("Arabia.rms")["image"]}
-    assert files.map("Sin_Icono.rms")["image"] is None
+    assert files.map(ARABIA)["name"] == "Arabia" and files.map(ARABIA)["image"].name == "rm_arabia.png"
+    assert files.map(NO_ICON)["image"] is None
+    assert files.map(999)["name"] == files.map(None)["name"] == "Mapa desconocido"
 
 
-def test_without_the_game_names_come_from_the_api():
+def test_without_the_game_civs_use_the_api_name_and_maps_have_none():
     files = GameFiles(None)
     assert files.civ("Franks") == {"name": "Franks", "image": None}
-    assert files.map("Team_Islands.rms")["name"] == "Team Islands"
-    assert files.map("my map")["name"] == "my map"
+    assert files.map(ARABIA) == {"name": "Mapa desconocido", "image": None}
 
 
 def test_media_serves_registered_local_png_only(tmp_path):
@@ -206,6 +226,26 @@ def test_saved_matches_are_never_rewritten(tmp_path):
     assert memory.add_aoe2_matches([row]) == 1
     assert memory.add_aoe2_matches([{**row, "civ": "Otra"}]) == 0
     assert memory.aoe2_matches()[0]["civ"] == "Franks"
+
+
+def test_saved_match_only_gets_its_missing_map(tmp_path):
+    memory = MemoryStore(tmp_path / "rina.db")
+    row = parse_match(raw_match(1), ME, parse_races(RACES), {})
+    memory.add_aoe2_matches([{**row, "map_id": None}])
+    assert memory.add_aoe2_matches([{**row, "civ": "Otra"}]) == 0
+    assert (memory.aoe2_matches()[0]["map_id"], memory.aoe2_matches()[0]["civ"]) == (ARABIA, "Franks")
+    memory.add_aoe2_matches([{**row, "map_id": BLACK_FOREST}])
+    assert memory.aoe2_matches()[0]["map_id"] == ARABIA
+
+
+def test_database_without_the_map_column_is_upgraded(tmp_path):
+    path = tmp_path / "rina.db"
+    memory = MemoryStore(path)
+    memory.add_aoe2_matches([parse_match(raw_match(1), ME, parse_races(RACES), {})])
+    memory.db.execute("ALTER TABLE aoe2_matches DROP COLUMN map_id")
+    memory.db.commit()
+    memory.db.close()
+    assert MemoryStore(path).aoe2_matches()[0]["map_id"] is None
 
 
 def test_failed_sync_keeps_what_was_saved(tmp_path):
@@ -256,7 +296,7 @@ def test_view_queries_again_when_stale(tmp_path):
 
 
 def test_view_totals_by_civ_and_map(tmp_path, game):
-    matches = [raw_match(1, start=100), raw_match(2, won=0, start=200), raw_match(3, civ=21, start=300), raw_match(4, map_name="Sin_Icono.rms", start=400)]
+    matches = [raw_match(1, start=100), raw_match(2, won=0, start=200), raw_match(3, civ=21, start=300), raw_match(4, map_id=NO_ICON, start=400)]
     aoe2, _ = director(tmp_path, matches, game)
     data = run(viewed(aoe2))
     assert [(civ["name"], civ["games"], civ["wins"], civ["losses"], civ["rate"]) for civ in data["civs"]] == [("Francos", 3, 2, 1, 67), ("Indostaníes", 1, 1, 0, 100)]
@@ -264,6 +304,14 @@ def test_view_totals_by_civ_and_map(tmp_path, game):
     assert data["civs"][1]["image"] is None
     assert [item["games"] for item in data["maps"]] == [3, 1]
     assert data["since"] == 100
+
+
+def test_view_shows_the_map_played_and_groups_unknown_ones(tmp_path, game):
+    aoe2, _ = director(tmp_path, [raw_match(1, map_id=ARABIA, map_name="fortified_clearing.rms", start=100), raw_match(2, map_id=999, start=200)], game)
+    aoe2.memory.add_aoe2_matches([{**parse_match(raw_match(3, start=50), ME, parse_races(RACES), {}), "map_id": None}])
+    data = run(viewed(aoe2))
+    assert [match["map"]["name"] for match in data["matches"]] == ["Mapa desconocido", "Arabia", "Mapa desconocido"]
+    assert [(item["name"], item["games"]) for item in data["maps"]] == [("Mapa desconocido", 2), ("Arabia", 1)]
 
 
 def test_filters_separate_modes_and_custom_games(tmp_path):

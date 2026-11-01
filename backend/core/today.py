@@ -25,8 +25,8 @@ UPCOMING_RELEASES = 3
 
 
 class TodayDirector:
-    def __init__(self, memory, sports=None, music=None, releases=None, seed=None, clock=None):
-        self.memory, self.sports, self.music, self.releases = memory, sports, music, releases
+    def __init__(self, memory, sports=None, music=None, releases=None, seed=None, clock=None, upcoming=None):
+        self.memory, self.sports, self.music, self.releases, self.upcoming = memory, sports, music, releases, upcoming
         self.lines = LineBank(json.loads((ROOT / "persona" / "avisos_hoy.json").read_text(encoding="utf-8")), seed)
         self.clock = clock or (lambda: datetime.datetime.now().astimezone())
 
@@ -91,6 +91,9 @@ class TodayDirector:
         if coming:
             first = coming[0]
             parts.append(f"{first['home']} contra {first['away']}, {'hoy' if first['day'] == data['today'] else 'mañana'} a las {first['time']}.")
+        mine = [row for row in data["upcoming"]["anime"] if row["followed"]]
+        if mine:
+            parts.append(f"Hoy sale {mine[0]['title']}, a las {mine[0]['time']}.")
         count = len(data["todos"])
         parts.append("No tienes pendientes." if not count else "Tienes 1 pendiente." if count == 1 else f"Tienes {count} pendientes.")
         if data["played"]:
@@ -104,7 +107,8 @@ class TodayDirector:
         today = now.date()
         yesterday = today - datetime.timedelta(days=1)
         return {"today": today.isoformat(), "todos": self.memory.todos(), "matches": await self._matches(today), "race": await self._race(now), "song": await self._song(),
-                "played": self.memory.play_totals(yesterday, yesterday), "releases": self._releases()}
+                "played": self.memory.play_totals(yesterday, yesterday), "releases": self._releases(),
+                "upcoming": self.upcoming.today_view() if self.upcoming else {"anime": [], "games": [], "deals": []}}
 
     async def _matches(self, today):
         if self.sports is None or self.sports.client is None:

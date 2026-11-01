@@ -693,6 +693,30 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - [x] **Sección «AoE2»:** puntuación, civilizaciones, mapas, partidas y evolución, con logos y nombres reales del juego.
 - [x] **Solo análisis:** usa la API pública del juego y lee sus archivos; no modifica nada ni interviene en la partida.
 
+### Fase C3 — Lo que viene: anime, calendario de juegos y ofertas
+
+**Pedido de Sebas (2026-11-01):** calendario de próximos lanzamientos, descuentos de juegos, estrenos de la temporada con el día de cada capítulo, y las próximas temporadas.
+
+**Estado:** construida el 2026-11-01 en la rama `claude/calendario-estrenos`. Comprobada contra AniList, Steam y CheapShark reales, y los widgets en el navegador con esos datos. **Falta** que Sebas la pruebe en la app, y oír un aviso real de capítulo o de descuento: los avisos solo se probaron con respuestas simuladas.
+
+- [x] **Anime:** semana día a día y temporadas actual y próximas, con la hora en su zona (`backend/tools/anime.py`, `backend/core/upcoming.py`).
+- [x] **Calendario de juegos:** listas de próximos y más deseados de Steam, más Wikipedia si tiene contacto (`backend/tools/game_stores.py`).
+- [x] **Ofertas:** biblioteca y lista de deseos propia, por voz y en el widget, con precios de Steam en soles y otras tiendas de CheapShark.
+- [x] **Recordatorios:** `sigue X` y `deja de seguir X` para anime y juegos. Los lanzamientos reutilizan `ReleaseTracker`, sin duplicarlo: el calendario solo le entrega la fecha y evita gastar Claude.
+- [x] **Avisos:** van a la cola `notices` y pasan por `InitiativeDirector`, igual que los de deportes: nunca en silencio ni en partida.
+- [x] **Tablero:** widget Anime, pestañas Calendario y Ofertas en Juegos, y lo más cercano en Hoy. Imágenes en huecos fijos, filas vacías del mismo alto al cargar, y sin redibujar si los datos no cambian.
+- [x] **Caché en disco** (`backend/tools/feeds.py`): el tablero abre con lo último, renueva por detrás y sobrevive a un reinicio y a una fuente caída.
+
+**Decisiones:**
+
+- **IsThereAnyDeal, descartado:** exige clave (403 comprobado) y CheapShark da otras tiendas y mínimo histórico sin ella.
+- **Wikipedia, apagada por defecto:** bloqueó el cliente (403) y su política exige un contacto real en el `User-Agent`. No se disfraza de navegador ni se inventa un contacto, y el de Sebas no se envía sin que lo decida: lo pone él en `wikipedia_contact`, en `config/upcoming.json`. Por eso esa parte solo se probó con respuestas simuladas, a partir de filas reales de la página.
+- **Solo la lista de deseos avisa de descuentos:** lo de la biblioteca ya es suyo. Se ve en el widget, sin interrumpir.
+- **Sus gustos solo sugieren:** Rina menciona que hay temporada de Black Clover, pero no sigue nada sin que lo pida.
+- **Una sola duda:** «sigue X» pregunta si es anime o juego solo cuando los dos se llaman exactamente así. En otro caso elige, y el subtítulo dice el título elegido.
+
+**Límites:** los del [README](../README.md#anime-calendario-de-juegos-y-ofertas).
+
 ### Fase D — Más presencia y personaje
 
 - [x] **Movimiento propio del cuerpo** (`app/src/motion.ts`): reposo, gestos, estados, saludo y celebración, sin VMD de terceros ni rig nuevo: el PMX ya trae esqueleto, IK y física. Construido el 2026-10-31 y medido en los dos trajes; **falta que Sebas lo vea en la app real.**

@@ -67,7 +67,8 @@ class ReleaseTracker:
             return self.follow(follow["a"] or follow["b"])
         return None
 
-    def follow(self, name):
+    def follow(self, name, date=None, source=None):
+        """Con `date` la fecha ya se sabe por un calendario público: no hace falta gastar una búsqueda de Claude."""
         name = " ".join(name.split())[:MAX_NAME_CHARS]
         if not name:
             return self._line("follow_none")
@@ -75,9 +76,12 @@ class ReleaseTracker:
         existing = self._find(name)
         if existing:
             return {**self._line("already", n=existing["name"]), "widget": widget}
-        item = {"id": normalize(name).replace(" ", "-"), "name": name, "date": None, "note": "", "sources": [], "checkedAt": None, "change": None}
+        item = {"id": normalize(name).replace(" ", "-"), "name": name, "date": date, "note": "", "sources": [], "checkedAt": None, "change": None}
+        if source:  # Lo mantiene al día el calendario: `apply_found` cambia la fecha y Rina avisa igual que siempre.
+            item.update(source=source, sources=source.get("sources", []), checkedAt=self.clock().isoformat(timespec="seconds"))
         self._save([*self.items(), item])
-        self._start_search(item["id"])
+        if not source:
+            self._start_search(item["id"])
         return {**self._line("following", n=name), "widget": widget}
 
     def stop(self, name):
@@ -111,6 +115,9 @@ class ReleaseTracker:
             return
         self._apply(item_id, date_text, note, sources)
 
+    def apply_found(self, item_id, date_text, sources):
+        self._apply(item_id, date_text, "", sources)
+
     def _apply(self, item_id, date_text, note, sources):
         """Solo una fecha válida cambia lo guardado: que hoy no aparezca no significa que la hayan quitado."""
         try:
@@ -135,6 +142,8 @@ class ReleaseTracker:
         soon = self.config.get("release_check_days_soon", 2)
         candidates = []
         for item in self.items():
+            if item.get("source"):
+                continue
             checked = datetime.datetime.fromisoformat(item["checkedAt"]).date() if item["checkedAt"] else None
             close = item["date"] and 0 <= (datetime.date.fromisoformat(item["date"]) - today).days <= 30
             released = item["date"] and datetime.date.fromisoformat(item["date"]) < today

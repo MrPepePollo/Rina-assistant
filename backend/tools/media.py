@@ -12,7 +12,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-TRUSTED_SUFFIXES = (".espncdn.com", ".googleusercontent.com", ".ggpht.com", ".ytimg.com", ".steamstatic.com")
+TRUSTED_SUFFIXES = (".espncdn.com", ".googleusercontent.com", ".ggpht.com", ".ytimg.com", ".steamstatic.com", ".anilist.co")
 ALLOWED_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
 MAX_BYTES = 3 * 1024 * 1024
 TIMEOUT_S = 8

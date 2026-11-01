@@ -60,7 +60,8 @@ export type Widget = { open: boolean; title: string } & (
   | { type: "practice"; ja: string; reading: string; romaji: string; es: string; level: number; heard: string | null; score: number | null;
       parts: { text: string; ok: boolean }[]; streak: number; mastered: number; total: number }
   | { type: "today" }
-  | { type: "games"; tab?: string }
+  | { type: "games"; tab?: string; month?: string }
+  | { type: "anime"; tab?: string; day?: string; season?: string }
   | { type: "sports"; league?: string; tab?: string }
   | { type: "aoe2"; tab?: string }
   | { type: "history"; query?: string; day?: string | null; page?: number }
@@ -79,7 +80,7 @@ interface TalkLine {
   capture: string | null;
 }
 
-type MemoryView = "today" | "song" | "sports" | "aoe2" | "games" | "history" | "captures" | "memory";
+type MemoryView = "today" | "song" | "sports" | "aoe2" | "games" | "anime" | "history" | "captures" | "memory";
 
 interface TodayData {
   today: string;
@@ -89,6 +90,78 @@ interface TodayData {
   song: SongState | null;
   played: { name: string; seconds: number }[];
   releases: { name: string; date: string | null; days: number | null }[];
+  upcoming: {
+    anime: { title: string; episode: number; time: string; followed: boolean; image: string | null }[];
+    games: { name: string; day: string; image: string | null }[];
+    deals: { name: string; price: string; percent: number }[];
+  };
+}
+
+interface AnimeRow {
+  id: number;
+  title: string;
+  image: string | null;
+  format: string | null;
+  episodes: number | null;
+  score: number | null;
+  url: string | null;
+  status: string | null;
+  start: string;
+  followed: boolean;
+  interest: boolean;
+  next: { episode: number; day: string; time: string; weekday: number; days: number } | null;
+  episode?: number;
+  time?: string;
+  premiere?: boolean;
+  finale?: boolean;
+  aired?: boolean;
+}
+
+interface AnimeData {
+  tab: string;
+  error?: boolean;
+  days?: { day: string; count: number; mine: number; premieres: number }[];
+  seasons?: { key: string; name: string; months: string; current: boolean }[];
+  selected?: string;
+  total?: number;
+  rows?: AnimeRow[];
+  suggested?: AnimeRow[];
+}
+
+interface CalendarRow {
+  id: string;
+  name: string;
+  day: string | null;
+  label: string | null;
+  platforms: string[];
+  url: string | null;
+  image: string | null;
+  notable: boolean;
+  following: boolean;
+}
+
+interface DealRow {
+  id: string;
+  name: string;
+  url: string;
+  image: string | null;
+  percent: number;
+  price: string | null;
+  old: string | null;
+  best?: { store: string; price: number; retail: number; lowest: number; atLowest: boolean; url: string } | null;
+}
+
+interface StoreData {
+  tab: string;
+  error?: boolean;
+  months?: { key: string; label: string; count: number }[];
+  selected?: string | null;
+  wikipedia?: boolean;
+  rows?: CalendarRow[];
+  undated?: CalendarRow[];
+  wish?: DealRow[];
+  library?: DealRow[];
+  featured?: DealRow[];
 }
 
 interface GamesData {
@@ -273,8 +346,14 @@ const SPORT_TABS: Record<string, [string, string][]> = {
   league: [["table", "Tabla"], ["leaders", "Líderes"], ["matches", "Partidos"], ["news", "Noticias"]],
 };
 const NEWS_TIMEOUT_MS = 200000;
+const UPCOMING_TIMEOUT_MS = 20000;
+const SKELETON_ROWS = 6;
+const WEEKDAYS_SHORT = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+const UNDATED = "undated";
+const ANIME_TABS: [string, string][] = [["week", "Semana"], ["seasons", "Temporadas"], ["follow", "Sigo"]];
+const GAME_TABS: [string, string][] = [["stats", "Mis partidas"], ["calendar", "Calendario"], ["deals", "Ofertas"], ["releases", "Vigilados"]];
 
-const SUGGESTIONS = ["¿Qué partidos hay hoy de la Premier?", "¿Cuándo sale GTA 6?", "¿Qué noticias hay de Age of Empires?", "¿Qué suena?"];
+const SUGGESTIONS = ["¿Qué anime sale hoy?", "¿Qué juegos salen este mes?", "Ofertas de mis juegos", "¿Qué partidos hay hoy de la Premier?"];
 const MAX_HISTORY = 30;
 const OPEN_MS = 460;
 const CLOSE_MS = 220;
@@ -285,6 +364,7 @@ const MEMORY_WIDGETS: { type: MemoryView; title: string }[] = [
   { type: "sports", title: "Deportes" },
   { type: "aoe2", title: "AoE2" },
   { type: "games", title: "Juegos" },
+  { type: "anime", title: "Anime" },
   { type: "history", title: "Historial" },
   { type: "captures", title: "Lo que vi" },
   { type: "memory", title: "Memoria" },
@@ -391,6 +471,7 @@ export class RinaBoard {
   // Lo que un widget tiene en marcha: se detiene al cambiar de widget o cerrar.
   private running: (() => void)[] = [];
   private readonly expanded = new Set<string>();
+  private readonly upcomingSeen = new Map<string, string>();
   private songView: ((song: SongState | null) => void) | null = null;
   private memorySeq = 0;
   private memoryView: ((data: unknown) => void) | null = null;
@@ -749,6 +830,9 @@ export class RinaBoard {
         break;
       case "games":
         this.renderGames(root, widget);
+        break;
+      case "anime":
+        this.renderAnime(root, widget);
         break;
       case "sports":
         this.renderSports(root, widget);
@@ -1347,6 +1431,9 @@ export class RinaBoard {
       rows("Ayer jugaste", data.played.map((game) => [game.name, minutesLabel(game.seconds)] as [string, string]));
       rows("Próxima carrera", data.race ? [[data.race.name, `${dayLabel(data.race.day)} · ${data.race.time}`]] : []);
       rows("Lanzamientos", data.releases.map((release) => [release.name, release.days === 0 ? "Hoy" : release.days === 1 ? "Mañana" : `En ${release.days} días`] as [string, string]));
+      this.todayArt(right, "Anime de hoy", data.upcoming.anime.map((row) => ({ image: row.image, text: row.title, value: `Cap. ${row.episode} · ${row.time}` })), "anime");
+      this.todayArt(right, "Esta semana salen", data.upcoming.games.map((row) => ({ image: row.image, text: row.name, value: dayLabel(row.day) })), "games");
+      rows("Ofertas", data.upcoming.deals.map((deal) => [deal.name, `-${deal.percent} % · ${deal.price}`] as [string, string]));
       if (!right.childElementCount) right.append(element("h3", "sport-group", "Hoy"), element("p", "memory-empty", "Sin novedades."));
       grid.append(left, right);
       nodes.push(grid);
@@ -1356,13 +1443,290 @@ export class RinaBoard {
     load();
   }
 
+  private todayArt(box: HTMLElement, title: string, entries: { image: string | null; text: string; value: string }[], icon: string): void {
+    if (!entries.length) return;
+    const list = element("ul", "memory-rows");
+    for (const entry of entries) {
+      const item = element("li", "today-art");
+      item.append(this.artBox(entry.image, 26, 26, entry.text, icon), element("p", undefined, entry.text), element("span", "memory-value", entry.value));
+      list.append(item);
+    }
+    box.append(element("h3", "sport-group", title), list);
+  }
+
+  // Lo que viene: anime, calendario de juegos y ofertas
+
+  /** Filas vacías del mismo alto que las reales: lo que llega ocupa su sitio sin empujar nada. */
+  private skeleton(width: number, height: number): HTMLElement {
+    const list = element("ul", "memory-rows upcoming-skeleton");
+    list.setAttribute("aria-label", "Cargando");
+    for (let index = 0; index < SKELETON_ROWS; index += 1) {
+      const item = element("li");
+      const box = element("div", "art-box");
+      box.style.width = `${width}px`;
+      box.style.height = `${height}px`;
+      item.append(box);
+      list.append(item);
+    }
+    return list;
+  }
+
+  /** Una consulta con lo último visto al instante. Si lo que llega es igual no se redibuja, y nada parpadea. */
+  private upcomingLoader<T extends { error?: boolean }>(message: Record<string, unknown>, key: string, body: HTMLElement, placeholder: () => HTMLElement, paint: (data: T) => void, retry: () => void): void {
+    const seen = this.upcomingSeen.get(key);
+    if (seen) paint(JSON.parse(seen) as T);
+    else body.replaceChildren(placeholder());
+    this.serverRequest<T>(message, (data) => {
+      const text = JSON.stringify(data);
+      if (data.error) {
+        if (seen) return; // Se queda lo último conseguido: mejor que un error.
+        const again = element("button", "led-button", "Reintentar");
+        again.type = "button";
+        again.addEventListener("click", retry);
+        body.replaceChildren(element("p", "memory-empty", "No pude consultarlo ahora."), again);
+        return;
+      }
+      this.upcomingSeen.set(key, text);
+      if (text !== seen) paint(data);
+    }, body, UPCOMING_TIMEOUT_MS);
+  }
+
+  private tabButtons(tabs: HTMLElement, items: [string, string][], current: string, choose: (id: string) => void): void {
+    tabs.replaceChildren(...items.map(([id, label]) => {
+      const button = element("button", "sport-tab", label);
+      button.type = "button";
+      if (id === current) button.setAttribute("aria-current", "true");
+      button.addEventListener("click", () => choose(id));
+      return button;
+    }));
+  }
+
+  private starButton(on: boolean, name: string, toggle: () => void): HTMLButtonElement {
+    const button = element("button", "icon-button upcoming-star");
+    button.type = "button";
+    button.title = on ? "Dejar de seguir" : "Seguir";
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-label", `${on ? "Dejar de seguir" : "Seguir"}: ${name}`);
+    button.append(dotIcon(on ? "star" : "starOff", 2));
+    button.addEventListener("click", toggle);
+    return button;
+  }
+
+  private titleOf(text: string, url: string | null): HTMLElement {
+    const title = element("p", "upcoming-title");
+    title.title = text;
+    if (url) title.append(this.link(text, url));
+    else title.textContent = text;
+    return title;
+  }
+
+  private renderAnime(root: HTMLElement, widget: Extract<Widget, { type: "anime" }>): void {
+    const bar = element("div", "sport-bar");
+    const tabs = element("div", "sport-tabs");
+    const strip = element("div", "upcoming-strip");
+    const body = element("div", "sport-body");
+    bar.append(tabs, strip);
+    root.append(bar, body);
+    let tab = widget.tab ?? "week";
+    const load = (extra: Record<string, unknown> = {}): void => {
+      widget.tab = tab;
+      this.tabButtons(tabs, ANIME_TABS, tab, (id) => {
+        tab = id;
+        load();
+      });
+      const key = `anime|${tab}|${tab === "week" ? (widget.day ?? "") : tab === "seasons" ? (widget.season ?? "") : ""}`;
+      this.upcomingLoader<AnimeData>({ type: "upcoming", view: "anime", tab, day: widget.day, season: widget.season, ...extra }, key, body, () => this.skeleton(tab === "week" ? 38 : 58, tab === "week" ? 54 : 82), show, () => load());
+    };
+    const toggle = (row: AnimeRow) => () => load({ action: row.followed ? "anime_unfollow" : "anime_follow", target: row.id });
+    const show = (data: AnimeData): void => {
+      root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);
+      if (data.tab === "seasons") this.showSeasons(strip, body, widget, data, toggle, load);
+      else if (data.tab === "follow") this.showFollowed(strip, body, data, toggle);
+      else this.showWeek(strip, body, widget, data, toggle, load);
+    };
+    load();
+  }
+
+  private showWeek(strip: HTMLElement, body: HTMLElement, widget: Extract<Widget, { type: "anime" }>, data: AnimeData, toggle: (row: AnimeRow) => () => void, load: () => void): void {
+    strip.replaceChildren(...(data.days ?? []).map((entry) => {
+      const date = new Date(`${entry.day}T12:00:00`);
+      const cell = element("button", "day-cell");
+      cell.type = "button";
+      if (entry.day === data.selected) cell.setAttribute("aria-current", "true");
+      if (entry.mine) cell.classList.add("has-mine");
+      cell.setAttribute("aria-label", `${dayLabel(entry.day)}: ${entry.count} capítulos`);
+      cell.append(element("span", "day-name", WEEKDAYS[date.getDay()].slice(0, 3)), dotText(String(date.getDate()), { dot: 2, gap: 1 }), element("span", "day-count", String(entry.count)));
+      cell.addEventListener("click", () => {
+        widget.day = entry.day;
+        load();
+      });
+      return cell;
+    }));
+    const rows = data.rows ?? [];
+    const listOf = (entries: AnimeRow[]): HTMLElement => {
+      const list = element("ul", "memory-rows");
+      for (const row of entries) {
+        const item = element("li", `air-row${row.aired ? " is-aired" : ""}${row.followed ? " is-mine" : ""}`);
+        const info = element("div", "upcoming-info");
+        const meta = element("p", "meta", `Cap. ${row.episode}${row.episodes ? ` de ${row.episodes}` : ""}`);
+        if (row.premiere) meta.append(element("span", "upcoming-tag", "Estreno"));
+        if (row.finale) meta.append(element("span", "upcoming-tag", "Final"));
+        if (row.interest) meta.append(element("span", "upcoming-tag is-soft", "De tus gustos"));
+        info.append(this.titleOf(row.title, row.url), meta);
+        item.append(element("span", "air-time", row.time ?? ""), this.artBox(row.image, 38, 54, row.title, "anime"), info, this.starButton(row.followed, row.title, toggle(row)));
+        list.append(item);
+      }
+      return list;
+    };
+    // Lo que falta va primero: lo que ya salió queda plegado al final, sin quitarle sitio.
+    const coming = rows.filter((row) => !row.aired);
+    const aired = rows.filter((row) => row.aired);
+    const nodes: HTMLElement[] = coming.length ? [listOf(coming)] : [];
+    if (aired.length) {
+      const fold = element("details", "aired-fold");
+      fold.append(element("summary", undefined, `Ya salieron · ${aired.length}`), listOf(aired));
+      nodes.push(fold);
+    }
+    if (!rows.length) nodes.push(element("p", "memory-empty", "Ese día no veo capítulos."));
+    nodes.push(element("p", "credit", "Datos de AniList. Es la hora de emisión en Japón, en tu zona; en streaming puede salir más tarde."));
+    body.replaceChildren(...nodes);
+  }
+
+  private animeCard(row: AnimeRow, toggle: () => void): HTMLElement {
+    const card = element("li", `anime-card${row.followed ? " is-mine" : ""}`);
+    const info = element("div", "upcoming-info");
+    const when = row.next ? `${WEEKDAYS_SHORT[row.next.weekday]} ${row.next.time} · Cap. ${row.next.episode}` : row.status === "FINISHED" ? "Completa" : row.start;
+    const meta = element("p", "meta", when);
+    if (row.score) meta.append(element("span", "upcoming-tag is-soft", `${row.score}%`));
+    if (row.interest) meta.append(element("span", "upcoming-tag is-soft", "De tus gustos"));
+    info.append(this.titleOf(row.title, row.url), meta);
+    card.append(this.artBox(row.image, 58, 82, row.title, "anime"), info, this.starButton(row.followed, row.title, toggle));
+    return card;
+  }
+
+  private showSeasons(strip: HTMLElement, body: HTMLElement, widget: Extract<Widget, { type: "anime" }>, data: AnimeData, toggle: (row: AnimeRow) => () => void, load: () => void): void {
+    strip.replaceChildren(...(data.seasons ?? []).map((season) => {
+      const chip = element("button", "season-chip");
+      chip.type = "button";
+      if (season.key === data.selected) chip.setAttribute("aria-current", "true");
+      chip.append(element("span", undefined, season.name), element("small", undefined, season.months));
+      chip.addEventListener("click", () => {
+        widget.season = season.key;
+        load();
+      });
+      return chip;
+    }));
+    const rows = data.rows ?? [];
+    const cards = element("ul", "anime-cards");
+    cards.append(...rows.map((row) => this.animeCard(row, toggle(row))));
+    const note = element("p", "credit", `${rows.length < (data.total ?? 0) ? `Los ${rows.length} más esperados de ${data.total}. ` : ""}Datos de AniList. Las temporadas son las de Japón: el verano es de julio a septiembre.`);
+    body.replaceChildren(rows.length ? cards : element("p", "memory-empty", "Todavía no hay nada anunciado."), note);
+  }
+
+  private showFollowed(strip: HTMLElement, body: HTMLElement, data: AnimeData, toggle: (row: AnimeRow) => () => void): void {
+    strip.replaceChildren();
+    const nodes: HTMLElement[] = [];
+    const rows = data.rows ?? [];
+    if (rows.length) {
+      const cards = element("ul", "anime-cards");
+      cards.append(...rows.map((row) => this.animeCard(row, toggle(row))));
+      nodes.push(cards);
+    } else {
+      nodes.push(element("p", "memory-empty", "Aún no sigues ninguno. Dile a Rina «sigue…» o pulsa la estrella."));
+    }
+    if (data.suggested?.length) {
+      const cards = element("ul", "anime-cards");
+      cards.append(...data.suggested.map((row) => this.animeCard(row, toggle(row))));
+      nodes.push(element("h3", "sport-group", "Esta temporada, por tus gustos"), cards);
+    }
+    nodes.push(element("p", "credit", "Rina avisa el día de cada capítulo y un rato antes, salvo en silencio o en partida."));
+    body.replaceChildren(...nodes);
+  }
+
+  private showCalendar(strip: HTMLElement, body: HTMLElement, widget: Extract<Widget, { type: "games" }>, data: StoreData, load: (extra?: Record<string, unknown>) => void): void {
+    const undated = data.undated ?? [];
+    const months = data.months ?? [];
+    const picked = widget.month === UNDATED ? UNDATED : data.selected ?? (undated.length ? UNDATED : "");
+    const chip = (key: string, label: string, count: number): HTMLElement => {
+      const button = element("button", "season-chip");
+      button.type = "button";
+      if (key === picked) button.setAttribute("aria-current", "true");
+      button.append(element("span", undefined, label), element("small", undefined, String(count)));
+      button.addEventListener("click", () => {
+        widget.month = key;
+        load();
+      });
+      return button;
+    };
+    strip.replaceChildren(...months.map((month) => chip(month.key, month.label, month.count)), ...(undated.length ? [chip(UNDATED, "Sin fecha", undated.length)] : []));
+    const rows = picked === UNDATED ? undated : data.rows ?? [];
+    const list = element("ul", "memory-rows");
+    let lastDay = "";
+    for (const row of rows) {
+      const item = element("li", `calendar-row${row.following ? " is-mine" : ""}`);
+      const info = element("div", "upcoming-info");
+      const meta = element("p", "meta", row.platforms.join(" · "));
+      if (row.notable) meta.append(element("span", "upcoming-tag is-soft", "Destacado"));
+      info.append(this.titleOf(row.name, row.url), meta);
+      const day = row.day ?? "";
+      const stamp = element("div", "calendar-day");
+      if (day && day !== lastDay) {
+        const date = new Date(`${day}T12:00:00`);
+        stamp.append(dotText(String(date.getDate()), { dot: 2, gap: 1 }), element("span", undefined, WEEKDAYS[date.getDay()].slice(0, 3)));
+      } else if (!day && row.label) {
+        stamp.append(element("span", undefined, row.label));
+      }
+      lastDay = day;
+      item.append(stamp, this.artBox(row.image, 92, 44, row.name, "games"), info, this.starButton(row.following, row.name, () => load({ action: row.following ? "game_unfollow" : "game_follow", target: row.id })));
+      list.append(item);
+    }
+    const sources = data.wikipedia ? "Datos de Steam y Wikipedia." : "Datos de Steam: los juegos solo de consola, como GTA VI, no salen aquí. Vigílalos con «avísame cuando salga…».";
+    body.replaceChildren(rows.length ? list : element("p", "memory-empty", "No veo lanzamientos con fecha."), element("p", "credit", `${sources} La estrella avisa de la fecha y de los descuentos.`));
+  }
+
+  private dealRow(row: DealRow, remove?: () => void): HTMLElement {
+    const item = element("li", `deal-row${row.percent ? " is-deal" : ""}`);
+    const info = element("div", "upcoming-info");
+    const other = row.best && row.best.price < row.best.retail ? `${row.best.store}: $ ${row.best.price.toFixed(2)}` : "";
+    const meta = element("p", "meta", other);
+    if (row.best?.atLowest && other) meta.append(element("span", "upcoming-tag", "Mínimo histórico"));
+    info.append(this.titleOf(row.name, row.url), meta);
+    const price = element("div", "deal-price");
+    if (row.percent) price.append(dotText(`-${row.percent}%`, { dot: 2, gap: 1 }));
+    if (row.old) price.append(element("s", undefined, row.old));
+    price.append(element("span", undefined, row.price ?? "Sin precio"));
+    item.append(this.artBox(row.image, 92, 44, row.name, "games"), info, price);
+    if (remove) item.append(this.dangerButton("Quitar", "¿Seguro?", remove));
+    return item;
+  }
+
+  private showDeals(strip: HTMLElement, body: HTMLElement, data: StoreData, input: HTMLInputElement, load: (extra?: Record<string, unknown>) => void): void {
+    strip.replaceChildren();
+    const focused = document.activeElement === input;
+    const nodes: HTMLElement[] = [input];
+    const section = (title: string, rows: DealRow[] | undefined, removable: boolean): void => {
+      if (!rows?.length) return;
+      const list = element("ul", "memory-rows");
+      list.append(...rows.map((row) => this.dealRow(row, removable ? () => load({ action: "wish_remove", target: row.id }) : undefined)));
+      nodes.push(element("h3", "sport-group", title), list);
+    };
+    section("Lista de deseos", data.wish, true);
+    section("En tu biblioteca, ya los tienes", data.library, false);
+    section("Destacadas en Steam", data.featured, false);
+    if (!data.wish?.length) nodes.splice(1, 0, element("p", "memory-empty", "Tu lista de deseos está vacía. Escribe un juego o dile a Rina «añade… a mi lista de deseos»."));
+    nodes.push(element("p", "credit", "Precios de Steam en tu país. Las otras tiendas son de CheapShark, en dólares y al precio de EE. UU. Solo la lista de deseos te avisa."));
+    body.replaceChildren(...nodes);
+    if (focused) input.focus();
+  }
+
   // Juegos
 
   private renderGames(root: HTMLElement, widget: Extract<Widget, { type: "games" }>): void {
     const bar = element("div", "sport-bar");
     const tabs = element("div", "sport-tabs");
+    const strip = element("div", "upcoming-strip");
     const body = element("div", "sport-body");
-    bar.append(tabs);
+    bar.append(tabs, strip);
     root.append(bar, body);
     let tab = widget.tab ?? "stats";
     let refresh = 0;
@@ -1371,28 +1735,43 @@ export class RinaBoard {
     input.type = "text";
     input.placeholder = "Título que quieres vigilar…";
     input.setAttribute("aria-label", "Vigilar un lanzamiento");
+    const wishInput = element("input", "memory-input");
+    wishInput.type = "text";
+    wishInput.placeholder = "Añadir a tu lista de deseos…";
+    wishInput.setAttribute("aria-label", "Añadir a tu lista de deseos");
     const paintTabs = (): void => {
-      tabs.replaceChildren(...([["stats", "Mis partidas"], ["releases", "Lanzamientos"]] as const).map(([id, label]) => {
-        const button = element("button", "sport-tab", label);
-        button.type = "button";
-        if (id === tab) button.setAttribute("aria-current", "true");
-        button.addEventListener("click", () => {
-          tab = id;
-          widget.tab = id;
-          load();
-        });
-        return button;
-      }));
+      this.tabButtons(tabs, GAME_TABS, tab, (id) => {
+        tab = id;
+        widget.tab = id;
+        load();
+      });
     };
     const load = (extra: Record<string, unknown> = {}): void => {
       clearTimeout(refresh);
       paintTabs();
+      if (tab === "calendar" || tab === "deals") {
+        const month = tab === "calendar" && widget.month !== UNDATED ? widget.month : undefined;
+        this.upcomingLoader<StoreData>({ type: "upcoming", view: "games", tab, month, ...extra }, `games|${tab}|${tab === "calendar" ? (widget.month ?? "") : ""}`, body, () => this.skeleton(92, 44), showStore, () => load());
+        return;
+      }
+      strip.replaceChildren();
       this.serverRequest<GamesData>({ type: "today", view: "games", ...extra }, show, body, MEMORY_TIMEOUT_MS);
+    };
+    const showStore = (data: StoreData): void => {
+      if (data.tab === "deals") this.showDeals(strip, body, data, wishInput, load);
+      else this.showCalendar(strip, body, widget, data, load);
+      root.style.setProperty("--sport-bar", `${bar.offsetHeight}px`);
     };
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && input.value.trim()) {
         load({ action: "release_add", target: input.value });
         input.value = "";
+      }
+    });
+    wishInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && wishInput.value.trim()) {
+        load({ action: "wish_add", target: wishInput.value });
+        wishInput.value = "";
       }
     });
     const show = (data: GamesData): void => {

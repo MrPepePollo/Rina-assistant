@@ -16,6 +16,7 @@ from core.releases import ReleaseTracker
 from core.aoe2 import Aoe2Director
 from core.sports import SportsDirector
 from core.today import TodayDirector
+from core.upcoming import UpcomingDirector
 from core.game_comments import CommentBank
 from core.initiative import InitiativeDirector
 from core.games import GameDirector
@@ -69,7 +70,7 @@ MISHEARD_NAME = re.compile(r"^(?:irina|erina|arina|reina|lina)\s*[,:]", re.I)
 
 
 class Orchestrator:
-    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None, releases=None, aoe2=None):
+    def __init__(self, llm, voice, memory, history_messages, seed=None, commands=None, games=None, delegate=None, music=None, tablero=None, stt=None, initiative=None, recall=None, sports=None, releases=None, aoe2=None, upcoming=None):
         self.llm, self.voice, self.memory = llm, voice, memory
         self.history_messages = history_messages
         self.calls = load_board_calls()
@@ -98,7 +99,9 @@ class Orchestrator:
         self.sports.notices, self.sports.initiative = self.notices, self.initiative
         self.releases = releases or ReleaseTracker(memory, seed=seed)
         self.releases.notices, self.releases.initiative = self.notices, self.initiative
-        self.today = TodayDirector(memory, self.sports, self.music, self.releases, seed=seed)
+        self.upcoming = upcoming or UpcomingDirector(memory, releases=self.releases, games=self.games, seed=seed)
+        self.upcoming.notices, self.upcoming.initiative = self.notices, self.initiative
+        self.today = TodayDirector(memory, self.sports, self.music, self.releases, seed=seed, upcoming=self.upcoming)
         self.aoe2 = aoe2 or Aoe2Director(memory, seed=seed)
         self.apps = AppDirector(seed=seed)
         self.held = []
@@ -179,7 +182,7 @@ class Orchestrator:
     async def _direct(self, order, message_id):
         """Lo que atiende el código, sin modelo. Devuelve la respuesta, o None."""
         return self.initiative.respond(order) or await self.practice.respond(order) or await self.apps.respond(order) or (await self.tablero.respond(order) if BOARD_FIRST.search(order) else None) \
-            or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
+            or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or await self.upcoming.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
             or await self.music.respond(order) or await self.tablero.respond(order) or self.music.unclear(order)
 
     async def _several(self, orders, message_id):

@@ -1,0 +1,17 @@
+{
+  "country": "pe",
+  "wikipedia_contact": "",
+  "schedule_ttl_hours": 3,
+  "season_ttl_hours": 12,
+  "calendar_ttl_hours": 24,
+  "deals_ttl_hours": 6,
+  "season_pages": 2,
+  "season_rows": 60,
+  "min_popularity": 1000,
+  "reminder_minutes": 30,
+  "wishlist_max": 40,
+  "calendar_rows": 40,
+  "library_lookups": 5,
+  "interests": ["Gintama", "Black Clover", "Naruto", "Fullmetal Alchemist", "Love Live"],
+  "aliases": { "fmb": "Fullmetal Alchemist Brotherhood", "fma": "Fullmetal Alchemist", "fullmetal": "Fullmetal Alchemist" }
+}

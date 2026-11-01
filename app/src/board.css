@@ -785,6 +785,7 @@ body.listening .practice-talk {
 /* Hoy y Juegos */
 .widget-today,
 .widget-games,
+.widget-anime,
 .widget-song,
 .widget-aoe2 {
   animation: none;
@@ -1735,4 +1736,188 @@ body.board-closing .board-frame {
   display: block;
   height: 6px;
   background: var(--led);
+}
+/* Lo que viene: anime, calendario de juegos y ofertas */
+.upcoming-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.upcoming-strip:empty {
+  display: none;
+}
+.day-cell,
+.season-chip {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
+  padding: 3px 7px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--led-off);
+  border: 1px solid transparent;
+}
+.day-cell:hover,
+.season-chip:hover {
+  background: var(--led-soft);
+}
+.day-cell[aria-current="true"],
+.season-chip[aria-current="true"] {
+  color: var(--led);
+  background: var(--led-soft);
+  border-color: var(--led);
+}
+.day-cell.has-mine .day-name::after {
+  content: " ★";
+  color: var(--led);
+}
+.day-name,
+.day-count,
+.season-chip small {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.upcoming-info {
+  flex: 1;
+  min-width: 0;
+}
+.upcoming-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upcoming-title a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.upcoming-title a:hover {
+  color: var(--led);
+  text-decoration: underline;
+}
+.upcoming-tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 10px;
+  color: #fff;
+  background: var(--led);
+}
+.upcoming-tag.is-soft {
+  color: var(--led);
+  background: var(--led-soft);
+}
+.upcoming-star {
+  flex: none;
+}
+.upcoming-star[aria-pressed="false"] {
+  color: var(--ink-soft);
+}
+.memory-rows > li.air-row,
+.memory-rows > li.calendar-row,
+.memory-rows > li.deal-row,
+.memory-rows > li.today-art {
+  align-items: center;
+  gap: 8px;
+}
+.memory-rows > li.air-row {
+  min-height: 56px;
+}
+.air-time {
+  flex: none;
+  width: 44px;
+  font-size: 15px;
+  color: var(--led);
+}
+.air-row.is-aired .air-time,
+.air-row.is-aired .upcoming-title a {
+  color: var(--ink-soft);
+}
+.aired-fold {
+  margin-top: 6px;
+}
+.aired-fold summary {
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.aired-fold summary:hover {
+  color: var(--led);
+}
+.air-row.is-mine,
+.calendar-row.is-mine,
+.anime-card.is-mine {
+  background: var(--led-soft);
+}
+.memory-rows > li.calendar-row,
+.memory-rows > li.deal-row {
+  min-height: 46px;
+}
+.calendar-day {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 34px;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.deal-price {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  min-width: 74px;
+  font-size: 13px;
+}
+.deal-price s {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.deal-row.is-deal .deal-price span {
+  color: var(--led);
+}
+.today-grid > div {
+  min-width: 0;
+}
+.today-art p {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-art .memory-value {
+  flex: none;
+}
+.anime-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.anime-card {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 82px;
+  padding-right: 4px;
+  background: var(--led-off);
+}
+.anime-card .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.anime-card .upcoming-title {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.upcoming-skeleton .art-box {
+  opacity: 0.55;
 }

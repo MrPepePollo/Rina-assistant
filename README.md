@@ -17,7 +17,7 @@
 - **Conversa con personalidad propia:** responde con voz VOICEVOX sincronizada con la boca, y su cara cambia según lo que dice.
 - **No se queda parada:** respira, mira alrededor y hace gestos; al hablar, pensar o escuchar, su cuerpo lo acompaña.
 - **Te escucha:** pulsa para hablar con faster-whisper, sin guardar el audio.
-- **Rina-chan Board:** tu día, deportes, lanzamientos, noticias, reproductor de música, tus partidas de Age of Empires II y tu tiempo de juego, dibujados en una matriz de puntos.
+- **Rina-chan Board:** tu día, deportes, anime por día y temporada, calendario de juegos, ofertas, lanzamientos, noticias, reproductor de música, tus partidas de Age of Empires II y tu tiempo de juego, dibujados en una matriz de puntos.
 - **Acompaña tu día:** avisa cuando termina un comando largo, detecta tus partidas y libera la VRAM mientras juegas.
 - **Práctica de japonés:** repites frases y te dice qué sonidos entendió.
 - **Recuerda:** memoria en SQLite con resúmenes diarios, modo privado y borrado a petición.
@@ -291,6 +291,48 @@ El widget **Juegos** (`mis juegos`) muestra por juego el tiempo total, las parti
 `avísame cuando salga GTA 6` lo vigila: Rina avisa si cambia la fecha, la víspera y el mismo día, y consulta a Claude como mucho una vez al día. `deja de seguir GTA 6` lo quita.
 
 **Goles:** si Rina te avisó del partido o aceptaste el marcador, te dice los goles de tus equipos y el final. Apágalos con `no me avises de goles`.
+
+### Anime, calendario de juegos y ofertas
+
+Nada de esto gasta Claude ni Gemma, y ninguna de sus fuentes pide clave. Rina entiende el verbo y la referencia, no frases exactas.
+
+**Anime** (widget fijo en el menú, con datos de AniList):
+
+- `¿qué anime sale hoy?`, `qué capítulos salen el viernes`, `calendario de anime`: la semana día a día, con la hora de cada capítulo en tu zona. Lo que ya salió queda plegado al final.
+- `anime de esta temporada`, `estrenos del próximo invierno`, `qué se estrena en verano`: la temporada, con día y hora si está en emisión, o lo que se sepa de su estreno si solo está anunciada.
+- `¿cuándo sale el próximo capítulo de Black Clover?`: el día y la hora.
+- `sigue Black Clover` y `deja de seguir Black Clover`, o la estrella: te avisa el día de cada capítulo y 30 minutos antes.
+
+**Juegos** (pestañas **Calendario** y **Ofertas** del widget Juegos):
+
+- `¿qué juegos salen este mes?`, `juegos de diciembre`, `próximos lanzamientos`: el calendario por meses, más lo que aún no tiene día.
+- `sigue Football Manager 27`, o la estrella: si aún no sale, usa el seguimiento de lanzamientos de siempre, sin consultar a Claude porque la fecha ya está en el calendario. Si la fecha cambia, Rina lo avisa. Si tiene tienda, entra además en tu lista de deseos.
+- `ofertas de mis juegos`, `¿está en oferta Civilization VII?`, `cuánto cuesta Hades`: precios de Steam en soles.
+- `añade Hades a mi lista de deseos`, `avísame si baja Hades`: te avisa una vez por rebaja, y otra si baja más.
+
+Los avisos respetan el silencio y las partidas: si llegan en mal momento, se dicen después, ese mismo día. Lo más cercano aparece también en **Hoy**. El país, los intervalos de consulta y tus gustos están en `config/upcoming.json`, y la última respuesta de cada fuente, en `data/cache/feeds`, así que el tablero abre al momento y, si una fuente cae, muestra lo último que consiguió.
+
+**Fuentes elegidas:**
+
+| Fuente | Para qué | Clave | Por qué |
+| --- | --- | --- | --- |
+| AniList (GraphQL) | Anime | No | Da temporada y calendario exacto. Ahora limita a 30 consultas por minuto; Rina guarda cada respuesta horas. |
+| Búsqueda de la tienda de Steam | Calendario | No | Sus listas de próximos y de más deseados. No es una API documentada: si cambia, queda la caché. |
+| Tienda de Steam | Precios | No | Da el precio real en tu país, en soles. |
+| CheapShark | Otras tiendas y mínimo histórico | No | Cubre lo que aporta IsThereAnyDeal, sin clave. |
+| Wikipedia | Juegos que no están en Steam | No, pero **apagada** | Exige un contacto real en cada consulta. Actívala con `wikipedia_contact` en `config/upcoming.json`: una dirección o un correo tuyos. |
+
+IsThereAnyDeal se descartó porque exige clave (responde 403 sin ella) y CheapShark ya cubre esa necesidad.
+
+**Límites:**
+
+- Mientras Wikipedia siga apagada, el calendario no trae juegos solo de consola, como GTA VI. Para esos sigue valiendo `avísame cuando salga GTA 6`.
+- La hora de un anime es la de su emisión en Japón: en Crunchyroll u otra plataforma puede salir más tarde.
+- Las temporadas son las de Japón, por eso el widget muestra sus meses: el «verano» de AniList va de julio a septiembre, no es el de Lima.
+- Si sigues un anime y termina, su siguiente temporada no se sigue sola: AniList la trata como otra serie. Tendrás que pedirla.
+- Los precios de CheapShark están en dólares y son los de EE. UU.: orientan, pero no siempre valen en Perú, y a veces Steam Perú sale más barato.
+- Las ofertas de tu biblioteca se ven en el widget, pero no avisan, porque esos juegos ya son tuyos. No se revisan sus DLC.
+- Un juego de tu lista de deseos que no esté en Steam no se guarda: Rina no tiene de dónde sacar su precio.
 
 ## Registros y copias de seguridad
 

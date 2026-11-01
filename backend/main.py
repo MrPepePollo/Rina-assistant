@@ -31,6 +31,8 @@ from core.recall import RecallDirector
 from core.releases import ReleaseTracker
 from core.aoe2 import Aoe2Director
 from core.sports import SportsDirector
+from core.upcoming import UpcomingDirector
+from core.upcoming import load_config as load_upcoming_config
 from core.initiative import InitiativeDirector
 from core.music import MusicDirector
 from core.persona import character_prompt, load_board_calls
@@ -46,7 +48,10 @@ from tools.games import launch, load_catalog, scan_running
 from tools.music import PearClient, PearDenied, PearUnavailable
 from tools.presence import capture_screen, idle_seconds
 from tools.media import MediaError, MediaStore
+from tools.anime import AniListClient
 from tools.aoe2 import Aoe2Client, GameFiles, find_install
+from tools.feeds import FeedCache
+from tools.game_stores import GameStores
 from tools.sports import SportsClient
 from tts.voicevox import NO_STYLE, RINA_STYLE, VoicevoxClient
 
@@ -111,10 +116,14 @@ def build_orchestrator():
     aoe2_client = Aoe2Client()
     aoe2 = Aoe2Director(memory, aoe2_client, GameFiles(find_install(aoe2_client.config["steam_app"]), aoe2_client.config["language"]), media=media)
     sports = SportsClient()  # Un solo cliente: la caché de tablas y calendarios se comparte.
+    releases = ReleaseTracker(memory, delegate)
+    upcoming_config = load_upcoming_config()
+    upcoming = UpcomingDirector(memory, AniListClient(), GameStores(upcoming_config["country"], wiki_contact=upcoming_config["wikipedia_contact"]), releases, games, media, upcoming_config,
+                                FeedCache(os.environ.get("RINA_FEEDS", ROOT / "data" / "cache" / "feeds")))
     orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
                                 tablero=BoardDirector(sports, media=media), stt=stt,
                                 initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures),
-                                sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=ReleaseTracker(memory, delegate), aoe2=aoe2)
+                                sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=releases, aoe2=aoe2, upcoming=upcoming)
     orchestrator.apps.bot = bot
     if bot:
         bot.speak = orchestrator.voice.speak
@@ -178,10 +187,10 @@ async def watch_captures(orchestrator):
 
 
 async def watch_sports(orchestrator):
-    """Avisa de partidos y lanzamientos. Un fallo aquí no debe apagar los avisos del resto del día."""
+    """Avisa de partidos, lanzamientos, capítulos y ofertas. Un fallo aquí no debe apagar los avisos del resto del día."""
     await asyncio.sleep(SPORTS_FIRST_DELAY_S)
     while True:
-        for tick in (orchestrator.sports.tick, orchestrator.releases.tick):
+        for tick in (orchestrator.sports.tick, orchestrator.releases.tick, orchestrator.upcoming.tick):
             try:
                 await tick()
             except Exception as exc:
@@ -296,6 +305,7 @@ async def lifespan(app):
         await app.state.orchestrator.tablero.sports.close()
     if app.state.orchestrator.aoe2.client:
         await app.state.orchestrator.aoe2.client.close()
+    await app.state.orchestrator.upcoming.close()
     if getattr(app.state.orchestrator, "media", None):
         await app.state.orchestrator.media.close()
     await app.state.orchestrator.llm.close()
@@ -541,6 +551,20 @@ async def chat(socket: WebSocket):
         except (WebSocketDisconnect, RuntimeError):
             pass
 
+    async def send_upcoming(message):
+        """La primera consulta de una temporada tarda un poco. Una acción responde con la vista ya al día."""
+        try:
+            upcoming = orchestrator.upcoming
+            if message.get("action"):
+                await upcoming.act(message.get("action"), message.get("target"))
+            if message.get("view") == "anime":
+                data = await upcoming.anime_view(message.get("tab"), message.get("day"), message.get("season"))
+            else:
+                data = await upcoming.games_view(message.get("tab"), message.get("month"))
+            await socket.send_json({"type": "memory_data", "view": message.get("view"), "seq": message.get("seq"), "data": data})
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
     async def player_command(action, seconds):
         try:
             await socket.send_json({"type": "player_state", "song": await orchestrator.music.player(action, seconds)})
@@ -585,6 +609,8 @@ async def chat(socket: WebSocket):
                 in_background(refresh_widget(message.get("id"), message.get("spec")))
             elif message.get("type") == "today":
                 in_background(send_today(message))
+            elif message.get("type") == "upcoming":
+                in_background(send_upcoming(message))
             elif message.get("type") == "sports":
                 in_background(send_sports(message))
             elif message.get("type") == "music":

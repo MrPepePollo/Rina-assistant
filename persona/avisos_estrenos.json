@@ -1,0 +1,97 @@
+{
+  "anime_day": { "expression": "nikkorin", "lines": [
+    { "ja": "{p}は、{k}本あるよ。", "es": "{P}: {k} capítulos. {x}" },
+    { "ja": "{p}のアニメ、{k}本だよ。", "es": "{P} salen {k} capítulos. {x}" }
+  ] },
+  "anime_day_none": { "expression": "thinking", "lines": [
+    { "ja": "{p}は、ないみたい。", "es": "{P} no veo capítulos." }
+  ] },
+  "anime_week": { "expression": "nikkorin", "lines": [
+    { "ja": "今週のアニメ、ボードに出すね。", "es": "Esta semana salen {k} capítulos, con {e} estrenos. {x}" }
+  ] },
+  "season": { "expression": "wakuwaku", "lines": [
+    { "ja": "{s}のアニメ、{k}本だよ。", "es": "{N}: {k} animes en la lista. {x}" },
+    { "ja": "{s}は、{k}本あるよ。", "es": "En {N} veo {k} animes. {x}" }
+  ] },
+  "season_empty": { "expression": "thinking", "lines": [
+    { "ja": "{s}は、まだ発表が少ないよ。", "es": "De {N} todavía no hay nada anunciado." }
+  ] },
+  "episode": { "expression": "nikkorin", "lines": [
+    { "ja": "第{e}話は、{d}の{h}だよ。", "es": "El capítulo {e} de {n} sale {w} a las {c}." }
+  ] },
+  "not_airing": { "expression": "thinking", "lines": [
+    { "ja": "今は、放送の予定がないみたい。", "es": "{n} no tiene capítulos programados ahora." }
+  ] },
+  "anime_followed": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、見ておくね。新しい話が出る日に教えるよ。", "es": "Sigo {n}. Te aviso el día de cada capítulo y un rato antes." }
+  ] },
+  "anime_finished": { "expression": "thinking", "lines": [
+    { "ja": "それは、もう終わってるみたい。", "es": "{n} ya terminó y no veo otra temporada anunciada: no hay capítulos que avisar." }
+  ] },
+  "already": { "expression": "neutral", "lines": [
+    { "ja": "もう、見てるよ。", "es": "Ya sigo {n}." }
+  ] },
+  "stopped": { "expression": "neutral", "lines": [
+    { "ja": "わかった。もう、知らせないね。", "es": "Dejo de seguir {n}." }
+  ] },
+  "not_found": { "expression": "thinking", "lines": [
+    { "ja": "それは、見つからなかったよ。", "es": "No encontré «{n}»." }
+  ] },
+  "which": { "expression": "curious", "lines": [
+    { "ja": "アニメ？それともゲーム？", "es": "¿{n} el anime o el juego?" }
+  ] },
+  "game_followed": { "expression": "wakuwaku", "lines": [
+    { "ja": "うん、発売日を見ておくね。", "es": "Sigo {n}. Sale el {d}: te aviso la víspera, el mismo día y si baja de precio." }
+  ] },
+  "game_followed_nodate": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、見ておくね。日付が出たら教えるよ。", "es": "Sigo {n}. Aún no tiene día: te aviso cuando lo tenga y si baja de precio." }
+  ] },
+  "wish_added": { "expression": "nikkorin", "lines": [
+    { "ja": "うん、安くなったら教えるね。", "es": "{n} queda en tu lista de deseos. {x}" }
+  ] },
+  "wish_full": { "expression": "gaan", "lines": [
+    { "ja": "リストが、いっぱいだよ。", "es": "Tu lista de deseos está llena. Quita alguno primero." }
+  ] },
+  "deals": { "expression": "wakuwaku", "lines": [
+    { "ja": "安くなってるゲーム、{k}本あるよ。", "es": "{k} de tus juegos tienen descuento. {x}" }
+  ] },
+  "deals_none": { "expression": "neutral", "lines": [
+    { "ja": "今は、安くなってないみたい。", "es": "Ninguno de tus juegos tiene descuento ahora." }
+  ] },
+  "deal_of": { "expression": "wakuwaku", "lines": [
+    { "ja": "今、{p}パーセント引きだよ。", "es": "{n} está a {c}, con {p} % de descuento." }
+  ] },
+  "deal_of_none": { "expression": "neutral", "lines": [
+    { "ja": "今は、安くなってないよ。", "es": "{n} cuesta {c}, sin descuento." }
+  ] },
+  "games_month": { "expression": "wakuwaku", "lines": [
+    { "ja": "{p}のゲーム、ボードに出すね。", "es": "{P}: {k} juegos en el calendario. {x}" }
+  ] },
+  "games_none": { "expression": "thinking", "lines": [
+    { "ja": "{p}は、見つからなかったよ。", "es": "{P} no veo lanzamientos con día confirmado." }
+  ] },
+  "game_date": { "expression": "wakuwaku", "lines": [
+    { "ja": "カレンダーに、あったよ。", "es": "{n}: el {d}." }
+  ] },
+  "failed": { "expression": "gaan", "lines": [
+    { "ja": "ごめん、今は、調べられない。", "es": "Perdón, ahora no puedo consultarlo." }
+  ] },
+  "ep_today": { "expression": "wakuwaku", "lines": [
+    { "ja": "今日、新しい話が出るよ。第{e}話、{h}から。", "es": "Hoy sale el capítulo {e} de {n}, a las {c}." }
+  ] },
+  "ep_soon": { "expression": "bikkuri", "lines": [
+    { "ja": "もうすぐ、第{e}話だよ。", "es": "En {m} minutos sale el capítulo {e} de {n}." }
+  ] },
+  "ep_aired": { "expression": "nikkorin", "lines": [
+    { "ja": "今日の話、もう出てるよ。第{e}話。", "es": "Ya salió el capítulo {e} de {n}." }
+  ] },
+  "ep_many": { "expression": "wakuwaku", "lines": [
+    { "ja": "今日、見てるアニメが{k}本あるよ。", "es": "Hoy salen {k} de tus animes: {x}." }
+  ] },
+  "deal_notice": { "expression": "wakuwaku", "lines": [
+    { "ja": "欲しいって言ってたゲーム、{p}パーセント引きだよ。", "es": "{n} está a {c}, con {p} % de descuento." }
+  ] },
+  "deal_many": { "expression": "wakuwaku", "lines": [
+    { "ja": "欲しいゲーム、{k}本も安くなってるよ。", "es": "Tienen descuento {k} de tu lista de deseos: {x}." }
+  ] }
+}

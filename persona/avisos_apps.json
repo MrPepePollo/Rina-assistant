@@ -1,0 +1,43 @@
+{
+  "opened": { "expression": "nikkorin", "lines": [
+    { "ja": "ディスコード、開くね。", "es": "Abro Discord." },
+    { "ja": "うん。ディスコード、開くよ。", "es": "Va, abro Discord." }
+  ] },
+  "already_open": { "expression": "neutral", "lines": [
+    { "ja": "もう、開いてるよ。前に出すね。", "es": "Discord ya estaba abierto. Te lo traigo." }
+  ] },
+  "open_failed": { "expression": "shun", "lines": [
+    { "ja": "ごめん。ディスコード、開けなかった。", "es": "No pude abrir Discord." }
+  ] },
+  "closed": { "expression": "neutral", "lines": [
+    { "ja": "ディスコード、閉じたよ。", "es": "Cerré Discord." },
+    { "ja": "うん。閉じたよ。", "es": "Listo, Discord cerrado." }
+  ] },
+  "not_open": { "expression": "neutral", "lines": [
+    { "ja": "ディスコードは、開いてないよ。", "es": "Discord no estaba abierto." }
+  ] },
+  "close_failed": { "expression": "shun", "lines": [
+    { "ja": "ごめん。まだ、閉じてない。", "es": "No pude cerrar Discord: sigue abierto." }
+  ] },
+  "order_unknown": { "expression": "thinking", "lines": [
+    { "ja": "そこは、わからなかった。", "es": "No entendí «{o}»." }
+  ] },
+  "bot_joined": { "expression": "nikkorin", "lines": [
+    { "ja": "チャンネルに、入ったよ。", "es": "Entré a {c}. Lo que suena en Pear ya se oye ahí." }
+  ] },
+  "bot_already": { "expression": "neutral", "lines": [
+    { "ja": "もう、入ってるよ。", "es": "Ya estoy en el canal." }
+  ] },
+  "bot_left": { "expression": "neutral", "lines": [
+    { "ja": "チャンネルから、出たよ。", "es": "Salí del canal." }
+  ] },
+  "bot_not_in": { "expression": "neutral", "lines": [
+    { "ja": "チャンネルには、いないよ。", "es": "No estoy en el canal." }
+  ] },
+  "bot_failed": { "expression": "shun", "lines": [
+    { "ja": "ごめん。入れなかった。", "es": "No pude entrar al canal." }
+  ] },
+  "bot_missing": { "expression": "shun", "lines": [
+    { "ja": "ボットが、まだ準備できてないよ。", "es": "El bot de Discord no está configurado." }
+  ] }
+}

@@ -180,6 +180,8 @@ class MusicDirector:
         self.track = None
         self.last_volume = None
         self.guess = None
+        # Mientras el bot transmite, lo que suena lo piden también los amigos de Sebas: no son sus gustos.
+        self.is_broadcasting = lambda: False
 
     def _line(self, group, **values):
         line = self.lines.pick(group)
@@ -474,7 +476,7 @@ class MusicDirector:
     # Registro
 
     def logging_enabled(self):
-        return self.memory.get_setting("music_log") != "off" and not self.memory.private
+        return self.memory.get_setting("music_log") != "off" and not self.memory.private and not self.is_broadcasting()
 
     def tick(self, song, now=None):
         """Suma el tiempo realmente escuchado. Las pausas no cuentan y lo que se salta enseguida no se guarda."""

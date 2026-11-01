@@ -37,6 +37,7 @@ from core.persona import character_prompt, load_board_calls
 from core.summaries import DailySummary
 from core.widgets import BoardDirector
 from llm.ollama import OllamaClient
+from discord_bot.bot import build_bot, run_bot
 from memory.backups import BackupError, backup_database
 from memory.captures import CaptureStore
 from memory.store import MemoryStore
@@ -104,6 +105,9 @@ def build_orchestrator():
     delegate = Delegate(memory, claude, expressions, claude_config, character_prompt, media=media, capture=capture_screen, current_game=current_game, captures=captures)
     pear = PearClient(os.environ.get("RINA_PEAR_TOKEN", ROOT / "data" / "pear.token"))
     music = MusicDirector(memory, pear, media=media)
+    bot = build_bot(pear)
+    if bot:
+        music.is_broadcasting = lambda: bot.broadcasting
     aoe2_client = Aoe2Client()
     aoe2 = Aoe2Director(memory, aoe2_client, GameFiles(find_install(aoe2_client.config["steam_app"]), aoe2_client.config["language"]), media=media)
     sports = SportsClient()  # Un solo cliente: la caché de tablas y calendarios se comparte.
@@ -111,6 +115,9 @@ def build_orchestrator():
                                 tablero=BoardDirector(sports, media=media), stt=stt,
                                 initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures),
                                 sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=ReleaseTracker(memory, delegate), aoe2=aoe2)
+    orchestrator.apps.bot = bot
+    if bot:
+        bot.speak = orchestrator.voice.speak
     orchestrator.media = media
     orchestrator.summary = DailySummary(memory, claude, claude_config)
     return orchestrator
@@ -272,11 +279,16 @@ async def lifespan(app):
     app.state.token = load_token()
     watchers = [start_task(watch(app.state.orchestrator), watch.__name__)
                 for watch in (watch_games, watch_summaries, watch_music, watch_speech, watch_initiative, watch_backups, watch_captures, watch_sports, watch_aoe2, watch_banks)]
+    bot = app.state.orchestrator.apps.bot
+    if bot:
+        watchers.append(start_task(run_bot(bot), "discord"))
     LOG.info("Backend listo")
     yield
     LOG.info("Backend detenido")
     for watcher in watchers:
         watcher.cancel()
+    if bot:
+        await bot.close()
     await app.state.orchestrator.delegate.close()
     if app.state.orchestrator.music.client:
         await app.state.orchestrator.music.client.close()

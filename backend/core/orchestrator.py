@@ -8,6 +8,8 @@ import re
 import time
 import uuid
 
+from core.apps import AppDirector
+from core.compound import merge_replies, split_orders
 from core.delegate import Delegate
 from core.recall import RecallDirector
 from core.releases import ReleaseTracker
@@ -98,6 +100,7 @@ class Orchestrator:
         self.releases.notices, self.releases.initiative = self.notices, self.initiative
         self.today = TodayDirector(memory, self.sports, self.music, self.releases, seed=seed)
         self.aoe2 = aoe2 or Aoe2Director(memory, seed=seed)
+        self.apps = AppDirector(seed=seed)
         self.held = []
 
     def _remember(self, text, message_id):
@@ -173,6 +176,20 @@ class Orchestrator:
         if wav is not None:
             await send_bytes(wav)
 
+    async def _direct(self, order, message_id):
+        """Lo que atiende el código, sin modelo. Devuelve la respuesta, o None."""
+        return self.initiative.respond(order) or await self.practice.respond(order) or await self.apps.respond(order) or (await self.tablero.respond(order) if BOARD_FIRST.search(order) else None) \
+            or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
+            or await self.music.respond(order) or await self.tablero.respond(order) or self.music.unclear(order)
+
+    async def _several(self, orders, message_id):
+        """Una tras otra, en el orden dicho. La que nadie reconoce se dice: Gemma prometería algo que no pasa."""
+        replies = []
+        for order in orders:
+            reply = await self._direct(order, message_id)
+            replies.append(reply if reply and "recall" not in reply else self.apps.unknown(order))
+        return merge_replies(replies)
+
     async def handle(self, text, send_json, send_bytes):
         """Procesa un mensaje. Cancelar la tarea interrumpe la generación sin guardar la respuesta."""
         text = MISHEARD_NAME.sub("Rina,", clip_tail(redact(text.strip()), MAX_USER_CHARS), count=1)
@@ -185,9 +202,9 @@ class Orchestrator:
         self._remember(text, message_id)
 
         order = LEADING_FILLER.sub(lambda match: match["name"] or "", text, count=1)
-        direct = self.initiative.respond(order) or await self.practice.respond(order) or (await self.tablero.respond(order) if BOARD_FIRST.search(order) else None) \
-            or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
-            or await self.music.respond(order) or await self.tablero.respond(order) or self.music.unclear(order)
+        # En la práctica de japonés lo que se dice es una frase por repetir, no órdenes.
+        orders = None if self.practice.active else split_orders(order)
+        direct = await self._several(orders, message_id) if orders else await self._direct(order, message_id)
         recalled = direct if direct and "recall" in direct else None
         if direct and not recalled:
             await self._say_direct(direct, send_json, send_bytes)

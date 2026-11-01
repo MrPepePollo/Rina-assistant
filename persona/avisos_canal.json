@@ -1,0 +1,31 @@
+{
+  "join_morning": { "expression": "nikkorin", "lines": [
+    { "ja": "おはよう。璃奈、来たよ。", "es": "Buenos días. Ya llegó Rina." },
+    { "ja": "朝から、集まってる。音楽、流すね。", "es": "Reunidos desde temprano. Pongo música." }
+  ] },
+  "join_afternoon": { "expression": "wakuwaku", "lines": [
+    { "ja": "こんにちは。璃奈、来たよ。", "es": "Buenas tardes. Ya llegó Rina." },
+    { "ja": "午後の音楽、流すね。", "es": "Pongo la música de la tarde." }
+  ] },
+  "join_evening": { "expression": "wakuwaku", "lines": [
+    { "ja": "こんばんは。璃奈、来たよ。", "es": "Buenas noches. Ya llegó Rina." },
+    { "ja": "今夜は、何を聴く？", "es": "¿Qué escuchamos esta noche?" }
+  ] },
+  "join_late": { "expression": "bikkuri", "lines": [
+    { "ja": "こんな時間に、みんな、起きてるの？", "es": "¿Todos despiertos a esta hora?" },
+    { "ja": "夜ふかし、仲間だね。", "es": "Compañeros de desvelo." }
+  ] },
+  "leave_morning": { "expression": "nikkorin", "lines": [
+    { "ja": "じゃあ、またね。いい一日を。", "es": "Hasta luego. Que tengan buen día." }
+  ] },
+  "leave_afternoon": { "expression": "nikkorin", "lines": [
+    { "ja": "そろそろ、行くね。またね。", "es": "Ya me voy. Hasta luego." }
+  ] },
+  "leave_evening": { "expression": "teretere", "lines": [
+    { "ja": "今夜は、ここまで。またね。", "es": "Hasta aquí por esta noche. Nos vemos." }
+  ] },
+  "leave_late": { "expression": "shun", "lines": [
+    { "ja": "もう、遅いよ。みんな、寝てね。", "es": "Ya es tarde. Vayan a dormir." },
+    { "ja": "おやすみ。ちゃんと、寝てね。", "es": "Buenas noches. Duerman bien." }
+  ] }
+}

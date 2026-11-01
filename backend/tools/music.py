@@ -207,6 +207,9 @@ class PearClient:
     async def queue(self):
         return queue_songs(await self._call("GET", "/api/v1/queue"))
 
+    async def move(self, index, to_index):
+        await self._call("PATCH", f"/api/v1/queue/{index}", {"toIndex": to_index})
+
     async def jump(self, index, video_id):
         """Salta a una posición de la cola sin alterarla. Ojo: PATCH /queue/{índice} no es esto, sino mover una canción."""
         await self._call("PATCH", "/api/v1/queue", {"index": index})

@@ -712,11 +712,12 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 **Pedido de Sebas (2026-11-01):** calendario de próximos lanzamientos, descuentos de juegos, estrenos de la temporada con el día de cada capítulo, y las próximas temporadas.
 
-**Estado:** construida el 2026-11-01 en la rama `claude/calendario-estrenos`. Comprobada contra AniList, Steam y CheapShark reales, y los widgets en el navegador con esos datos. **Falta** que Sebas la pruebe en la app, y oír un aviso real de capítulo o de descuento: los avisos solo se probaron con respuestas simuladas.
+**Estado:** construida el 2026-11-01 en la rama `claude/calendario-estrenos`. Comprobada contra AniList, Steam y CheapShark reales, y los widgets en el navegador con esos datos. Unida a `main` y usada por Sebas, que dio su visto bueno al aspecto. Ya hubo un aviso real de descuento (PEAK, el 2026-11-01). **Falta** oír uno real de capítulo.
 
 - [x] **Anime:** semana día a día y temporadas actual y próximas, con la hora en su zona (`backend/tools/anime.py`, `backend/core/upcoming.py`).
 - [x] **Calendario de juegos:** listas de próximos y más deseados de Steam, más Wikipedia si tiene contacto (`backend/tools/game_stores.py`).
 - [x] **Ofertas:** biblioteca y lista de deseos propia, por voz y en el widget, con precios de Steam en soles y otras tiendas de CheapShark.
+- [x] **Añadir sin adivinar** (revisión de Sebas: «nba 2k 27» fallaba y la caja añadía sin avisar): Rina busca. Si es claro, lo añade y abre el tablero; si no, pregunta con opciones y se responde por voz o con un clic. La caja solo busca: añadir siempre es un clic sobre el juego que se ve.
 - [x] **Recordatorios:** `sigue X` y `deja de seguir X` para anime y juegos. Los lanzamientos reutilizan `ReleaseTracker`, sin duplicarlo: el calendario solo le entrega la fecha y evita gastar Claude.
 - [x] **Avisos:** van a la cola `notices` y pasan por `InitiativeDirector`, igual que los de deportes: nunca en silencio ni en partida.
 - [x] **Tablero:** widget Anime, pestañas Calendario y Ofertas en Juegos, y lo más cercano en Hoy. Imágenes en huecos fijos, filas vacías del mismo alto al cargar, y sin redibujar si los datos no cambian.

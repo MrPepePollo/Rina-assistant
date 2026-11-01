@@ -583,7 +583,7 @@ async def chat(socket: WebSocket):
             if message.get("view") == "anime":
                 data = await upcoming.anime_view(message.get("tab"), message.get("day"), message.get("season"))
             else:
-                data = await upcoming.games_view(message.get("tab"), message.get("month"))
+                data = await upcoming.games_view(message.get("tab"), message.get("month"), message.get("query"))
             await socket.send_json({"type": "memory_data", "view": message.get("view"), "seq": message.get("seq"), "data": data})
         except (WebSocketDisconnect, RuntimeError):
             pass

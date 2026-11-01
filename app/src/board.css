@@ -1921,3 +1921,25 @@ body.board-closing .board-frame {
 .upcoming-skeleton .art-box {
   opacity: 0.55;
 }
+.pick-panel {
+  padding: 6px 8px 8px;
+  margin: 6px 0;
+  background: var(--led-soft);
+  border: 1px solid var(--led);
+}
+.pick-panel .sport-group {
+  margin-top: 0;
+}
+.deal-row .upcoming-title {
+  flex: 1;
+  min-width: 0;
+}
+.deal-notice {
+  padding: 4px 8px;
+  margin: 4px 0;
+  color: var(--led);
+  background: var(--led-soft);
+}
+.deal-row.is-new {
+  background: var(--led-soft);
+}

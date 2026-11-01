@@ -49,6 +49,24 @@
   "wish_added": { "expression": "nikkorin", "lines": [
     { "ja": "うん、安くなったら教えるね。", "es": "{n} queda en tu lista de deseos. {x}" }
   ] },
+  "wish_not_found": { "expression": "thinking", "lines": [
+    { "ja": "お店で、見つからなかったよ。", "es": "No encontré «{n}» en Steam. Prueba a decirlo de otra forma o búscalo en Ofertas." }
+  ] },
+  "wish_which": { "expression": "curious", "lines": [
+    { "ja": "いくつか見つかったよ。どれかな。", "es": "Encontré varios para «{q}». ¿Cuál quieres? Dime «el primero», o elígelo en el tablero." }
+  ] },
+  "wish_which_again": { "expression": "curious", "lines": [
+    { "ja": "どれかな。", "es": "¿Cuál de la lista? Dime «el primero», «el segundo», o elígelo en el tablero." }
+  ] },
+  "wish_confirm": { "expression": "curious", "lines": [
+    { "ja": "これで、合ってる？", "es": "¿Es {n}? Dime sí o no, o elígelo en el tablero." }
+  ] },
+  "wish_cancelled": { "expression": "neutral", "lines": [
+    { "ja": "わかった。入れないね。", "es": "De acuerdo, no añado nada." }
+  ] },
+  "wish_already": { "expression": "neutral", "lines": [
+    { "ja": "もう、リストにあるよ。", "es": "{n} ya está en tu lista de deseos." }
+  ] },
   "wish_full": { "expression": "gaan", "lines": [
     { "ja": "リストが、いっぱいだよ。", "es": "Tu lista de deseos está llena. Quita alguno primero." }
   ] },

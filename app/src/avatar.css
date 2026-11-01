@@ -11,7 +11,7 @@
   transition: opacity 120ms steps(3), visibility 120ms;
 }
 body:hover #toolbar,
-#toolbar:focus-within {
+#toolbar:has(:focus-visible) {
   visibility: visible;
   opacity: 1;
 }

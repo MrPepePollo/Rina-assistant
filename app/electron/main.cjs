@@ -4,6 +4,7 @@ const { execFileSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { watchFullscreen } = require("./fullscreen.cjs");
 const { setupLogging } = require("./logs.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -146,6 +147,7 @@ function createWindow() {
     state.pinned = !state.pinned;
     win.setAlwaysOnTop(state.pinned);
     saveWindowState(state);
+    applyPresence();
     return publicState();
   });
   ipcMain.on("window:move", (_, dx, dy) => {
@@ -175,6 +177,7 @@ function createWindow() {
       if (!process.env.RINA_NO_SHAPE) win.setShape([{ x: 0, y: 0, width, height }]);
     }
     if (open) {
+      applyPresence();
       // Lo que se pide debe verse, aunque otra ventana tenga el foco. Al dejarlo, deja de estar encima.
       win.setAlwaysOnTop(true);
       win.moveTop();
@@ -184,22 +187,41 @@ function createWindow() {
       if (!process.env.RINA_NO_SHAPE) win.setShape([{ x: 0, y: 0, width: avatarBounds.width, height: avatarBounds.height }]);
       avatarBounds = null;
       win.setAlwaysOnTop(state.pinned);
+      applyPresence();
     }
     win.setResizable(false);
     return win.getBounds();
   });
-  // Modo juego. Al volver no toma el foco y recupera su lugar, que el gestor de ventanas puede olvidar.
-  ipcMain.on("window:present", (_, present, focus) => {
-    if (present && !win.isVisible()) {
+  // Modo juego y pantalla completa ajena. Al volver no toma el foco y recupera su lugar, que el gestor de ventanas puede olvidar.
+  let presentWanted = true;
+  let otherFullscreen = false;
+  // Pedirla a mano la muestra aunque haya un video; vale hasta que este deje la pantalla completa.
+  let shownOverFullscreen = false;
+  function applyPresence(focus) {
+    const covered = otherFullscreen && state.pinned && !avatarBounds && !shownOverFullscreen;
+    if (presentWanted && !covered && !win.isVisible()) {
       const bounds = win.getBounds();
       if (focus) win.show();
       else win.showInactive();
       win.setBounds(bounds);
       win.setAlwaysOnTop(state.pinned);
-    } else if (!present) {
+    } else if (!presentWanted || covered) {
       win.hide();
     }
+  }
+  ipcMain.on("window:present", (_, present, focus) => {
+    presentWanted = present;
+    if (present && focus) shownOverFullscreen = otherFullscreen;
+    applyPresence(focus);
   });
+  if (!SMOKE && !E2E) {
+    const stopWatching = watchFullscreen((active) => {
+      otherFullscreen = active;
+      shownOverFullscreen = false;
+      applyPresence();
+    });
+    app.on("will-quit", stopWatching);
+  }
   // Cambiar de ropa recarga la página: cada traje es un modelo PMX distinto.
   ipcMain.on("window:outfit", (_, requested) => {
     const outfit = requested === "toggle" ? (state.outfit === "uniforme" ? "tokimeki" : "uniforme") : requested;

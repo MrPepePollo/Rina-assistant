@@ -110,7 +110,8 @@ export class WindowShape {
   /** Se llama justo después de dibujar, mientras el lienzo conserva la imagen. */
   afterRender(now: number): void {
     // Sin esperar: un gesto no puede empezar con la silueta vieja, porque la máscara lo cortaría.
-    if (!this.active() || this.hovered) {
+    // `:hover` cubre el cursor que ya estaba encima al recargar: ahí nunca llega `mouseenter` y la máscara cortaría la barra.
+    if (!this.active() || this.hovered || document.documentElement.matches(":hover")) {
       this.sendWhole();
       return;
     }
@@ -120,7 +121,7 @@ export class WindowShape {
     if (this.buffer?.length !== width * height * 4) this.buffer = new Uint8Array(width * height * 4);
     this.gl.readPixels(0, 0, width, height, this.gl.RGBA, this.gl.UNSIGNED_BYTE, this.buffer);
     const rects = silhouette(this.buffer, width, height, width / window.innerWidth, window.innerWidth, window.innerHeight);
-    for (const id of ["subtitle", "composer"]) {
+    for (const id of ["subtitle", "composer", "toolbar"]) {
       const rect = visibleRect(document.getElementById(id));
       if (rect) rects.push(rect);
     }

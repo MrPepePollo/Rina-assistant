@@ -178,6 +178,8 @@ Di o escribe `modo práctica`. Rina dice una frase y aparece en el tablero con s
 
 ### Rina-chan Board
 
+Con «siempre visible» activo, Rina se oculta mientras otra ventana esté en pantalla completa y vuelve al salir. Para eso hace falta una extensión de GNOME: ejecuta `scripts/install_fullscreen_extension.sh` y vuelve a iniciar sesión. Pedirla con su icono o con `rina show` la muestra igualmente.
+
 Cuando pides información, Rina anuncia el tablero: la ventana se expande, el modelo se oculta y toda la interfaz pasa a mostrar los widgets. Abajo sigue el chat, y a un lado quedan los widgets recientes. Para volver con Rina, usa el botón o `Esc`.
 
 - `¿Qué partidos hay hoy de la Premier?`, `resultados de la Liga 1 ayer`, `partidos de la Champions`, `¿cómo va el Chelsea?`: marcadores en vivo desde ESPN, sin Claude. Pulsa un partido para ver goles y racha.

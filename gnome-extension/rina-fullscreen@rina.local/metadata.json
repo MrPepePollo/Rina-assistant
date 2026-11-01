@@ -1,0 +1,6 @@
+{
+  "uuid": "rina-fullscreen@rina.local",
+  "name": "Rina: pantalla completa",
+  "description": "Le avisa a Rina cuando una ventana está en pantalla completa, para que se oculte.",
+  "shell-version": ["51"]
+}

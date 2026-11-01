@@ -693,7 +693,7 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 - [x] **Sección «AoE2»:** puntuación, civilizaciones, mapas, partidas y evolución, con logos y nombres reales del juego.
 - [x] **Solo análisis:** usa la API pública del juego y lee sus archivos; no modifica nada ni interviene en la partida.
 
-### Fase C3 — Lo que viene: anime, calendario de juegos y ofertas
+### Fase C4 — Lo que viene: anime, calendario de juegos y ofertas
 
 **Pedido de Sebas (2026-11-01):** calendario de próximos lanzamientos, descuentos de juegos, estrenos de la temporada con el día de cada capítulo, y las próximas temporadas.
 

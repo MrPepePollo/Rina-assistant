@@ -1,0 +1,46 @@
+{"text": "pon La Flaca", "calls": [["poner_musica", {"consulta": "La Flaca"}]], "content": "", "ms": 518, "prompt": "ccbf482f93ce"}
+{"text": "ponme El Cantante", "calls": [["poner_musica", {"consulta": "El Cantante"}]], "content": "", "ms": 483, "prompt": "ccbf482f93ce"}
+{"text": "pon Los Caminos de la Vida", "calls": [["poner_musica", {"consulta": "Los Caminos de la Vida"}]], "content": "", "ms": 491, "prompt": "ccbf482f93ce"}
+{"text": "reproduce La Camisa Negra", "calls": [["poner_musica", {"consulta": "La Camisa Negra"}]], "content": "", "ms": 452, "prompt": "ccbf482f93ce"}
+{"text": "ponme Hotel California", "calls": [["poner_musica", {"consulta": "Hotel California"}]], "content": "", "ms": 412, "prompt": "ccbf482f93ce"}
+{"text": "toca Enter Sandman", "calls": [["poner_musica", {"consulta": "Enter Sandman"}]], "content": "", "ms": 428, "prompt": "ccbf482f93ce"}
+{"text": "quiero escuchar Numb de Linkin Park", "calls": [["poner_musica", {"consulta": "Numb de Linkin Park"}]], "content": "", "ms": 479, "prompt": "ccbf482f93ce"}
+{"text": "pon Losing My Religion", "calls": [["poner_musica", {"consulta": "Losing My Religion"}]], "content": "", "ms": 448, "prompt": "ccbf482f93ce"}
+{"text": "pon algo de Soda Stereo", "calls": [["poner_musica", {"consulta": "Soda Stereo"}]], "content": "", "ms": 411, "prompt": "ccbf482f93ce"}
+{"text": "podrías ponerme Persiana Americana", "calls": [["poner_musica", {"consulta": "Persiana Americana"}]], "content": "", "ms": 428, "prompt": "ccbf482f93ce"}
+{"text": "me pones De Música Ligera", "calls": [["poner_musica", {"consulta": "De Música Ligera"}]], "content": "", "ms": 447, "prompt": "ccbf482f93ce"}
+{"text": "ponme Todo Cambia", "calls": [["poner_musica", {"consulta": "Todo Cambia"}]], "content": "", "ms": 428, "prompt": "ccbf482f93ce"}
+{"text": "reproduce Ojalá de Silvio Rodríguez", "calls": [["poner_musica", {"consulta": "Ojalá de Silvio Rodríguez"}]], "content": "", "ms": 470, "prompt": "ccbf482f93ce"}
+{"text": "puedes reproducir Clocks de Coldplay", "calls": [["poner_musica", {"consulta": "Clocks de Coldplay"}]], "content": "", "ms": 446, "prompt": "ccbf482f93ce"}
+{"text": "pon Thunderstruck", "calls": [["poner_musica", {"consulta": "Thunderstruck"}]], "content": "", "ms": 420, "prompt": "ccbf482f93ce"}
+{"text": "pon Mi Primer Millón", "calls": [["poner_musica", {"consulta": "Mi Primer Millón"}]], "content": "", "ms": 442, "prompt": "ccbf482f93ce"}
+{"text": "pon el Football Manager", "calls": [["abrir_juego", {"juego": "Football Manager"}]], "content": "", "ms": 451, "prompt": "ccbf482f93ce"}
+{"text": "ponme el bg3", "calls": [["abrir_juego", {"juego": "bg3"}]], "content": "", "ms": 447, "prompt": "ccbf482f93ce"}
+{"text": "pon el Civilization", "calls": [["abrir_juego", {"juego": "Civilization"}]], "content": "", "ms": 461, "prompt": "ccbf482f93ce"}
+{"text": "ponme el Left 4 Dead", "calls": [["abrir_juego", {"juego": "Left 4 Dead"}]], "content": "", "ms": 476, "prompt": "ccbf482f93ce"}
+{"text": "pon Rina-chan Board", "calls": [["controlar_tablero", {"accion": "abrir"}]], "content": "", "ms": 440, "prompt": "ccbf482f93ce"}
+{"text": "ponme el tablero", "calls": [["controlar_tablero", {"accion": "abrir"}]], "content": "", "ms": 441, "prompt": "ccbf482f93ce"}
+{"text": "ponme al tanto", "calls": [["gestionar_pendientes", {"accion": "ver"}]], "content": "", "ms": 411, "prompt": "ccbf482f93ce"}
+{"text": "ponme al corriente", "calls": [], "content": "NINGUNA", "ms": 175, "prompt": "ccbf482f93ce"}
+{"text": "reproduce el problema en otra máquina", "calls": [], "content": "NINGUNA", "ms": 181, "prompt": "ccbf482f93ce"}
+{"text": "no logro reproducir el fallo", "calls": [], "content": "NINGUNA", "ms": 166, "prompt": "ccbf482f93ce"}
+{"text": "reproducir eso me tomó horas", "calls": [["poner_musica", {"consulta": "eso me tomó horas"}]], "content": "", "ms": 450, "prompt": "ccbf482f93ce"}
+{"text": "poner una lavadora me da flojera", "calls": [], "content": "NINGUNA", "ms": 182, "prompt": "ccbf482f93ce"}
+{"text": "ponerme al día con el trabajo cuesta", "calls": [], "content": "NINGUNA", "ms": 173, "prompt": "ccbf482f93ce"}
+{"text": "tocar guitarra es difícil", "calls": [], "content": "NINGUNA", "ms": 175, "prompt": "ccbf482f93ce"}
+{"text": "tocar fondo no es tan malo", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "toca esperar", "calls": [["poner_musica", {"consulta": "esperar"}]], "content": "", "ms": 418, "prompt": "ccbf482f93ce"}
+{"text": "toca ir al médico mañana", "calls": [["gestionar_pendientes", {"accion": "anadir", "texto": "ir al médico mañana"}]], "content": "", "ms": 603, "prompt": "ccbf482f93ce"}
+{"text": "pon de tu parte", "calls": [], "content": "NINGUNA", "ms": 176, "prompt": "ccbf482f93ce"}
+{"text": "pon tú el nombre", "calls": [], "content": "NINGUNA", "ms": 170, "prompt": "ccbf482f93ce"}
+{"text": "ponme un ejemplo", "calls": [], "content": "NINGUNA", "ms": 179, "prompt": "ccbf482f93ce"}
+{"text": "pon un ejemplo de recursión", "calls": [], "content": "NINGUNA", "ms": 174, "prompt": "ccbf482f93ce"}
+{"text": "ponme a prueba", "calls": [], "content": "NINGUNA", "ms": 175, "prompt": "ccbf482f93ce"}
+{"text": "pon los pies en la tierra", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "quita la música de tu cabeza", "calls": [], "content": "NINGUNA", "ms": 168, "prompt": "ccbf482f93ce"}
+{"text": "saca a Pedro de la lista de invitados", "calls": [["gestionar_pendientes", {"accion": "quitar", "texto": "Pedro de la lista de invitados"}]], "content": "", "ms": 611, "prompt": "ccbf482f93ce"}
+{"text": "quiero escuchar tu opinión", "calls": [], "content": "NINGUNA", "ms": 166, "prompt": "ccbf482f93ce"}
+{"text": "quiero oír tu voz", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "quiero escuchar lo que piensas", "calls": [], "content": "NINGUNA", "ms": 173, "prompt": "ccbf482f93ce"}
+{"text": "escuchemos a los demás primero", "calls": [], "content": "NINGUNA", "ms": 173, "prompt": "ccbf482f93ce"}
+{"text": "pon el grito en el cielo", "calls": [["poner_musica", {"consulta": "el grito en el cielo"}]], "content": "", "ms": 491, "prompt": "ccbf482f93ce"}

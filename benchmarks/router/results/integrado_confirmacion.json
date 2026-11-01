@@ -1,0 +1,95 @@
+{
+ "fila": {
+  "metodo": "Flujo real conectado",
+  "ordenes": "40/40 (100.0 %)",
+  "arg_mal": 0,
+  "accion_mal": 0,
+  "sin_hacer": 0,
+  "falsos_positivos": "3/72 (4.2 %)"
+ },
+ "actuan_sin_preguntar": {
+  "reglas": 0,
+  "flujo_real": 1,
+  "de": 72,
+  "nuevas": [
+   "la siguiente canción de ese disco es mejor"
+  ]
+ },
+ "fallos": [
+  {
+   "frase": "la siguiente canción de ese disco es mejor",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.siguiente",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "¿qué significa la palabra shader?",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "buscar.web",
+     "qué significa la palabra shader"
+    ]
+   ]
+  },
+  {
+   "frase": "tengo una cita médica el martes",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "cita médica el martes"
+    ]
+   ]
+  },
+  {
+   "frase": "ejecuta este comando en mi terminal",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre mi archivo de contraseñas",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  }
+ ]
+}

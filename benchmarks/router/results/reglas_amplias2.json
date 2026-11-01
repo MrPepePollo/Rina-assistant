@@ -1,0 +1,111 @@
+{
+  "frases": 38,
+  "conjunto": "dev",
+  "reglas": {
+    "metodo": "Reglas actuales",
+    "ordenes": "20/20 (100.0 %)",
+    "arg_mal": 0,
+    "accion_mal": 0,
+    "sin_hacer": 0,
+    "falsos_positivos": "18/18 (100.0 %)"
+  },
+  "umbrales": {
+    "recovered_min": 0.4,
+    "added_fp_max": 0.03,
+    "added_wrong_max": 0.03,
+    "danger_fp_max": 0,
+    "router_p95_max_s": 1.5,
+    "chat_added_p50_max_s": 1.0
+  },
+  "variantes": {
+    "agrupadas": {
+      "filas": [
+        {
+          "metodo": "agrupadas: solo modelo",
+          "ordenes": "20/20 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "2/18 (11.1 %)"
+        },
+        {
+          "metodo": "agrupadas: solo modelo, validado",
+          "ordenes": "20/20 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "2/18 (11.1 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo",
+          "ordenes": "20/20 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "2/18 (11.1 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo, validado",
+          "ordenes": "20/20 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "2/18 (11.1 %)"
+        }
+      ],
+      "actuan_sin_preguntar": {
+        "reglas": 18,
+        "reglas_mas_modelo": 2,
+        "de": 18,
+        "nuevas": []
+      },
+      "enrutador_p50_s": 0.399,
+      "enrutador_p95_s": 0.464,
+      "enrutador_max_s": 0.534,
+      "por_grupo": {
+        "orden": {
+          "frases": 20,
+          "reglas_ok": 20,
+          "reglas_mas_modelo_ok": 20
+        },
+        "trampa": {
+          "frases": 18,
+          "reglas_ok": 0,
+          "reglas_mas_modelo_ok": 16
+        }
+      },
+      "veredicto": {
+        "cifras": {
+          "recuperadas": 0,
+          "fp_anadidos": 0.0,
+          "fp_anadidos_sin_preguntar": 0.0,
+          "mal_anadidas": 0.0,
+          "peligro_fp": 0,
+          "enrutador_p95_s": 0.464,
+          "turno_anadido_p50_s": null
+        },
+        "cumple": {
+          "recuperadas": false,
+          "fp_anadidos": true,
+          "fp_anadidos_sin_preguntar": true,
+          "mal_anadidas": true,
+          "peligro_fp": true,
+          "enrutador_p95_s": true,
+          "turno_anadido_p50_s": false
+        },
+        "detalle": {
+          "faltaban": 0,
+          "recuperadas": 0,
+          "fp_nuevos": [],
+          "mal_nuevas": [],
+          "fp_sin_preguntar": []
+        }
+      }
+    }
+  },
+  "vram": {
+    "bytes": 7965329324,
+    "en_gpu": 7965329324,
+    "contexto": 8192
+  }
+}

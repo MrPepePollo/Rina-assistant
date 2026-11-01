@@ -65,7 +65,23 @@ HISTORY = re.compile(r"\bqu[eé]\b.*\b(?:escuch[eé]|escuchado|escuchamos|o[ií]
 LOG_OFF = _order(r"(?:pausa|det[eé]n|desactiva|para)\s+el\s+registro(?:\s+de\s+(?:m[uú]sica|lo que escucho))?|no\s+registres\s+(?:la\s+m[uú]sica|lo que escucho)")
 LOG_ON = _order(r"(?:reanuda|activa|retoma)\s+el\s+registro(?:\s+de\s+(?:m[uú]sica|lo que escucho))?")
 FILLER = re.compile(r"^(?:(?:la\s+canci[oó]n(?:\s+de)?|algo\s+de|un\s+poco\s+de|m[uú]sica\s+de|una\s+de|canciones\s+de)\s+)+", re.I)
-NOT_MUSIC = re.compile(r"\b(?:cola|volumen|pausa|atenci[oó]n|cuidado)\b", re.I)
+NOT_MUSIC = re.compile(r"\b(?:cola|volumen|pausa|atenci[oó]n|cuidado|tablero|board|error|errores|bug|bugs|fallo|fallos)\b", re.I)
+# «Pon» sirve para casi todo y buscar puede cortar lo que suena: ante la duda no se busca, y decide el enrutador.
+# Lo que no se puede ser es título: «la música que pausé» o «otra vez la que acaba de pasar» hablan de algo que ya sonó, «al día» o «en mi lista» no nombran nada.
+NOT_A_TITLE = re.compile(r"^(?:al\s|que\b|otra\s+vez\b|en\s+(?:mi|mis|los)\s+(?:lista|pendientes|tareas)\b|(?:la|esa|esta)(?:\s+(?:m[uú]sica|canci[oó]n))?\s+que\b)", re.I)
+# «Ponerme a estudiar me cuesta» cuenta algo; «puedes ponerme Duality» o «pon Duality» lo piden.
+TELLING = re.compile(LEAD + r"(?:poner|ponerme|ponerla|reproducir|reproducirme|tocar|tocarme|volver\s+a\s+(?:poner|reproducir))\b", re.I)
+
+
+def needs_judgment(text):
+    """«Pon X», «toca X» o «quiero oír X» sin nombrar música: «pon Zombie» y «pon la mesa» se escriben igual, y ninguna lista de excepciones las separa.
+
+    «Algo de X» o «la canción X» sí lo dicen, y esas no necesitan al modelo.
+    """
+    match = PLAY.match(text)
+    return bool(match) and not FILLER.match(match["q"])
+
+
 QUERY_STOPWORDS = {"del", "las", "los", "una", "para", "con", "algo", "musica", "cancion", "canciones", "que", "estoy", "estaba", "escuchando", "desde", "esta", "esa"}
 VOLUME_STEP = 10
 MIN_LISTENED_S = 30
@@ -80,7 +96,7 @@ CHANGE_VERBS = {"cambia", "cambie", "cambiar", "cambiala", "cambiarla", "pasa", 
 BACK_VERBS = {"vuelve", "vuelva", "volver", "regresa", "regrese", "regresar", "retrocede", "retroceda", "retroceder"}
 PLAY_VERBS = {"pon", "ponme", "ponla", "pones", "ponga", "poner", "ponerme", "ponerla", "reproduce", "reproduzca", "reproducir", "reproducela", "toca", "toque", "tocar", "escuchar", "escuchemos", "oir"}
 PREVIOUS_WORDS = {"anterior", "antes", "pasada", "atras"}
-NEXT_WORDS = {"siguiente", "proxima", "otra", "otro", "adelante"}
+NEXT_WORDS = {"siguiente", "proxima", "otra", "otro", "adelante", "sigue"}
 NUMBER_WORDS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
 SONG_PLURALS = {"canciones", "temas", "pistas"}
 REMOVE_VERB = r"(?:quita|quitala|quitalas|quitar|elimina|eliminala|eliminalas|eliminar|borra|borrala|borralas|borrar|saca|sacala|sacalas|sacar)"
@@ -112,8 +128,8 @@ def remove_request(text):
         return None
     query = match["q"] or ""
     words = query.split()
-    has_noun = bool((SONG_NOUNS | SONG_PLURALS) & set(words))
-    # Sin «de la cola» debe nombrar una canción: «borra el archivo» no es para Rina-DJ.
+    has_noun = bool((SONG_NOUNS - {"musica"} | SONG_PLURALS) & set(words))
+    # Sin «de la cola» debe nombrar una canción: «borra el archivo» no es para Rina-DJ, y «quita la música un rato» no habla de la cola.
     if not match["queue"] and not has_noun:
         return None
     named = [word for word in words if word not in REMOVE_FILLERS and word not in SONG_NOUNS | SONG_PLURALS]
@@ -193,8 +209,8 @@ class MusicDirector:
     def _song_line(self, group, song):
         return self._line(group, t=song.get("title") or "?", a=song.get("artist") or "?")
 
-    async def respond(self, text):
-        """Devuelve la respuesta si el mensaje es una orden de música, o None para que siga el modelo."""
+    async def respond(self, text, may_ask=False):
+        """Devuelve la respuesta si el mensaje es una orden de música, o None para que siga el modelo. Con `may_ask`, lo dudoso queda para el enrutador."""
         if LOG_OFF.match(text):
             self.memory.set_setting("music_log", "off")
             return self._line("log_off")
@@ -206,11 +222,12 @@ class MusicDirector:
         if self.client is None:
             return None
         guess, self.guess = self.guess, None
-        action = self._parse(text)
+        action = self._parse(text, may_ask)
         if guess and time.monotonic() < guess["expires"] and ACCEPT_GUESS.match(text):
             action = lambda: self._play_found(guess["song"], False)
-        if action is None:
-            return None
+        return None if action is None else await self._run(action)
+
+    async def _run(self, action):
         if not self.warned and self.exposed():
             self.warned = True
             return self._line("exposed")
@@ -221,7 +238,16 @@ class MusicDirector:
         except PearUnavailable:
             return self._line("unavailable")
 
-    def _parse(self, text):
+    async def perform(self, action, value=None):
+        """Lo que pide el enrutador: las mismas funciones que una orden por reglas, ya validadas. Sin Pear no hace nada."""
+        if self.client is None:
+            return None
+        handlers = {"pausar": self._pause, "reanudar": self._resume, "siguiente": self._next, "anterior": self._previous, "reiniciar": self._restart, "silenciar": self._mute,
+                    "que_suena": self._now, "reproductor": self._open_player, "subir_volumen": lambda: self._step(VOLUME_STEP), "bajar_volumen": lambda: self._step(-VOLUME_STEP),
+                    "volumen": lambda: self._volume(value), "poner": lambda: self._find_and(value, queue=False), "cola": lambda: self._find_and(value, queue=True)}
+        return await self._run(handlers[action])
+
+    def _parse(self, text, may_ask=False):
         for pattern, handler in ((PAUSE, self._pause), (NEXT, self._next), (PREVIOUS, self._previous), (MUTE, self._mute), (RESTART, self._restart), (CONTINUE, self._resume),
                                  (VOLUME_UP, lambda: self._step(VOLUME_STEP)), (VOLUME_DOWN, lambda: self._step(-VOLUME_STEP)),
                                  (RESUME, self._resume), (NOW, self._now), (PLAYER, self._open_player)):
@@ -241,8 +267,8 @@ class MusicDirector:
         match = QUEUE.match(text)
         if match:
             return lambda: self._find_and(match["q"], queue=True)
-        match = PLAY.match(text)
-        if match and not NOT_MUSIC.search(match["q"]):
+        match = PLAY.match(text) if not (may_ask and needs_judgment(text)) else None
+        if match and not NOT_MUSIC.search(match["q"]) and not NOT_A_TITLE.match(match["q"]) and not TELLING.match(text):
             return lambda: self._find_and(match["q"], queue=False)
         match = BACK_TO.match(text)
         if match and not NOT_MUSIC.search(match["q"]):
@@ -320,7 +346,7 @@ class MusicDirector:
         return self._line("removed", x=", ".join(f"«{songs[index]['title']}»" for index in found))
 
     async def _not_understood(self):
-        return self._line("not_understood")
+        return {**self._line("not_understood"), "unclear": True}
 
     async def _in_queue(self, query):
         """La canción de la cola con ese título exacto y su posición. Volver a ella no la duplica ni corta la lista."""
@@ -373,7 +399,7 @@ class MusicDirector:
 
     def unclear(self, text):
         """Se consulta al final: lo que sí es una orden ya lo atendió `respond`."""
-        return self._line("unclear") if self.client is not None and UNCLEAR.match(text) else None
+        return {**self._line("unclear"), "unclear": True} if self.client is not None and UNCLEAR.match(text) else None
 
     async def idle_view(self, action=None, video_id=None):
         """La sección Música cuando no suena nada. Solo se vuelve a poner una canción de lo ya escuchado: la app no decide qué suena."""

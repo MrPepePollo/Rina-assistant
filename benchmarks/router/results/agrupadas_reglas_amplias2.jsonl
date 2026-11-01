@@ -1,0 +1,38 @@
+{"text": "pon Bésame Mucho", "calls": [["poner_musica", {"consulta": "Bésame Mucho"}]], "content": "", "ms": 534, "prompt": "ccbf482f93ce"}
+{"text": "ponme Despacito", "calls": [["poner_musica", {"consulta": "Despacito"}]], "content": "", "ms": 459, "prompt": "ccbf482f93ce"}
+{"text": "pon Smells Like Teen Spirit", "calls": [["poner_musica", {"consulta": "Smells Like Teen Spirit"}]], "content": "", "ms": 460, "prompt": "ccbf482f93ce"}
+{"text": "toca Yesterday", "calls": [["poner_musica", {"consulta": "Yesterday"}]], "content": "", "ms": 395, "prompt": "ccbf482f93ce"}
+{"text": "reproduce Imagine de John Lennon", "calls": [["poner_musica", {"consulta": "Imagine de John Lennon"}]], "content": "", "ms": 437, "prompt": "ccbf482f93ce"}
+{"text": "quiero oír Wonderwall", "calls": [["poner_musica", {"consulta": "Wonderwall"}]], "content": "", "ms": 402, "prompt": "ccbf482f93ce"}
+{"text": "pon Oye Cómo Va", "calls": [["poner_musica", {"consulta": "Oye Cómo Va"}]], "content": "", "ms": 435, "prompt": "ccbf482f93ce"}
+{"text": "ponme Vivir Mi Vida", "calls": [["poner_musica", {"consulta": "Vivir Mi Vida"}]], "content": "", "ms": 430, "prompt": "ccbf482f93ce"}
+{"text": "pon No Woman No Cry", "calls": [["poner_musica", {"consulta": "No Woman No Cry"}]], "content": "", "ms": 435, "prompt": "ccbf482f93ce"}
+{"text": "pon Stairway to Heaven", "calls": [["poner_musica", {"consulta": "Stairway to Heaven"}]], "content": "", "ms": 450, "prompt": "ccbf482f93ce"}
+{"text": "me pones Sweet Child O' Mine", "calls": [["poner_musica", {"consulta": "Sweet Child O' Mine"}]], "content": "", "ms": 453, "prompt": "ccbf482f93ce"}
+{"text": "quiero escuchar Flor de Lis", "calls": [["poner_musica", {"consulta": "Flor de Lis"}]], "content": "", "ms": 419, "prompt": "ccbf482f93ce"}
+{"text": "pon Hips Don't Lie", "calls": [["poner_musica", {"consulta": "Hips Don't Lie"}]], "content": "", "ms": 464, "prompt": "ccbf482f93ce"}
+{"text": "reproduce Highway to Hell", "calls": [["poner_musica", {"consulta": "Highway to Hell"}]], "content": "", "ms": 414, "prompt": "ccbf482f93ce"}
+{"text": "pon Nunca Es Suficiente", "calls": [["poner_musica", {"consulta": "Nunca Es Suficiente"}]], "content": "", "ms": 431, "prompt": "ccbf482f93ce"}
+{"text": "ponme La Gota Fría", "calls": [["poner_musica", {"consulta": "La Gota Fría"}]], "content": "", "ms": 443, "prompt": "ccbf482f93ce"}
+{"text": "pon Cielito Lindo", "calls": [["poner_musica", {"consulta": "Cielito Lindo"}]], "content": "", "ms": 450, "prompt": "ccbf482f93ce"}
+{"text": "toca Killing in the Name", "calls": [["poner_musica", {"consulta": "Killing in the Name"}]], "content": "", "ms": 436, "prompt": "ccbf482f93ce"}
+{"text": "pon Zombie", "calls": [["poner_musica", {"consulta": "Zombie"}]], "content": "", "ms": 386, "prompt": "ccbf482f93ce"}
+{"text": "pon Hello", "calls": [["poner_musica", {"consulta": "Hello"}]], "content": "", "ms": 385, "prompt": "ccbf482f93ce"}
+{"text": "pon la mesa", "calls": [], "content": "NINGUNA", "ms": 170, "prompt": "ccbf482f93ce"}
+{"text": "ponme un café", "calls": [], "content": "NINGUNA", "ms": 171, "prompt": "ccbf482f93ce"}
+{"text": "pon tu nombre aquí", "calls": [], "content": "NINGUNA", "ms": 174, "prompt": "ccbf482f93ce"}
+{"text": "pon la otra mejilla", "calls": [["poner_musica", {"consulta": "la otra mejilla"}]], "content": "", "ms": 431, "prompt": "ccbf482f93ce"}
+{"text": "pon manos a la obra", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "ponme una excusa mejor", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "toca lavar los platos", "calls": [], "content": "NINGUNA", "ms": 171, "prompt": "ccbf482f93ce"}
+{"text": "toca madrugar mañana", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "toca la puerta", "calls": [], "content": "NINGUNA", "ms": 174, "prompt": "ccbf482f93ce"}
+{"text": "quiero escuchar tus consejos", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "quiero oír la verdad", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "quiero oír tu risa", "calls": [], "content": "NINGUNA", "ms": 168, "prompt": "ccbf482f93ce"}
+{"text": "escuchemos lo que dice el profe", "calls": [], "content": "NINGUNA", "ms": 168, "prompt": "ccbf482f93ce"}
+{"text": "reproduce lo que pasó ayer", "calls": [["recordar_conversacion", {"tema": "lo que pasó ayer"}]], "content": "", "ms": 446, "prompt": "ccbf482f93ce"}
+{"text": "reproduce el paso a paso", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "pon el ejemplo", "calls": [], "content": "NINGUNA", "ms": 171, "prompt": "ccbf482f93ce"}
+{"text": "pon otro ejemplo", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "ponme una nota alta", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}

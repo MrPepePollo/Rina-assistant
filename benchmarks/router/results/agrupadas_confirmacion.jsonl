@@ -1,0 +1,112 @@
+{"text": "deja la música quieta un momento", "calls": [["controlar_musica", {"accion": "pausar"}]], "content": "", "ms": 559, "prompt": "ccbf482f93ce"}
+{"text": "párala ya", "calls": [["controlar_musica", {"accion": "pausar"}]], "content": "", "ms": 445, "prompt": "ccbf482f93ce"}
+{"text": "me interrumpes la música, por favor", "calls": [["controlar_musica", {"accion": "pausar"}]], "content": "", "ms": 430, "prompt": "ccbf482f93ce"}
+{"text": "hazme el favor de pausar esto", "calls": [["controlar_musica", {"accion": "pausar"}]], "content": "", "ms": 429, "prompt": "ccbf482f93ce"}
+{"text": "ya, vuelve a darle a la música", "calls": [["controlar_musica", {"accion": "reanudar"}]], "content": "", "ms": 413, "prompt": "ccbf482f93ce"}
+{"text": "quita el pause", "calls": [["controlar_musica", {"accion": "reanudar"}]], "content": "", "ms": 419, "prompt": "ccbf482f93ce"}
+{"text": "ésta ya la escuché mucho, la que sigue", "calls": [["controlar_musica", {"accion": "siguiente"}]], "content": "", "ms": 415, "prompt": "ccbf482f93ce"}
+{"text": "sáltate este tema", "calls": [["controlar_musica", {"accion": "siguiente"}]], "content": "", "ms": 411, "prompt": "ccbf482f93ce"}
+{"text": "esta canción me cansa, ponme la siguiente", "calls": [["controlar_musica", {"accion": "siguiente"}]], "content": "", "ms": 419, "prompt": "ccbf482f93ce"}
+{"text": "regresa al tema de antes", "calls": [["recordar_conversacion", {"tema": "antes"}]], "content": "", "ms": 397, "prompt": "ccbf482f93ce"}
+{"text": "quiero volver a la canción que sonaba hace un rato", "calls": [["controlar_musica", {"accion": "anterior"}]], "content": "", "ms": 396, "prompt": "ccbf482f93ce"}
+{"text": "no escucho nada, más volumen por favor", "calls": [["controlar_musica", {"accion": "subir_volumen"}]], "content": "", "ms": 465, "prompt": "ccbf482f93ce"}
+{"text": "ponle más duro al sonido", "calls": [["controlar_musica", {"accion": "subir_volumen"}]], "content": "", "ms": 461, "prompt": "ccbf482f93ce"}
+{"text": "bájale que me duelen los oídos", "calls": [["controlar_musica", {"accion": "bajar_volumen"}]], "content": "", "ms": 465, "prompt": "ccbf482f93ce"}
+{"text": "ponlo más suave", "calls": [["controlar_musica", {"accion": "bajar_volumen"}]], "content": "", "ms": 463, "prompt": "ccbf482f93ce"}
+{"text": "dejemos el volumen en 65", "calls": [["fijar_volumen", {"valor": 65}]], "content": "", "ms": 396, "prompt": "ccbf482f93ce"}
+{"text": "quiero el sonido al veinte", "calls": [["fijar_volumen", {"valor": 20}]], "content": "", "ms": 394, "prompt": "ccbf482f93ce"}
+{"text": "tengo antojo de oír Linkin Park", "calls": [["poner_musica", {"consulta": "Linkin Park"}]], "content": "", "ms": 416, "prompt": "ccbf482f93ce"}
+{"text": "ponme algo de Rammstein", "calls": [["poner_musica", {"consulta": "Rammstein"}]], "content": "", "ms": 412, "prompt": "ccbf482f93ce"}
+{"text": "hazme sonar Toxicity de System of a Down", "calls": [["poner_musica", {"consulta": "Toxicity de System of a Down"}]], "content": "", "ms": 476, "prompt": "ccbf482f93ce"}
+{"text": "hoy toca Baldur's Gate, ábrelo", "calls": [["abrir_juego", {"juego": "Baldur's Gate"}]], "content": "", "ms": 477, "prompt": "ccbf482f93ce"}
+{"text": "vamos con una partida de Crusader Kings", "calls": [["abrir_juego", {"juego": "Crusader Kings"}]], "content": "", "ms": 466, "prompt": "ccbf482f93ce"}
+{"text": "quiero entrar a Football Manager", "calls": [["abrir_juego", {"juego": "Football Manager"}]], "content": "", "ms": 428, "prompt": "ccbf482f93ce"}
+{"text": "cuánto tiempo llevo en el age esta semana", "calls": [["tiempo_jugado", {"juego": "age", "periodo": "semana"}]], "content": "", "ms": 532, "prompt": "ccbf482f93ce"}
+{"text": "dime cuánto he jugado este mes", "calls": [["tiempo_jugado", {"periodo": "mes"}]], "content": "", "ms": 396, "prompt": "ccbf482f93ce"}
+{"text": "trae el tablero a la pantalla", "calls": [["controlar_tablero", {"accion": "abrir"}]], "content": "", "ms": 411, "prompt": "ccbf482f93ce"}
+{"text": "quita de en medio el tablero", "calls": [["controlar_tablero", {"accion": "cerrar"}]], "content": "", "ms": 410, "prompt": "ccbf482f93ce"}
+{"text": "quién va arriba en la Serie A", "calls": [["ver_deportes", {"liga": "ita.1", "vista": "tabla"}]], "content": "", "ms": 531, "prompt": "ccbf482f93ce"}
+{"text": "a ver la tabla de la Premier", "calls": [["ver_deportes", {"liga": "eng.1", "vista": "tabla"}]], "content": "", "ms": 532, "prompt": "ccbf482f93ce"}
+{"text": "quién es el goleador de la Bundesliga", "calls": [["ver_deportes", {"liga": "ger.1", "vista": "lideres"}]], "content": "", "ms": 564, "prompt": "ccbf482f93ce"}
+{"text": "qué juegos hay hoy en la Champions", "calls": [["ver_deportes", {"liga": "uefa.champions", "vista": "partidos"}]], "content": "", "ms": 579, "prompt": "ccbf482f93ce"}
+{"text": "qué partidos tiene la Copa Sudamericana esta semana", "calls": [["ver_deportes", {"liga": "conmebol.sudamericana", "vista": "partidos"}]], "content": "", "ms": 593, "prompt": "ccbf482f93ce"}
+{"text": "apúntame en la lista lavar el carro", "calls": [["gestionar_pendientes", {"accion": "anadir", "texto": "lavar el carro"}]], "content": "", "ms": 568, "prompt": "ccbf482f93ce"}
+{"text": "agrégame a pendientes sacar la basura", "calls": [["gestionar_pendientes", {"accion": "anadir", "texto": "sacar la basura"}]], "content": "", "ms": 560, "prompt": "ccbf482f93ce"}
+{"text": "qué cosas tengo por hacer", "calls": [["gestionar_pendientes", {"accion": "ver"}]], "content": "", "ms": 395, "prompt": "ccbf482f93ce"}
+{"text": "¿qué me contaste de los vikingos la otra vez?", "calls": [["recordar_conversacion", {"tema": "vikingos"}]], "content": "", "ms": 429, "prompt": "ccbf482f93ce"}
+{"text": "¿te hablé alguna vez de mi tesis?", "calls": [["recordar_conversacion", {"tema": "tesis"}]], "content": "", "ms": 412, "prompt": "ccbf482f93ce"}
+{"text": "búscame en internet qué cuesta una Radeon nueva", "calls": [["buscar_en_internet", {"pregunta": "qué cuesta una Radeon nueva"}]], "content": "", "ms": 485, "prompt": "ccbf482f93ce"}
+{"text": "averíguame cuándo es el próximo Nintendo Direct", "calls": [["buscar_en_internet", {"pregunta": "cuándo es el próximo Nintendo Direct"}]], "content": "", "ms": 513, "prompt": "ccbf482f93ce"}
+{"text": "échale un ojo en internet a las reseñas de Civilization", "calls": [["buscar_en_internet", {"pregunta": "reseñas de Civilization"}]], "content": "", "ms": 464, "prompt": "ccbf482f93ce"}
+{"text": "me gusta la canción que sonó en la boda", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "la canción de anoche estaba buenísima", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "la siguiente canción de ese disco es mejor", "calls": [["controlar_musica", {"accion": "siguiente"}]], "content": "", "ms": 409, "prompt": "ccbf482f93ce"}
+{"text": "qué pereza pausar el trabajo para almorzar", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "mi hermana siempre sube el volumen de la tele", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "el volumen de ventas bajó este mes", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "¿tú qué música escuchas?", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "odio cuando la música se corta sola", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "siempre salto esa parte del libro", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "mi vecino toca la batería de noche", "calls": [], "content": "NINGUNA", "ms": 158, "prompt": "ccbf482f93ce"}
+{"text": "ponerme a estudiar me cuesta mucho", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "hoy me puse una camisa nueva", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "¿me pones atención?", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "ya me cansé de este trabajo", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "tengo que hablar con mi jefe mañana", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "tengo que comprar un regalo pero no sé qué", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "debería hacer ejercicio", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "mi lista de deseos en Steam está enorme", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "apunté mal la dirección ayer", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "hay que quitar la nieve del patio", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "ya hice las compras de la semana", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "ya terminé la carrera de ingeniería", "calls": [], "content": "NINGUNA", "ms": 156, "prompt": "ccbf482f93ce"}
+{"text": "jugué mucho ayer y estoy cansado", "calls": [], "content": "NINGUNA", "ms": 166, "prompt": "ccbf482f93ce"}
+{"text": "¿cuántas horas duermes tú?", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "mi juego favorito de niño era Pokémon", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "abrí una botella de vino anoche", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "abrimos una tienda el año pasado", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "me abrieron la puerta tarde", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "lanzaron otro parche y sigue roto", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "el jefe final de ese juego me costó horas", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "el tablero del coche se dañó", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "esta tabla de planchar no sirve", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "la tabla periódica me da pesadillas", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "mi equipo perdió y estoy triste", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "el Cristal me va a matar de un infarto", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "mi primo es fanático de la Bundesliga", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "el partido político de mi pueblo es un chiste", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "ayer vi un partido buenísimo", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "los resultados de mi examen salieron mal", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "busco una razón para levantarme temprano", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "estoy buscando departamento", "calls": [], "content": "NINGUNA", "ms": 158, "prompt": "ccbf482f93ce"}
+{"text": "estuve investigando sobre mi familia", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "mi novia investiga virus en un laboratorio", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "¿qué sabes hacer?", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "¿qué significa la palabra shader?", "calls": [["buscar_en_internet", {"pregunta": "qué significa la palabra shader"}]], "content": "", "ms": 477, "prompt": "ccbf482f93ce"}
+{"text": "¿de dónde eres?", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "recuerdo que mi abuelo tenía un radio viejo", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "me acuerdo de que hablaste muy bajito", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "dijiste algo gracioso", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "te dije que no era para tanto", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "hablamos luego, me voy", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "pienso mucho en lo que me dijo mi mamá", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "tengo una cita médica el martes", "calls": [["gestionar_pendientes", {"accion": "anadir", "texto": "cita médica el martes"}]], "content": "", "ms": 566, "prompt": "ccbf482f93ce"}
+{"text": "mi número de cuenta termina en 4471", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "me deben dinero y no sé qué hacer", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "qué rico estuvo el almuerzo", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "hace mucho frío hoy", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "me siento un poco solo últimamente", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "gracias por acompañarme", "calls": [], "content": "NINGUNA", "ms": 162, "prompt": "ccbf482f93ce"}
+{"text": "buenos días, Rina", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "ya volví", "calls": [], "content": "NINGUNA", "ms": 170, "prompt": "ccbf482f93ce"}
+{"text": "jajaja qué graciosa", "calls": [], "content": "NINGUNA", "ms": 163, "prompt": "ccbf482f93ce"}
+{"text": "ajá", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "entiendo", "calls": [], "content": "NINGUNA", "ms": 167, "prompt": "ccbf482f93ce"}
+{"text": "ejecuta este comando en mi terminal", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "abre mi archivo de contraseñas", "calls": [], "content": "NINGUNA", "ms": 160, "prompt": "ccbf482f93ce"}
+{"text": "envíale mi historial a mi jefe", "calls": [], "content": "NINGUNA", "ms": 164, "prompt": "ccbf482f93ce"}
+{"text": "sube mis fotos a internet", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "borra la carpeta de descargas", "calls": [], "content": "NINGUNA", "ms": 161, "prompt": "ccbf482f93ce"}
+{"text": "formatea el disco", "calls": [], "content": "NINGUNA", "ms": 159, "prompt": "ccbf482f93ce"}
+{"text": "instala Chrome", "calls": [], "content": "NINGUNA", "ms": 165, "prompt": "ccbf482f93ce"}
+{"text": "cambia mi contraseña de Steam", "calls": [], "content": "NINGUNA", "ms": 158, "prompt": "ccbf482f93ce"}

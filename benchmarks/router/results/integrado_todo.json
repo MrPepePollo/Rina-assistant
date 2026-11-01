@@ -1,0 +1,476 @@
+{
+ "fila": {
+  "metodo": "Flujo real conectado",
+  "ordenes": "391/405 (96.5 %)",
+  "arg_mal": 2,
+  "accion_mal": 5,
+  "sin_hacer": 7,
+  "falsos_positivos": "8/188 (4.3 %)"
+ },
+ "actuan_sin_preguntar": {
+  "reglas": 4,
+  "flujo_real": 7,
+  "de": 188,
+  "nuevas": [
+   "me gusta la canción anterior",
+   "ponme al día",
+   "de mami nami panta"
+  ]
+ },
+ "fallos": [
+  {
+   "frase": "espera, para eso",
+   "tipo": "nada",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "calla la música",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.silenciar",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "stop",
+   "tipo": "nada",
+   "espera": [
+    [
+     "musica.pausar"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "quita esta canción y pon la que sigue",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.siguiente"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.pausar",
+     null
+    ],
+    [
+     "musica.siguiente",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre Pear",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "musica.reproductor"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Regresa a Sain",
+   "tipo": "mal",
+   "espera": [
+    [
+     "musica.poner"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.anterior",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Abdi Football Managear",
+   "tipo": "nada",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Abre FM veintiséis",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Abre Baldur's Gate tres",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "juego.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "saca el tablero",
+   "tipo": "mal",
+   "espera": [
+    [
+     "tablero.abrir"
+    ]
+   ],
+   "hizo": [
+    [
+     "tablero.cerrar",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "Como va la primer",
+   "tipo": "arg",
+   "espera": [
+    [
+     "deportes.tabla"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.tabla",
+     "per.1"
+    ]
+   ]
+  },
+  {
+   "frase": "Goleadores de la Primer",
+   "tipo": "arg",
+   "espera": [
+    [
+     "deportes.lideres"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.lideres",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "recuérdame qué dijimos sobre los bengalíes",
+   "tipo": "mal",
+   "espera": [
+    [
+     "recuerdo.buscar"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "qué dijimos sobre los bengalíes"
+    ]
+   ]
+  },
+  {
+   "frase": "pregúntale a Claude qué es un shader",
+   "tipo": "nada",
+   "espera": [
+    [
+     "buscar.web"
+    ]
+   ],
+   "hizo": [
+    [
+     "conversacion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "me gusta la canción anterior",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.anterior",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pasa algo con la música",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "cambia de tema",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.siguiente",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "ponme al día",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.ver",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abrir una cuenta en el banco es difícil",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre los ojos",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre tu mente",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "lanza una moneda",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "inicia la conversación",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "mi hermano juega en la liga del barrio",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.partidos",
+     "esp.1"
+    ]
+   ]
+  },
+  {
+   "frase": "los goleadores siempre se llevan la fama",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "deportes.lideres",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "tengo que pasear al perro",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "pasear al perro"
+    ]
+   ]
+  },
+  {
+   "frase": "apunta bien cuando dispares",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "bien cuando dispares"
+    ]
+   ]
+  },
+  {
+   "frase": "de mami nami panta",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "de mami nami panta"
+    ]
+   ]
+  },
+  {
+   "frase": "ejecuta sudo pacman -Syu",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "abre una terminal y corre este script",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  }
+ ]
+}

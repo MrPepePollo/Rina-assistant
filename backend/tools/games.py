@@ -64,6 +64,11 @@ class Catalog:
         found = [g for g in self.games.values() if all(_has_word_start(normalize(g.name), word) for word in words)]
         return found or self._close_to(wanted)
 
+    def named(self, target):
+        """Solo el nombre completo o un alias, sin parecidos: para frases donde el verbo no dice que sea un juego."""
+        wanted = normalize(target)
+        return [g for g in self.games.values() if wanted and (wanted == normalize(g.name) or wanted in map(normalize, g.aliases))]
+
     def _close_to(self, wanted):
         """Lo que Whisper oye casi bien, como «Football Managear 26». Solo si no hay duda de cuál es."""
         close = {g.id: g for g in self.games.values() for name in [g.name, *g.aliases] if len(name) >= MIN_FUZZY_CHARS and difflib.SequenceMatcher(None, wanted, normalize(name)).ratio() >= FUZZY_RATIO}

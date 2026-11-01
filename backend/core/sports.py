@@ -39,6 +39,7 @@ FOLLOW_TAB = re.compile(FOLLOW_LEAD + r"(?:(?:la|el|los|las) )?(?P<tab>tabla|cla
 ONLY_NAME = re.compile(FOLLOW_LEAD + r"(?:(?:de|del|en|para) )?(?:(?:la|el|los|las) )?(?P<name>.+)$")
 FOLLOW_MINUTES = 10
 TAB_WORDS = {"tabla": "table", "clasificacion": "table", "posiciones": "table", "partidos": "matches", "fixture": "matches", "calendario": "matches", "noticias": "news", "lideres": "leaders"}
+ROUTER_TABS = {"tabla": "table", "lideres": "leaders", "partidos": "matches", "noticias": "news"}
 GOALS_OFF = re.compile(LEAD + r"(?:no me (?:avises|digas)(?: de| los)? goles|sin (?:avisos de )?goles|desactiva (?:los )?(?:avisos de )?goles)$")
 GOALS_ON = re.compile(LEAD + r"(?:avisame (?:de )?(?:los )?goles|activa (?:los )?(?:avisos de )?goles)$")
 GOALS_KEY = "sports_goal_alerts"
@@ -212,6 +213,17 @@ class SportsDirector:
             if team:
                 return await self._my_fixture(team)
         return None
+
+    async def perform(self, view, league_id=None):
+        """Lo que pide el enrutador, con una vista y una liga de lista cerrada."""
+        if self.client is None:
+            return None
+        if view == "mis_equipos":
+            return await self._my_fixture()
+        if view == "noticias" and league_id is None:
+            return {**self._line("news"), "widget": self._widget(MINE, "news")}
+        league = self._league(league_id)
+        return await self._same_view(league, ROUTER_TABS[view]) if league else None
 
     @staticmethod
     def _only_names(plain, league):

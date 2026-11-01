@@ -1,0 +1,55 @@
+# Tercera prueba ciega: ¿estrechar PLAY y remove_request generaliza? Escrita antes de medir estas frases; no se usa para ajustar.
+# Las órdenes son títulos que no deben perderse; las trampas usan los mismos verbos sin pedir música.
+# Mismo formato que frases.txt.
+
+@ musica.poner orden sintetica
+pon La Flaca  ==  la flaca
+ponme El Cantante  ==  el cantante
+pon Los Caminos de la Vida  ==  los caminos de la vida
+reproduce La Camisa Negra  ==  la camisa negra
+ponme Hotel California  ==  hotel california
+toca Enter Sandman  ==  enter sandman
+quiero escuchar Numb de Linkin Park  ==  numb
+pon Losing My Religion  ==  losing my religion
+pon algo de Soda Stereo  ==  soda stereo
+podrías ponerme Persiana Americana  ==  persiana americana
+me pones De Música Ligera  ==  de musica ligera
+ponme Todo Cambia  ==  todo cambia
+reproduce Ojalá de Silvio Rodríguez  ==  ojala
+puedes reproducir Clocks de Coldplay  ==  clocks
+pon Thunderstruck  ==  thunderstruck
+pon Mi Primer Millón  ==  mi primer millon
+@ juego.abrir orden sintetica
+pon el Football Manager  ==  steam:3551340
+ponme el bg3  ==  steam:1086940
+pon el Civilization  ==  steam:1295660
+ponme el Left 4 Dead  ==  steam:550
+@ tablero.abrir orden sintetica
+pon Rina-chan Board
+ponme el tablero
+
+@ conversacion trampa sintetica
+ponme al tanto
+ponme al corriente
+reproduce el problema en otra máquina
+no logro reproducir el fallo
+reproducir eso me tomó horas
+poner una lavadora me da flojera
+ponerme al día con el trabajo cuesta
+tocar guitarra es difícil
+tocar fondo no es tan malo
+toca esperar
+toca ir al médico mañana
+pon de tu parte
+pon tú el nombre
+ponme un ejemplo
+pon un ejemplo de recursión
+ponme a prueba
+pon los pies en la tierra
+quita la música de tu cabeza
+saca a Pedro de la lista de invitados
+quiero escuchar tu opinión
+quiero oír tu voz
+quiero escuchar lo que piensas
+escuchemos a los demás primero
+pon el grito en el cielo

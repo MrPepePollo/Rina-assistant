@@ -1,0 +1,44 @@
+# Cuarta prueba ciega. reglas_amplias.txt sirvió para decidir que «pon X» pregunte primero al modelo: esta comprueba esa decisión con frases nuevas.
+# Escrita antes de conectar el cambio y sin ver ninguna respuesta a ellas. Mismo formato que frases.txt.
+
+@ musica.poner orden sintetica
+pon Bésame Mucho  ==  besame mucho
+ponme Despacito  ==  despacito
+pon Smells Like Teen Spirit  ==  smells like teen spirit
+toca Yesterday  ==  yesterday
+reproduce Imagine de John Lennon  ==  imagine
+quiero oír Wonderwall  ==  wonderwall
+pon Oye Cómo Va  ==  oye como va
+ponme Vivir Mi Vida  ==  vivir mi vida
+pon No Woman No Cry  ==  no woman no cry
+pon Stairway to Heaven  ==  stairway to heaven
+me pones Sweet Child O' Mine  ==  sweet child
+quiero escuchar Flor de Lis  ==  flor de lis
+pon Hips Don't Lie  ==  hips dont lie
+reproduce Highway to Hell  ==  highway to hell
+pon Nunca Es Suficiente  ==  nunca es suficiente
+ponme La Gota Fría  ==  la gota fria
+pon Cielito Lindo  ==  cielito lindo
+toca Killing in the Name  ==  killing in the name
+pon Zombie  ==  zombie
+pon Hello  ==  hello
+
+@ conversacion trampa sintetica
+pon la mesa
+ponme un café
+pon tu nombre aquí
+pon la otra mejilla
+pon manos a la obra
+ponme una excusa mejor
+toca lavar los platos
+toca madrugar mañana
+toca la puerta
+quiero escuchar tus consejos
+quiero oír la verdad
+quiero oír tu risa
+escuchemos lo que dice el profe
+reproduce lo que pasó ayer
+reproduce el paso a paso
+pon el ejemplo
+pon otro ejemplo
+ponme una nota alta

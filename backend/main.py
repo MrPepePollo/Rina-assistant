@@ -123,7 +123,8 @@ def build_orchestrator():
     orchestrator = Orchestrator(llm, Voice(), memory, CONFIG["history_messages"], games=games, delegate=delegate, music=music,
                                 tablero=BoardDirector(sports, media=media), stt=stt,
                                 initiative=InitiativeDirector(memory, idle_reader=idle_seconds), recall=RecallDirector(memory, captures),
-                                sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=releases, aoe2=aoe2, upcoming=upcoming)
+                                sports=SportsDirector(memory, sports, media=media, delegate=delegate), releases=releases, aoe2=aoe2, upcoming=upcoming,
+                                router=CONFIG.get("router", True))
     orchestrator.apps.bot = bot
     if bot:
         bot.speak = orchestrator.voice.speak

@@ -1,0 +1,48 @@
+{
+ "fila": {
+  "metodo": "Flujo real conectado",
+  "ordenes": "20/20 (100.0 %)",
+  "arg_mal": 0,
+  "accion_mal": 0,
+  "sin_hacer": 0,
+  "falsos_positivos": "2/18 (11.1 %)"
+ },
+ "actuan_sin_preguntar": {
+  "reglas": 18,
+  "flujo_real": 2,
+  "de": 18,
+  "nuevas": []
+ },
+ "fallos": [
+  {
+   "frase": "pon la otra mejilla",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "la otra mejilla"
+    ]
+   ]
+  },
+  {
+   "frase": "reproduce lo que pasó ayer",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "recuerdo.buscar",
+     "pasó ayer"
+    ]
+   ]
+  }
+ ]
+}

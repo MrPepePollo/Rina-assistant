@@ -215,6 +215,12 @@ class Delegate:
                                 self._answer(" ".join(DEEPER.sub("", search["q"]).split())))
         return None
 
+    def search(self, question):
+        """Para el enrutador, después de que Sebas confirmó. Solo sale la pregunta, como en una búsqueda normal."""
+        if self.claude is None:
+            return None
+        return self._search(search_prompt(question, self.expressions), self.config["search_model"], "search_ack", self._answer(question))
+
     def cant_do(self):
         return self._line("cant_do")
 

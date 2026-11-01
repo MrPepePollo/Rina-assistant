@@ -7,7 +7,7 @@
     "arg_mal": 0,
     "accion_mal": 0,
     "sin_hacer": 32,
-    "falsos_positivos": "1/72 (1.4 %)"
+    "falsos_positivos": "0/72 (0.0 %)"
   },
   "umbrales": {
     "recovered_min": 0.4,
@@ -42,7 +42,7 @@
           "arg_mal": 0,
           "accion_mal": 0,
           "sin_hacer": 0,
-          "falsos_positivos": "4/72 (5.6 %)"
+          "falsos_positivos": "3/72 (4.2 %)"
         },
         {
           "metodo": "agrupadas: reglas + modelo, validado",
@@ -50,12 +50,12 @@
           "arg_mal": 0,
           "accion_mal": 0,
           "sin_hacer": 0,
-          "falsos_positivos": "4/72 (5.6 %)"
+          "falsos_positivos": "3/72 (4.2 %)"
         }
       ],
       "actuan_sin_preguntar": {
-        "reglas": 1,
-        "reglas_mas_modelo": 2,
+        "reglas": 0,
+        "reglas_mas_modelo": 1,
         "de": 72,
         "nuevas": [
           "la siguiente canción de ese disco es mejor"
@@ -72,8 +72,8 @@
         },
         "trampa": {
           "frases": 64,
-          "reglas_ok": 63,
-          "reglas_mas_modelo_ok": 60
+          "reglas_ok": 64,
+          "reglas_mas_modelo_ok": 61
         },
         "variante": {
           "frases": 40,

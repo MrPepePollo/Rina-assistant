@@ -189,9 +189,11 @@ class Router:
         self.lines = LineBank(json.loads((ROOT / "persona" / "avisos_enrutador.json").read_text(encoding="utf-8")), seed)
         self.clock = clock
         self.pending = None
+        self.failed = False
 
     async def decide(self, text):
         """Las acciones validadas. Si una no pasa, ninguna: es señal de que el modelo no entendió la frase."""
+        self.failed = False
         if not eligible(text):
             return []
         messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}]
@@ -199,6 +201,7 @@ class Router:
             calls = await self.llm.route(messages, tools(), ROUTE_TIMEOUT_S)
         except LlmError as error:
             LOG.warning("El enrutador no respondió: %s", error)
+            self.failed = True
             return []
         actions = [to_action(name, args, text, self.games.find, self.today.find_todo) for name, args in calls[:MAX_CALLS]]
         if len(calls) > MAX_CALLS or not all(actions):

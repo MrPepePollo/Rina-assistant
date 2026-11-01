@@ -53,6 +53,10 @@ def rina(tmp_path, llm, claude=None, memory=None, launcher=None):
     return orchestrator
 
 
+async def _queue_with_sign():
+    return [{"title": "Sign", "artist": "FLOW", "videoId": "sign", "selected": False}]
+
+
 def posts(orchestrator):
     return [call for call in sent(orchestrator.test_music) if call[0] != "GET"]
 
@@ -330,6 +334,150 @@ async def test_se_registra_la_accion_sin_lo_que_dijo_sebas(tmp_path):
     await collect(orchestrator, "calla mi secreto de la música")
     rows = orchestrator.memory.db.execute("SELECT name, project, outcome, attrs FROM events WHERE kind = 'action'").fetchall()
     assert [tuple(row) for row in rows] == [("enrutador", "musica.pausar", "hecha", "{}")]
+
+
+# Las reglas amplias ceden
+
+
+@pytest.mark.parametrize("text", ["ponme al día", "reproduce el error con un test", "ponerme a estudiar me cuesta mucho", "poner música me relaja", "pon en mi lista renovar el dominio", "pon que sí", "vuelve a poner la música que pausé",
+                                  "ponme otra vez la que acaba de pasar", "pon la que te guste", "pon el tablero de ajedrez", "reproducir el bug es difícil", "quita la música un rato", "borra el archivo de la música"])
+async def test_lo_que_no_es_un_titulo_no_se_busca(tmp_path, text):
+    music = director(tmp_path)
+    reply = await music.respond(text)
+    assert reply is None and not any(call[1] == "/api/v1/search" for call in sent(music)) and not any(call[0] != "GET" for call in sent(music))
+
+
+@pytest.mark.parametrize("text, query", [("pon Dream On", "Dream On"), ("pon La Bamba", "La Bamba"), ("pon El Rey", "El Rey"), ("pon En el muelle de San Blas", "En el muelle de San Blas"), ("ponme a Babymetal", "a Babymetal"), ("me pones Duality", "Duality"), ("toca Gimme Chocolate", "Gimme Chocolate"),
+                                         ("reproduce Bohemian Rhapsody de Queen", "Bohemian Rhapsody de Queen"), ("puedes poner Duality", "Duality"), ("podrías ponerme Duality", "Duality"), ("podrías reproducir Duality", "Duality"), ("vuelve a poner Duality", "Duality"), ("quiero oír algo de Slipknot", "Slipknot"),
+                                         ("pon Pon de Replay", "Pon de Replay"), ("puedes tocar Sign", "Sign")])
+async def test_los_titulos_validos_se_siguen_buscando(tmp_path, text, query):
+    music = director(tmp_path)
+    await music.respond(text)
+    assert [call[2]["query"] for call in sent(music) if call[1] == "/api/v1/search"] == [query]
+
+
+async def test_un_titulo_que_empieza_por_que_lo_decide_el_enrutador(tmp_path):
+    llm = RouteLlm([("poner_musica", {"consulta": "Que Sera Sera"})])
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, "pon Que Sera Sera")  # Es el coste de no buscar ante la duda: un paso más, no una orden perdida.
+    assert llm.routed == ["pon Que Sera Sera"] and any(call[1] == "/api/v1/search" for call in sent(orchestrator.test_music))
+
+
+async def test_pon_la_que_sigue_pasa_a_la_siguiente(tmp_path):
+    music = director(tmp_path)
+    assert await music.respond("pon la que sigue") and ("POST", "/api/v1/next", None) in sent(music) and not any(call[1] == "/api/v1/search" for call in sent(music))
+
+
+async def test_pon_el_tablero_lo_abre():
+    from core.widgets import BoardDirector
+    board = BoardDirector(seed=1)
+    assert (await board.respond("pon el tablero"))["board_action"] == "open" and (await board.respond("pon el tablero de ajedrez")) is None
+
+
+@pytest.mark.parametrize("text, game", [("pon el age", AGE), ("ponme el age", AGE), ("Rina, pon el bg3", BG3), ("ponme el Baldur's Gate 3", BG3)])
+def test_pon_el_juego_exacto_lo_abre(text, game):
+    opened = []
+    games = GameDirector(MemoryStore(":memory:"), catalog=Catalog([AGE, BG3]), launcher=opened.append, bank=CommentBank("", None, "", {"neutral"}, seed=1), config=_NO_GAMES)
+    assert games.respond(text) and opened == [game]
+
+
+@pytest.mark.parametrize("text", ["pon Age", "pon el rey", "pon el bg", "pon el age de oro", "ponme la age"])
+def test_pon_sin_articulo_o_sin_nombre_exacto_no_abre_nada(text):
+    opened = []
+    games = GameDirector(MemoryStore(":memory:"), catalog=Catalog([AGE, BG3]), launcher=opened.append, bank=CommentBank("", None, "", {"neutral"}, seed=1), config=_NO_GAMES)
+    assert games.respond(text) is None and opened == []
+
+
+async def test_de_la_lista_es_un_pendiente_solo_si_existe(tmp_path):
+    from core.today import TodayDirector
+    memory = MemoryStore(":memory:")
+    memory.add_todo("Comprar pan")
+    today = TodayDirector(memory, seed=1)
+    assert await today.respond("borra Sign de la lista") is None and len(memory.todos()) == 1
+    assert await today.respond("borra comprar pan de la lista") and memory.todos() == []
+
+
+async def test_quitar_de_la_lista_sigue_valiendo_para_la_cola(tmp_path):
+    music = director(tmp_path)
+    await music.respond("saca la música de la cola")
+    assert any(call[1] == "/api/v1/queue" for call in sent(music))
+
+
+async def test_con_el_enrutador_apagado_no_se_corta_la_musica_y_sigue_la_conversacion(tmp_path):
+    llm = RouteLlm()
+    memory = MemoryStore(":memory:")
+    music = director(tmp_path, memory=memory)
+    orchestrator = Orchestrator(llm, FakeVoice(), memory, 16, seed=1, music=music)
+    await collect(orchestrator, "ponme al día")
+    assert llm.chats == 1 and llm.routed == [] and not any(call[1] == "/api/v1/search" or call[0] == "POST" for call in sent(music))
+
+
+SONG_CALL = [("poner_musica", {"consulta": "Zombie"})]
+
+
+def searched(orchestrator):
+    return [call[2]["query"] for call in sent(orchestrator.test_music) if call[1] == "/api/v1/search"]
+
+
+async def test_pon_un_titulo_suelto_lo_decide_el_modelo(tmp_path):
+    llm = RouteLlm(SONG_CALL)
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, "pon Zombie")
+    assert llm.routed == ["pon Zombie"] and searched(orchestrator) == ["Zombie"] and llm.chats == 0
+
+
+@pytest.mark.parametrize("text", ["pon la mesa", "toca lavar los platos", "quiero oír tu risa", "ponme un café"])
+async def test_si_el_modelo_dice_que_no_es_musica_no_se_busca(tmp_path, text):
+    llm = RouteLlm([])
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, text)
+    assert llm.routed == [text] and searched(orchestrator) == [] and llm.chats == 1
+
+
+@pytest.mark.parametrize("text", ["ponme algo de Aerosmith", "reproduce la canción Dream On", "quiero escuchar música de Aerosmith", "pon una de Aerosmith"])
+async def test_si_nombra_la_musica_no_hace_falta_el_modelo(tmp_path, text):
+    llm = RouteLlm()
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, text)
+    assert llm.routed == [] and len(searched(orchestrator)) == 1
+
+
+async def test_sin_ollama_pon_sigue_funcionando(tmp_path):
+    llm = RouteLlm(fail=True)
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, "pon Zombie")
+    assert searched(orchestrator) == ["Zombie"] and llm.chats == 0
+
+
+async def test_en_partida_pon_no_carga_el_modelo(tmp_path):
+    llm = RouteLlm(SONG_CALL)
+    orchestrator = rina(tmp_path, llm)
+    orchestrator.games.sessions["steam:813780"] = object()
+    await collect(orchestrator, "pon Zombie")
+    assert llm.routed == [] and searched(orchestrator) == ["Zombie"]
+
+
+async def test_varias_ordenes_con_pon_no_consultan_al_modelo(tmp_path):
+    llm = RouteLlm()
+    orchestrator = rina(tmp_path, llm)
+    await collect(orchestrator, "pausa y pon Zombie")
+    assert llm.routed == [] and searched(orchestrator) == ["Zombie"]
+
+
+async def test_con_el_enrutador_apagado_pon_es_la_regla_de_siempre(tmp_path):
+    memory = MemoryStore(":memory:")
+    music = director(tmp_path, memory=memory)
+    llm = RouteLlm()
+    await collect(Orchestrator(llm, FakeVoice(), memory, 16, seed=1, music=music), "pon Zombie")
+    assert llm.routed == [] and any(call[1] == "/api/v1/search" for call in sent(music))
+
+
+async def test_volver_a_una_de_la_cola_sigue_siendo_de_las_reglas(tmp_path):
+    llm = RouteLlm([("controlar_musica", {"accion": "reiniciar"})])  # Medido: el modelo confunde «vuelve a Sign» con reiniciar.
+    orchestrator = rina(tmp_path, llm)
+    orchestrator.music.client.queue = _queue_with_sign
+    await collect(orchestrator, "vuelve a Sign")
+    assert llm.routed == [] and not any(call[1] == "/api/v1/seek-to" for call in sent(orchestrator.test_music))
 
 
 # El cliente de Ollama

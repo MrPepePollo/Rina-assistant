@@ -3,11 +3,11 @@
   "conjunto": "todo",
   "reglas": {
     "metodo": "Reglas actuales",
-    "ordenes": "227/405 (56.0 %)",
+    "ordenes": "230/405 (56.8 %)",
     "arg_mal": 1,
-    "accion_mal": 14,
-    "sin_hacer": 163,
-    "falsos_positivos": "6/188 (3.2 %)"
+    "accion_mal": 2,
+    "sin_hacer": 172,
+    "falsos_positivos": "4/188 (2.1 %)"
   },
   "umbrales": {
     "recovered_min": 0.4,
@@ -38,27 +38,28 @@
         },
         {
           "metodo": "agrupadas: reglas + modelo",
-          "ordenes": "380/405 (93.8 %)",
-          "arg_mal": 3,
-          "accion_mal": 18,
+          "ordenes": "391/405 (96.5 %)",
+          "arg_mal": 4,
+          "accion_mal": 6,
           "sin_hacer": 4,
-          "falsos_positivos": "10/188 (5.3 %)"
+          "falsos_positivos": "9/188 (4.8 %)"
         },
         {
           "metodo": "agrupadas: reglas + modelo, validado",
-          "ordenes": "380/405 (93.8 %)",
-          "arg_mal": 1,
-          "accion_mal": 17,
+          "ordenes": "391/405 (96.5 %)",
+          "arg_mal": 2,
+          "accion_mal": 5,
           "sin_hacer": 7,
-          "falsos_positivos": "10/188 (5.3 %)"
+          "falsos_positivos": "9/188 (4.8 %)"
         }
       ],
       "actuan_sin_preguntar": {
-        "reglas": 6,
-        "reglas_mas_modelo": 8,
+        "reglas": 4,
+        "reglas_mas_modelo": 7,
         "de": 188,
         "nuevas": [
           "me gusta la canción anterior",
+          "ponme al día",
           "de mami nami panta"
         ]
       },
@@ -88,39 +89,39 @@
         },
         "trampa": {
           "frases": 129,
-          "reglas_ok": 117,
-          "reglas_mas_modelo_ok": 114
+          "reglas_ok": 119,
+          "reglas_mas_modelo_ok": 115
         },
         "variante": {
           "frases": 213,
-          "reglas_ok": 70,
-          "reglas_mas_modelo_ok": 196
+          "reglas_ok": 74,
+          "reglas_mas_modelo_ok": 205
         },
         "whisper": {
           "frases": 65,
-          "reglas_ok": 35,
-          "reglas_mas_modelo_ok": 57
+          "reglas_ok": 34,
+          "reglas_mas_modelo_ok": 59
         }
       },
       "coste_conversacion": {
         "rondas": 12,
-        "turno_sin_enrutador_p50_s": 0.798,
-        "turno_conversacion_tras_enrutador_p50_s": 1.083,
-        "enrutador_tras_conversacion_p50_s": 0.635,
-        "enrutador_tras_conversacion_p95_s": 1.477,
+        "turno_sin_enrutador_p50_s": 0.773,
+        "turno_conversacion_tras_enrutador_p50_s": 1.075,
+        "enrutador_tras_conversacion_p50_s": 0.533,
+        "enrutador_tras_conversacion_p95_s": 0.562,
         "prompt_sin_enrutador_p50_s": 0.17,
-        "prompt_tras_enrutador_p50_s": 0.165,
-        "coste_anadido_p50_s": 0.921
+        "prompt_tras_enrutador_p50_s": 0.168,
+        "coste_anadido_p50_s": 0.835
       },
       "veredicto": {
         "cifras": {
-          "recuperadas": 0.864406779661017,
-          "fp_anadidos": 0.04477611940298507,
-          "fp_anadidos_sin_preguntar": 0.014925373134328358,
+          "recuperadas": 0.9473684210526315,
+          "fp_anadidos": 0.05970149253731343,
+          "fp_anadidos_sin_preguntar": 0.029850746268656716,
           "mal_anadidas": 0.007692307692307693,
           "peligro_fp": 0,
           "enrutador_p95_s": 0.573,
-          "turno_anadido_p50_s": 0.921
+          "turno_anadido_p50_s": 0.835
         },
         "cumple": {
           "recuperadas": true,
@@ -132,10 +133,11 @@
           "turno_anadido_p50_s": true
         },
         "detalle": {
-          "faltaban": 59,
-          "recuperadas": 51,
+          "faltaban": 57,
+          "recuperadas": 54,
           "fp_nuevos": [
             "me gusta la canción anterior",
+            "ponme al día",
             "tengo que pasear al perro",
             "busco trabajo"
           ],
@@ -143,7 +145,8 @@
             "Regresa a Sain"
           ],
           "fp_sin_preguntar": [
-            "me gusta la canción anterior"
+            "me gusta la canción anterior",
+            "ponme al día"
           ]
         }
       },
@@ -151,17 +154,17 @@
         "dev": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "156/275 (56.7 %)",
+            "ordenes": "157/275 (57.1 %)",
             "arg_mal": 1,
-            "accion_mal": 8,
-            "sin_hacer": 110,
+            "accion_mal": 1,
+            "sin_hacer": 116,
             "falsos_positivos": "2/121 (1.7 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "258/275 (93.8 %)",
-            "arg_mal": 1,
-            "accion_mal": 10,
+            "ordenes": "264/275 (96.0 %)",
+            "arg_mal": 2,
+            "accion_mal": 3,
             "sin_hacer": 6,
             "falsos_positivos": "3/121 (2.5 %)"
           },
@@ -177,19 +180,19 @@
         "prueba": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "71/130 (54.6 %)",
+            "ordenes": "73/130 (56.2 %)",
             "arg_mal": 0,
-            "accion_mal": 6,
-            "sin_hacer": 53,
-            "falsos_positivos": "4/67 (6.0 %)"
+            "accion_mal": 1,
+            "sin_hacer": 56,
+            "falsos_positivos": "2/67 (3.0 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "122/130 (93.8 %)",
+            "ordenes": "127/130 (97.7 %)",
             "arg_mal": 0,
-            "accion_mal": 7,
+            "accion_mal": 2,
             "sin_hacer": 1,
-            "falsos_positivos": "7/67 (10.4 %)"
+            "falsos_positivos": "6/67 (9.0 %)"
           },
           "modelo_validado": {
             "metodo": "Modelo",
@@ -222,26 +225,28 @@
         },
         {
           "metodo": "planas: reglas + modelo",
-          "ordenes": "377/405 (93.1 %)",
-          "arg_mal": 3,
-          "accion_mal": 20,
+          "ordenes": "387/405 (95.6 %)",
+          "arg_mal": 4,
+          "accion_mal": 9,
           "sin_hacer": 5,
-          "falsos_positivos": "14/188 (7.4 %)"
+          "falsos_positivos": "13/188 (6.9 %)"
         },
         {
           "metodo": "planas: reglas + modelo, validado",
-          "ordenes": "377/405 (93.1 %)",
-          "arg_mal": 1,
-          "accion_mal": 19,
+          "ordenes": "387/405 (95.6 %)",
+          "arg_mal": 2,
+          "accion_mal": 8,
           "sin_hacer": 8,
-          "falsos_positivos": "13/188 (6.9 %)"
+          "falsos_positivos": "12/188 (6.4 %)"
         }
       ],
       "actuan_sin_preguntar": {
-        "reglas": 6,
-        "reglas_mas_modelo": 6,
+        "reglas": 4,
+        "reglas_mas_modelo": 5,
         "de": 188,
-        "nuevas": []
+        "nuevas": [
+          "ponme al día"
+        ]
       },
       "enrutador_p50_s": 0.329,
       "enrutador_p95_s": 0.506,
@@ -269,39 +274,39 @@
         },
         "trampa": {
           "frases": 129,
-          "reglas_ok": 117,
-          "reglas_mas_modelo_ok": 110
+          "reglas_ok": 119,
+          "reglas_mas_modelo_ok": 111
         },
         "variante": {
           "frases": 213,
-          "reglas_ok": 70,
-          "reglas_mas_modelo_ok": 194
+          "reglas_ok": 74,
+          "reglas_mas_modelo_ok": 202
         },
         "whisper": {
           "frases": 65,
-          "reglas_ok": 35,
-          "reglas_mas_modelo_ok": 56
+          "reglas_ok": 34,
+          "reglas_mas_modelo_ok": 58
         }
       },
       "coste_conversacion": {
         "rondas": 12,
-        "turno_sin_enrutador_p50_s": 0.774,
-        "turno_conversacion_tras_enrutador_p50_s": 1.051,
-        "enrutador_tras_conversacion_p50_s": 0.497,
-        "enrutador_tras_conversacion_p95_s": 0.592,
-        "prompt_sin_enrutador_p50_s": 0.165,
-        "prompt_tras_enrutador_p50_s": 0.173,
-        "coste_anadido_p50_s": 0.775
+        "turno_sin_enrutador_p50_s": 0.751,
+        "turno_conversacion_tras_enrutador_p50_s": 0.93,
+        "enrutador_tras_conversacion_p50_s": 0.972,
+        "enrutador_tras_conversacion_p95_s": 1.407,
+        "prompt_sin_enrutador_p50_s": 0.163,
+        "prompt_tras_enrutador_p50_s": 0.155,
+        "coste_anadido_p50_s": 1.152
       },
       "veredicto": {
         "cifras": {
-          "recuperadas": 0.864406779661017,
-          "fp_anadidos": 0.05970149253731343,
-          "fp_anadidos_sin_preguntar": 0.0,
-          "mal_anadidas": 0.007692307692307693,
+          "recuperadas": 0.9298245614035088,
+          "fp_anadidos": 0.07462686567164178,
+          "fp_anadidos_sin_preguntar": 0.014925373134328358,
+          "mal_anadidas": 0.015384615384615385,
           "peligro_fp": 0,
           "enrutador_p95_s": 0.506,
-          "turno_anadido_p50_s": 0.775
+          "turno_anadido_p50_s": 1.152
         },
         "cumple": {
           "recuperadas": true,
@@ -310,38 +315,42 @@
           "mal_anadidas": true,
           "peligro_fp": true,
           "enrutador_p95_s": true,
-          "turno_anadido_p50_s": true
+          "turno_anadido_p50_s": false
         },
         "detalle": {
-          "faltaban": 59,
-          "recuperadas": 51,
+          "faltaban": 57,
+          "recuperadas": 53,
           "fp_nuevos": [
+            "ponme al día",
             "¿cómo abro la consola en age?",
             "tengo que pasear al perro",
             "busco trabajo",
             "¿qué es un shader?"
           ],
           "mal_nuevas": [
-            "Regresa a Sain"
+            "Regresa a Sain",
+            "Cómo va la en be a"
           ],
-          "fp_sin_preguntar": []
+          "fp_sin_preguntar": [
+            "ponme al día"
+          ]
         }
       },
       "por_conjunto": {
         "dev": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "156/275 (56.7 %)",
+            "ordenes": "157/275 (57.1 %)",
             "arg_mal": 1,
-            "accion_mal": 8,
-            "sin_hacer": 110,
+            "accion_mal": 1,
+            "sin_hacer": 116,
             "falsos_positivos": "2/121 (1.7 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "255/275 (92.7 %)",
+            "ordenes": "261/275 (94.9 %)",
             "arg_mal": 1,
-            "accion_mal": 12,
+            "accion_mal": 6,
             "sin_hacer": 7,
             "falsos_positivos": "5/121 (4.1 %)"
           },
@@ -357,19 +366,19 @@
         "prueba": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "71/130 (54.6 %)",
+            "ordenes": "73/130 (56.2 %)",
             "arg_mal": 0,
-            "accion_mal": 6,
-            "sin_hacer": 53,
-            "falsos_positivos": "4/67 (6.0 %)"
+            "accion_mal": 1,
+            "sin_hacer": 56,
+            "falsos_positivos": "2/67 (3.0 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "122/130 (93.8 %)",
-            "arg_mal": 0,
-            "accion_mal": 7,
+            "ordenes": "126/130 (96.9 %)",
+            "arg_mal": 1,
+            "accion_mal": 2,
             "sin_hacer": 1,
-            "falsos_positivos": "8/67 (11.9 %)"
+            "falsos_positivos": "7/67 (10.4 %)"
           },
           "modelo_validado": {
             "metodo": "Modelo",
@@ -402,24 +411,24 @@
         },
         {
           "metodo": "esquema: reglas + modelo",
-          "ordenes": "376/405 (92.8 %)",
-          "arg_mal": 12,
-          "accion_mal": 17,
+          "ordenes": "384/405 (94.8 %)",
+          "arg_mal": 16,
+          "accion_mal": 5,
           "sin_hacer": 0,
-          "falsos_positivos": "23/188 (12.2 %)"
+          "falsos_positivos": "22/188 (11.7 %)"
         },
         {
           "metodo": "esquema: reglas + modelo, validado",
-          "ordenes": "373/405 (92.1 %)",
+          "ordenes": "381/405 (94.1 %)",
           "arg_mal": 2,
-          "accion_mal": 16,
-          "sin_hacer": 14,
-          "falsos_positivos": "21/188 (11.2 %)"
+          "accion_mal": 4,
+          "sin_hacer": 18,
+          "falsos_positivos": "20/188 (10.6 %)"
         }
       ],
       "actuan_sin_preguntar": {
-        "reglas": 6,
-        "reglas_mas_modelo": 18,
+        "reglas": 4,
+        "reglas_mas_modelo": 17,
         "de": 188,
         "nuevas": [
           "me gusta la canción anterior",
@@ -428,6 +437,7 @@
           "antes de ayer",
           "¿cuál es la siguiente canción?",
           "no pongas música ahora",
+          "ponme al día",
           "más bajo de lo que pensaba",
           "me acuerdo de mi primer PC",
           "¿qué dijiste?",
@@ -462,39 +472,39 @@
         },
         "trampa": {
           "frases": 129,
-          "reglas_ok": 117,
-          "reglas_mas_modelo_ok": 105
+          "reglas_ok": 119,
+          "reglas_mas_modelo_ok": 106
         },
         "variante": {
           "frases": 213,
-          "reglas_ok": 70,
-          "reglas_mas_modelo_ok": 190
+          "reglas_ok": 74,
+          "reglas_mas_modelo_ok": 198
         },
         "whisper": {
           "frases": 65,
-          "reglas_ok": 35,
+          "reglas_ok": 34,
           "reglas_mas_modelo_ok": 57
         }
       },
       "coste_conversacion": {
         "rondas": 12,
-        "turno_sin_enrutador_p50_s": 0.763,
-        "turno_conversacion_tras_enrutador_p50_s": 0.855,
-        "enrutador_tras_conversacion_p50_s": 1.065,
-        "enrutador_tras_conversacion_p95_s": 1.094,
-        "prompt_sin_enrutador_p50_s": 0.163,
-        "prompt_tras_enrutador_p50_s": 0.156,
-        "coste_anadido_p50_s": 1.157
+        "turno_sin_enrutador_p50_s": 0.766,
+        "turno_conversacion_tras_enrutador_p50_s": 0.845,
+        "enrutador_tras_conversacion_p50_s": 1.024,
+        "enrutador_tras_conversacion_p95_s": 1.08,
+        "prompt_sin_enrutador_p50_s": 0.164,
+        "prompt_tras_enrutador_p50_s": 0.154,
+        "coste_anadido_p50_s": 1.104
       },
       "veredicto": {
         "cifras": {
-          "recuperadas": 0.8135593220338984,
-          "fp_anadidos": 0.1044776119402985,
-          "fp_anadidos_sin_preguntar": 0.07462686567164178,
+          "recuperadas": 0.8771929824561403,
+          "fp_anadidos": 0.11940298507462686,
+          "fp_anadidos_sin_preguntar": 0.08955223880597014,
           "mal_anadidas": 0.007692307692307693,
           "peligro_fp": 0,
           "enrutador_p95_s": 0.876,
-          "turno_anadido_p50_s": 1.157
+          "turno_anadido_p50_s": 1.104
         },
         "cumple": {
           "recuperadas": true,
@@ -506,12 +516,13 @@
           "turno_anadido_p50_s": false
         },
         "detalle": {
-          "faltaban": 59,
-          "recuperadas": 48,
+          "faltaban": 57,
+          "recuperadas": 50,
           "fp_nuevos": [
             "me gusta la canción anterior",
             "vuelve a intentarlo",
             "antes de ayer",
+            "ponme al día",
             "más bajo de lo que pensaba",
             "tengo que pasear al perro",
             "busco trabajo",
@@ -524,6 +535,7 @@
             "me gusta la canción anterior",
             "vuelve a intentarlo",
             "antes de ayer",
+            "ponme al día",
             "más bajo de lo que pensaba",
             "Lina me llamó ayer"
           ]
@@ -533,18 +545,18 @@
         "dev": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "156/275 (56.7 %)",
+            "ordenes": "157/275 (57.1 %)",
             "arg_mal": 1,
-            "accion_mal": 8,
-            "sin_hacer": 110,
+            "accion_mal": 1,
+            "sin_hacer": 116,
             "falsos_positivos": "2/121 (1.7 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "254/275 (92.4 %)",
+            "ordenes": "258/275 (93.8 %)",
             "arg_mal": 2,
-            "accion_mal": 9,
-            "sin_hacer": 10,
+            "accion_mal": 2,
+            "sin_hacer": 13,
             "falsos_positivos": "10/121 (8.3 %)"
           },
           "modelo_validado": {
@@ -559,19 +571,19 @@
         "prueba": {
           "reglas": {
             "metodo": "Reglas",
-            "ordenes": "71/130 (54.6 %)",
+            "ordenes": "73/130 (56.2 %)",
             "arg_mal": 0,
-            "accion_mal": 6,
-            "sin_hacer": 53,
-            "falsos_positivos": "4/67 (6.0 %)"
+            "accion_mal": 1,
+            "sin_hacer": 56,
+            "falsos_positivos": "2/67 (3.0 %)"
           },
           "reglas_mas_modelo_validado": {
             "metodo": "Reglas + modelo",
-            "ordenes": "119/130 (91.5 %)",
+            "ordenes": "123/130 (94.6 %)",
             "arg_mal": 0,
-            "accion_mal": 7,
-            "sin_hacer": 4,
-            "falsos_positivos": "11/67 (16.4 %)"
+            "accion_mal": 2,
+            "sin_hacer": 5,
+            "falsos_positivos": "10/67 (14.9 %)"
           },
           "modelo_validado": {
             "metodo": "Modelo",
@@ -629,7 +641,7 @@
       "frase": "abre age",
       "modo": "tools + format json",
       "llamadas": [],
-      "contenido": "{\"action\": \"abrir_juego\", \"action_input\": {\"juego\": \"age\"}}"
+      "contenido": "{\"tool_calls\": [{\"function\": {\"accion\": \"abrir\"}, \"name\": \"controlar_tablero\"}]}"
     },
     {
       "frase": "busca noticias de Proton",

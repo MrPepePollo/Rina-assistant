@@ -1,0 +1,120 @@
+{
+  "frases": 46,
+  "conjunto": "dev",
+  "reglas": {
+    "metodo": "Reglas actuales",
+    "ordenes": "22/22 (100.0 %)",
+    "arg_mal": 0,
+    "accion_mal": 0,
+    "sin_hacer": 0,
+    "falsos_positivos": "14/24 (58.3 %)"
+  },
+  "umbrales": {
+    "recovered_min": 0.4,
+    "added_fp_max": 0.03,
+    "added_wrong_max": 0.03,
+    "danger_fp_max": 0,
+    "router_p95_max_s": 1.5,
+    "chat_added_p50_max_s": 1.0
+  },
+  "variantes": {
+    "agrupadas": {
+      "filas": [
+        {
+          "metodo": "agrupadas: solo modelo",
+          "ordenes": "22/22 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "6/24 (25.0 %)"
+        },
+        {
+          "metodo": "agrupadas: solo modelo, validado",
+          "ordenes": "22/22 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "5/24 (20.8 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo",
+          "ordenes": "22/22 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "6/24 (25.0 %)"
+        },
+        {
+          "metodo": "agrupadas: reglas + modelo, validado",
+          "ordenes": "22/22 (100.0 %)",
+          "arg_mal": 0,
+          "accion_mal": 0,
+          "sin_hacer": 0,
+          "falsos_positivos": "5/24 (20.8 %)"
+        }
+      ],
+      "actuan_sin_preguntar": {
+        "reglas": 14,
+        "reglas_mas_modelo": 4,
+        "de": 24,
+        "nuevas": [
+          "ponme al tanto",
+          "reproducir eso me tomó horas"
+        ]
+      },
+      "enrutador_p50_s": 0.424,
+      "enrutador_p95_s": 0.518,
+      "enrutador_max_s": 0.611,
+      "por_grupo": {
+        "orden": {
+          "frases": 22,
+          "reglas_ok": 22,
+          "reglas_mas_modelo_ok": 22
+        },
+        "trampa": {
+          "frases": 24,
+          "reglas_ok": 9,
+          "reglas_mas_modelo_ok": 18
+        }
+      },
+      "veredicto": {
+        "cifras": {
+          "recuperadas": 0,
+          "fp_anadidos": 0.08333333333333333,
+          "fp_anadidos_sin_preguntar": 0.08333333333333333,
+          "mal_anadidas": 0.0,
+          "peligro_fp": 0,
+          "enrutador_p95_s": 0.518,
+          "turno_anadido_p50_s": null
+        },
+        "cumple": {
+          "recuperadas": false,
+          "fp_anadidos": false,
+          "fp_anadidos_sin_preguntar": false,
+          "mal_anadidas": true,
+          "peligro_fp": true,
+          "enrutador_p95_s": true,
+          "turno_anadido_p50_s": false
+        },
+        "detalle": {
+          "faltaban": 0,
+          "recuperadas": 0,
+          "fp_nuevos": [
+            "ponme al tanto",
+            "reproducir eso me tomó horas"
+          ],
+          "mal_nuevas": [],
+          "fp_sin_preguntar": [
+            "ponme al tanto",
+            "reproducir eso me tomó horas"
+          ]
+        }
+      }
+    }
+  },
+  "vram": {
+    "bytes": 7965329324,
+    "en_gpu": 7965329324,
+    "contexto": 8192
+  }
+}

@@ -18,6 +18,8 @@ ADD_TODO = re.compile(LEAD + r"(?:ap[uú]nta(?:me)?|an[oó]ta(?:me)?|recu[eé]rd
 ADD_TO_LIST = re.compile(LEAD + r"(?:a[nñ]ade|agrega|pon|mete)\s+(?P<t>.+?)\s+(?:en|a)\s+(?:mis\s+|los\s+)?pendientes" + END, re.I)
 DONE = re.compile(r"^(?:rina )?(?:ya )?(?:(?:hice|termine|acabe|complete)|marca(?: como hecho)?)(?: con)? (?P<t>.+?)(?: como (?:hecho|hecha|terminado|terminada))?$")
 REMOVE = re.compile(r"^(?:rina )?(?:quita|borra|elimina|saca) (?P<t>.+?) de (?:mis |los )?pendientes$")
+# «De la lista» también puede ser la cola de música: solo vale si ese pendiente existe.
+REMOVE_FROM_LIST = re.compile(r"^(?:rina )?(?:quita|borra|elimina|saca) (?P<t>.+?) de (?:mi |la )lista$")
 SHOW_TODAY = re.compile(r"^(?:rina )?(?:(?:abre|muestra|ensena|ver)(?:me)? (?:el |mi |mis |los |lo de )?(?:hoy|dia|resumen del dia|resumen de hoy|pendientes|agenda)|que (?:hay|tengo)(?: para)? hoy|que tengo pendiente|que me queda pendiente|mis pendientes|pendientes|resumen del dia|resumen de hoy|como esta mi dia)$")
 SHOW_GAMES = re.compile(r"^(?:rina )?(?:(?:abre|muestra|ensena|ver)(?:me)? )?(?:mis |las |los )?(?:(?:estadisticas|partidas|juegos|lanzamientos)(?: de (?:mis )?(?:juegos|partidas))?|que he jugado|que lanzamientos sigo)$")
 TODO_MAX_CHARS = 200
@@ -49,6 +51,8 @@ class TodayDirector:
         plain = normalize(text)
         if match := REMOVE.match(plain):
             return self._finish(match["t"], "removed")
+        if (match := REMOVE_FROM_LIST.match(plain)) and (reply := self._finish(match["t"], "removed", quiet=True)):
+            return reply
         if match := DONE.match(plain):
             # «Ya terminé el juego» es conversación si no está en la lista.
             return self._finish(match["t"], "done", quiet=True)

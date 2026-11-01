@@ -20,6 +20,8 @@ INTENT = re.compile(
     rf"^\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?(?P<verb>{OPEN_VERBS}|{PLAY_VERBS})[\s,]+(?P<target>[^?¿]+?)\s*(?:,?\s*por favor)?[.!¡]*\s*$", re.I)
 # Whisper a veces pega el verbo al nombre: «Abrefootball Manager». Solo vale si es un juego.
 JOINED = re.compile(r"^\s*(?:rina[,:]?\s*)?abre(?P<target>[a-z0-9][^?¿]+?)[.!¡]*\s*$", re.I)
+# «Pon el age»: «pon» también es para música, así que el artículo y un nombre exacto del catálogo deben decir que es un juego.
+PUT_GAME = re.compile(r"^\s*(?:rina[,:]?\s*)?(?:por favor[,\s]+)?(?:pon|ponme)\s+el\s+(?P<target>[^?¿]+?)\s*(?:,?\s*por favor)?[.!¡]*\s*$", re.I)
 ARTICLES = re.compile(r"^(?:(?:a|al|el|la|los|las|un|una|juego|videojuego|de)\s+)+", re.I)
 PLAYED = r"(?:jugu[eé]|jugado|jugaste|jugamos|jugando)"
 PLAY_QUERY = re.compile(rf"cu[aá]nt[oa]s?\b.*\b{PLAYED}\b|\b{PLAYED}\b.*\bcu[aá]nt[oa]s?\b", re.I)
@@ -116,6 +118,10 @@ class GameDirector:
         return self._answer_open(text) or self._answer_play_time(text)
 
     def _answer_open(self, text):
+        put = PUT_GAME.match(text)
+        named = self.catalog.named(put["target"]) if put else []
+        if len(named) == 1:
+            return self._open(named[0])
         match = INTENT.match(text)
         if not match:
             joined = JOINED.match(text)

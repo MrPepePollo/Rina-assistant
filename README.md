@@ -160,6 +160,7 @@ No hace falta usar una frase exacta. Si ninguna regla reconoce lo que dijiste, G
 - Lo que saldría del PC o cambiaría tus pendientes pregunta antes: `¿Lo busco en internet? «…»`. Responde `sí` o `no`. Con cualquier otra frase, la pregunta se olvida.
 - Gemma no puede ejecutar comandos, tocar archivos, cerrar Discord ni mirar tu pantalla: esas herramientas no existen para ella.
 - Durante una partida o en la práctica de japonés no interviene.
+- «Pon X», «toca X» o «quiero oír X» con un título suelto le preguntan primero, porque `pon Zombie` y `pon la mesa` se escriben igual. Con `pon algo de X` o `pon la canción X` no hace falta.
 
 A cambio, un mensaje de conversación tarda entre 0,6 y 0,9 s más. Para apagarlo, pon `"router": false` en `config/assistant.json` y reinicia.
 

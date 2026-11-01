@@ -178,11 +178,11 @@ class Orchestrator:
         if wav is not None:
             await send_bytes(wav)
 
-    async def _direct(self, order, message_id):
-        """Lo que atiende el código, sin modelo. Devuelve la respuesta, o None."""
+    async def _direct(self, order, message_id, may_ask=False):
+        """Lo que atiende el código, sin modelo. Devuelve la respuesta, o None. Con `may_ask`, lo dudoso espera al enrutador."""
         return self.initiative.respond(order) or await self.practice.respond(order) or await self.apps.respond(order) or (await self.tablero.respond(order) if BOARD_FIRST.search(order) else None) \
             or self.recall.respond(order, message_id) or await self.aoe2.respond(order) or await self.today.respond(order) or self.releases.respond(order) or await self.sports.respond(order) or self.delegate.respond(order) or self.games.respond(order) \
-            or await self.music.respond(order) or await self.tablero.respond(order) or self.music.unclear(order)
+            or await self.music.respond(order, may_ask) or await self.tablero.respond(order) or self.music.unclear(order)
 
     async def _several(self, orders, message_id):
         """Una tras otra, en el orden dicho. La que nadie reconoce se dice: Gemma prometería algo que no pasa."""
@@ -210,7 +210,9 @@ class Orchestrator:
             return
         # En la práctica de japonés lo que se dice es una frase por repetir, no órdenes.
         orders = None if self.practice.active else split_orders(order)
-        direct = await self._several(orders, message_id) if orders else await self._direct(order, message_id)
+        # En partida no se carga a Gemma, así que ahí manda la regla, igual que sin enrutador.
+        may_ask = self.router is not None and not orders and not self.games.active and not self.practice.active
+        direct = await self._several(orders, message_id) if orders else await self._direct(order, message_id, may_ask)
         recalled = direct if direct and "recall" in direct else None
         # «No entendí» es lo último que se dice: antes el enrutador puede saber qué se pidió.
         tentative = direct if direct and direct.get("unclear") and not orders else None
@@ -225,6 +227,8 @@ class Orchestrator:
             return
 
         routed = await self.router.route(order, message_id) if self.router and not recalled and not orders and not self.practice.active else None
+        if not routed and may_ask and self.router.failed:  # Sin Ollama, «pon Dream On» debe seguir funcionando como siempre.
+            routed = await self.music.respond(order)
         if routed and "recall" in routed:
             recalled = routed
         elif routed or tentative:

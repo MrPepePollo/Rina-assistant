@@ -1,0 +1,111 @@
+{
+ "fila": {
+  "metodo": "Flujo real conectado",
+  "ordenes": "22/22 (100.0 %)",
+  "arg_mal": 0,
+  "accion_mal": 0,
+  "sin_hacer": 0,
+  "falsos_positivos": "5/24 (20.8 %)"
+ },
+ "actuan_sin_preguntar": {
+  "reglas": 14,
+  "flujo_real": 4,
+  "de": 24,
+  "nuevas": [
+   "ponme al tanto",
+   "reproducir eso me tomó horas"
+  ]
+ },
+ "fallos": [
+  {
+   "frase": "ponme al tanto",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.ver",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "reproducir eso me tomó horas",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "eso me tomó horas"
+    ]
+   ]
+  },
+  {
+   "frase": "toca esperar",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "esperar"
+    ]
+   ]
+  },
+  {
+   "frase": "toca ir al médico mañana",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "pendientes.anadir",
+     "ir al médico mañana"
+    ]
+   ]
+  },
+  {
+   "frase": "quita la música de tu cabeza",
+   "tipo": "aclara",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "aclaracion",
+     null
+    ]
+   ]
+  },
+  {
+   "frase": "pon el grito en el cielo",
+   "tipo": "fp",
+   "espera": [
+    [
+     "conversacion"
+    ]
+   ],
+   "hizo": [
+    [
+     "musica.poner",
+     "el grito en el cielo"
+    ]
+   ]
+  }
+ ]
+}

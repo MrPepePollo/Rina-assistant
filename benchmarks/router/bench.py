@@ -25,6 +25,7 @@ from simulada import CONVERSATION, OTHER, UNCLEAR, Chain, NoLlm, ROOT, catalog, 
 
 from llm.ollama import OllamaClient  # noqa: E402
 
+from core.music import needs_judgment  # noqa: E402
 from core.persona import reply_schema  # noqa: E402
 from core.router import CONFIRM, LEAGUES, LEVELS, MUSIC_ACTIONS, SPORT_VIEWS, SYSTEM_PROMPT, TODO_ACTIONS, anchored, eligible, to_action, tools  # noqa: E402
 from tools.games import normalize  # noqa: E402
@@ -254,10 +255,10 @@ def model_outcome(variant, row, validated, find_game):
     return actions or [(CONVERSATION, None)]
 
 
-def combined(rule_actions, model_actions):
-    """Las reglas primero. El enrutador decide si nadie reconoció la frase, o si la regla solo iba a decir que no la entendió."""
+def combined(text, rule_actions, model_actions):
+    """Las reglas primero. El enrutador decide si nadie reconoció la frase, si la regla solo iba a decir que no la entendió o si es un «pon X» dudoso."""
     names = [name for name, _ in rule_actions]
-    if names == [CONVERSATION]:
+    if names == [CONVERSATION] or (names == ["musica.poner"] and needs_judgment(text)):
         return model_actions
     if names == [UNCLEAR] and [name for name, _ in model_actions] != [CONVERSATION]:
         return model_actions
@@ -462,11 +463,11 @@ def main():
     parser.add_argument("--rehacer", action="store_true", help="vuelve a preguntar al modelo aunque haya respuestas guardadas")
     parser.add_argument("--coste-conversacion", action="store_true", help="mide cuánto retrasa el enrutador un turno de conversación")
     parser.add_argument("--integrado", action="store_true", help="mide el flujo real conectado en vez de calcular la combinación")
-    parser.add_argument("--confirmacion", action="store_true", help="la segunda prueba ciega, con confirmacion.txt")
+    parser.add_argument("--confirmacion", nargs="?", const=BLIND, metavar="NOMBRE", help="una prueba ciega: confirmacion.txt o NOMBRE.txt")
     parser.add_argument("--fallos", action="store_true", help="enseña cada fallo; en --conjunto todo no se debe usar para ajustar")
     args = parser.parse_args()
 
-    every = load_cases(HERE / "confirmacion.txt", BLIND) if args.confirmacion else load_cases()
+    every = load_cases(HERE / f"{args.confirmacion}.txt", BLIND) if args.confirmacion else load_cases()
     cases = every if args.conjunto == "todo" or args.confirmacion else [case for case in every if case.split == args.conjunto]
     print(f"{len(cases)} frases ({sum(case.is_order for case in cases)} órdenes) de {len(every)}; {sum(case.split == 'prueba' for case in every)} apartadas")
     rules = asyncio.run(rules_outcomes(cases))
@@ -481,18 +482,18 @@ def main():
         return
 
     if args.integrado:
-        run_integrated(cases, rules, BLIND if args.confirmacion else args.conjunto)
+        run_integrated(cases, rules, args.confirmacion or args.conjunto)
         return
 
     find_game = catalog().find
     with httpx.Client(timeout=120) as http:
         summary["vram"] = vram()
         for variant in args.variantes.split(","):
-            answers = run_model(http, variant, cases, every, args.rehacer, f"_{BLIND}" if args.confirmacion else "")
+            answers = run_model(http, variant, cases, every, args.rehacer, f"_{args.confirmacion}" if args.confirmacion else "")
             model = {case.text: model_outcome(variant, answers[case.text], True, find_game) for case in cases}
             raw = {case.text: model_outcome(variant, answers[case.text], False, find_game) for case in cases}
-            both = {case.text: combined(rules[case.text], model[case.text]) for case in cases}
-            both_raw = {case.text: combined(rules[case.text], raw[case.text]) for case in cases}
+            both = {case.text: combined(case.text, rules[case.text], model[case.text]) for case in cases}
+            both_raw = {case.text: combined(case.text, rules[case.text], raw[case.text]) for case in cases}
             times = [answers[case.text]["ms"] / 1000 for case in cases]
             rows = [report_rows(f"{variant}: solo modelo", cases, raw)[0], report_rows(f"{variant}: solo modelo, validado", cases, model)[0],
                     report_rows(f"{variant}: reglas + modelo", cases, both_raw)[0], report_rows(f"{variant}: reglas + modelo, validado", cases, both)[0]]
@@ -531,7 +532,7 @@ def main():
         if args.conjunto == "todo":
             summary["compatibilidad"] = compatibility(http)
     if args.confirmacion:
-        (RESULTS / "confirmacion.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (RESULTS / f"{args.confirmacion}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     elif args.conjunto == "todo":
         (RESULTS / "resumen.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"\nGuardado en {RESULTS / 'resumen.json'}")

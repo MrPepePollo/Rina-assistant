@@ -28,6 +28,7 @@ from tools.games import Catalog, Game, normalize  # noqa: E402
 
 CONVERSATION, UNCLEAR, OTHER = "conversacion", "aclaracion", "otro"
 LINE = {"expression": "neutral", "ja": "うん。", "es": "Hecho."}
+KNOWN_TEAMS = {"brighton", "cristal", "sporting cristal"}  # Los equipos con partido en el calendario simulado.
 QUEUE_TITLES = {"sign"}  # Lo que hay en la cola simulada: «vuelve a X» solo vale para esto.
 TAB_ACTIONS = {"table": "deportes.tabla", "leaders": "deportes.lideres", "matches": "deportes.partidos", "calendar": "deportes.partidos", "news": "deportes.noticias", "fixture": "deportes.mis_equipos"}
 _ALIASES = json.loads((ROOT / "config" / "games.json").read_text(encoding="utf-8"))["aliases"]
@@ -163,7 +164,11 @@ class Chain:
         sports._my_fixture = self._async("deportes.mis_equipos")
         sports._add_team, sports._remove_team = self._async("deportes.seguir_equipo"), lambda _name: self._record("deportes.dejar_equipo")
         board._league = self._async("deportes.partidos", lambda league, _text: league and league["id"])
-        board._team = self._async("deportes.mis_equipos")
+
+        async def team(name, _text):
+            # Como el real: sin un partido de ese equipo devuelve None y la frase sigue su camino.
+            return self._record("deportes.mis_equipos") if normalize(name) in KNOWN_TEAMS else None
+        board._team = team
         board.toggle = lambda action: {**self._record("tablero.abrir" if action == "open" else "tablero.cerrar"), "board_action": action}
 
     def _spy_rest(self):

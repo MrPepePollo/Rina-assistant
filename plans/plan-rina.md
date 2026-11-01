@@ -426,7 +426,7 @@ Capas, de abajo arriba:
 
 **Decisiones de implementación**
 
-- **Sin LLM:** las órdenes y «qué escuché hoy» las resuelve el código. Rina dice una frase corta y el título va en el subtítulo, porque la voz lee mal los nombres en otros idiomas.
+- **Sin LLM:** las órdenes y «qué escuché hoy» las resuelve el código. Desde la Fase C3, «pon X» con un título suelto consulta antes al modelo. Rina dice una frase corta y el título va en el subtítulo, porque la voz lee mal los nombres en otros idiomas.
 - **Autorización:** el diálogo de Pear solo se abre cuando Sebas pide música; el registro en segundo plano nunca lo abre. El token se guarda con permisos 600.
 - **Exposición a la red:** Rina no cambia los ajustes de Pear. Si detecta que escucha fuera de `127.0.0.1`, lo avisa una vez.
 - **Fuera del resumen:** el registro de música no se envía a Claude; sus artistas más escuchados solo llegan a Gemma.
@@ -711,8 +711,8 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 | | Reglas | Reglas + enrutador |
 |---|---:|---:|
-| Órdenes bien hechas (405) | 227 (56,0 %) | 380 (93,8 %) |
-| No era orden y actuó sin preguntar (188) | 6 | 8 |
+| Órdenes bien hechas (405) | 226 (55,8 %) | 391 (96,5 %) |
+| No era orden y actuó sin preguntar (188) | 6 | 7 |
 | Enrutador, p50 y p95 | — | 0,42 s y 0,57 s |
 | Turno de conversación | 0,78 s | de 0,65 a 0,92 s más |
 
@@ -720,7 +720,8 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 - **Dos llamadas, no una:** con `format`, Ollama nunca devuelve `tool_calls`. El enrutador va sin `format` y la conversación sigue igual, con el mismo `num_ctx` para no recargar el modelo.
 - **Herramientas agrupadas:** el esquema JSON de intención tardó el doble y actuó por error más del doble de veces.
-- **Falsos positivos:** el límite de 3 %, fijado antes de medir, se superó (4,5 %). Se añadió la confirmación y se validó con la segunda prueba ciega: 1,4 % actúa sin preguntar; contando también lo que pregunta, sigue en 4,2 %.
+- **Falsos positivos:** el límite de 3 %, fijado antes de medir, se superó (6,0 % en el conjunto apartado y 4,2 % en la segunda prueba ciega). Se añadió la confirmación: actúa sin preguntar un 3,0 %, justo en el límite, y un 1,4 %.
+- **«Pon X» pregunta primero al modelo (cambia lo decidido en la Etapa 7):** una lista de excepciones arregló las frases conocidas, pero 14 de 24 trampas nuevas seguían buscando música. «Pon Zombie» y «pon la mesa» se escriben igual. Con el modelo, en una prueba ciega nueva, los 20 títulos siguen bien y las trampas que actúan bajan de 18 a 2 de 18. «Algo de X», «la canción X», las partidas y Ollama caído siguen por la regla, y «vuelve a Sign» también, porque ahí el modelo se confunde.
 - **Solo funciones existentes:** cada director tiene un `perform` con las mismas funciones que usan sus reglas, así que el enrutador no hace nada que una frase no pudiera hacer ya.
 - **«No entendí» es lo último:** esa respuesta de las reglas ahora espera al enrutador (marca `unclear`).
 - **Nunca:** en partida, porque cargaría a Gemma, ni en la práctica de japonés. Tampoco con logs pegados ni con más de 25 palabras.
@@ -730,7 +731,8 @@ Lo menos vistoso y lo más urgente: hoy el proyecto no tiene ninguna copia de se
 
 - **La conversación es más lenta:** el primer audio pasaría, por estimación, de 1,0 a 1,3 s a unos 1,7 a 2,2 s. Falta medirlo y que Sebas diga si lo nota.
 - **Un falso positivo puede cambiar la canción:** controlar Pear no pide confirmación. Ocurrió con «me gusta la canción anterior».
-- **Las reglas amplias se adelantan:** «pon el tablero» o «ponme al día» siguen buscando música. Es la mayor parte de los errores que quedan.
+- **«Pon X» puede cargar a Gemma:** si estaba descargado, ocupa 8 GB de VRAM y tarda unos 4 s, sin medir en este caso. En partida no ocurre.
+- **Quedan reglas amplias:** «cambia de tema» pasa de canción, «apunta bien cuando dispares» lo apunta y «los goleadores siempre se llevan la fama» abre los líderes.
 - **Solo ve el último mensaje,** a propósito. Los seguimientos como «y la NBA» dependen de las reglas.
 - **`PROMISED_ACTION` se queda** hasta comprobar en uso real que ya no hace falta.
 

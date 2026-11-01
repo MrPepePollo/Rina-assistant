@@ -35,6 +35,7 @@ from core.initiative import InitiativeDirector
 from core.music import MusicDirector
 from core.persona import character_prompt, load_board_calls
 from core.summaries import DailySummary
+from core.whatsapp import build_channel
 from core.widgets import BoardDirector
 from llm.ollama import OllamaClient
 from discord_bot.bot import build_bot, run_bot
@@ -120,6 +121,7 @@ def build_orchestrator():
         bot.speak = orchestrator.voice.speak
     orchestrator.media = media
     orchestrator.summary = DailySummary(memory, claude, claude_config)
+    orchestrator.whatsapp = orchestrator.sports.relay = build_channel(orchestrator, idle_seconds)
     return orchestrator
 
 
@@ -282,6 +284,9 @@ async def lifespan(app):
     bot = app.state.orchestrator.apps.bot
     if bot:
         watchers.append(start_task(run_bot(bot), "discord"))
+    whatsapp = app.state.orchestrator.whatsapp
+    if whatsapp:
+        watchers.append(start_task(whatsapp.run(), "whatsapp"))
     LOG.info("Backend listo")
     yield
     LOG.info("Backend detenido")
@@ -289,6 +294,8 @@ async def lifespan(app):
         watcher.cancel()
     if bot:
         await bot.close()
+    if whatsapp:
+        await whatsapp.close()
     await app.state.orchestrator.delegate.close()
     if app.state.orchestrator.music.client:
         await app.state.orchestrator.music.client.close()

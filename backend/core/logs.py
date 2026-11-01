@@ -20,7 +20,7 @@ OMITTED = "(mensaje omitido)"
 # Solo el texto de estos registros se escribe. asyncio, por ejemplo, incluye el repr de la excepción en su mensaje.
 TRUSTED_LOGGERS = ("rina", "uvicorn")
 # Estas excepciones las redacta el propio backend, sin datos del usuario. El resto puede llevar un prompt o una ruta.
-TRUSTED_ERRORS = {"ClaudeError", "LlmError", "SpeechError"}
+TRUSTED_ERRORS = {"ClaudeError", "LlmError", "SpeechError", "WhatsAppError", "WhatsAppRejected"}
 
 
 def describe_error(exc):

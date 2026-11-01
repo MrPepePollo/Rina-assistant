@@ -22,6 +22,7 @@
 - **Práctica de japonés:** repites frases y te dice qué sonidos entendió.
 - **Recuerda:** memoria en SQLite con resúmenes diarios, modo privado y borrado a petición.
 - **Música con tus amigos:** un bot privado transmite Pear a tu canal de voz de Discord, y ellos piden canciones con `/play`.
+- **Desde el celular (opcional y apagado por defecto):** avisos por WhatsApp si no estás y consultas de solo lectura.
 
 | | |
 |---|---|
@@ -64,7 +65,7 @@ Algunas decisiones que definen el proyecto:
 - **Privacidad por diseño.** Los secretos se filtran antes de guardar o enviar texto, el modo privado queda fuera de los resúmenes y los registros no guardan conversaciones.
 - **Barato en recursos.** El modelo se descarga de la VRAM durante las partidas y Whisper se libera si no se usa.
 
-El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md), con planes propios para [Age of Empires II](plans/plan-aoe2.md) y [Discord](plans/plan-discord.md).
+El plan completo está en [`plans/plan-rina.md`](plans/plan-rina.md), con planes propios para [Age of Empires II](plans/plan-aoe2.md), [Discord](plans/plan-discord.md) y [WhatsApp](plans/plan-whatsapp.md).
 
 > Proyecto personal de fans, sin relación con los titulares de *Love Live!*. El modelo 3D no está en este repositorio porque su licencia prohíbe redistribuirlo; para ejecutar a Rina necesitas conseguirlo por tu cuenta.
 
@@ -231,6 +232,61 @@ Al entrar y al salir, Rina habla en el canal con una frase según la hora del PC
 5. Agrega a la descripción del bot el crédito `Voz: VOICEVOX:ナースロボ＿タイプＴ` y reinicia a Rina.
 
 Sin `data/discord.token` no hay bot, y Rina funciona igual.
+
+### WhatsApp
+
+Canal opcional para el celular, con [Green API](https://green-api.com/en/docs/). **Viene apagado:** sin `data/whatsapp.json`, Rina no abre ninguna conexión y funciona igual. Solo trabaja mientras Rina esté abierta. El diseño y las fuentes están en [`plans/plan-whatsapp.md`](plans/plan-whatsapp.md).
+
+> **Usa un número secundario y nunca vincules el tuyo.** Green API es una pasarela no oficial: **WhatsApp puede bloquear el número vinculado**. Además, **todo pasa por los servidores de un tercero**: Green API tiene acceso a los chats de esa cuenta, no solo a los de Rina. No uses ese número para nada más ni lo compartas.
+
+**Avisos.** Si llevas más de 5 minutos sin tocar el teclado ni el ratón, recibes el subtítulo de estos avisos, tras pasar el filtro de secretos:
+
+- Comandos largos.
+- Resultados de Claude. Nunca sale el comentario de `rina mira`.
+- Goles de los partidos de los que Rina ya te avisó. Si no se pudo enviar el gol, Rina te lo dice al volver.
+
+No sale ningún aviso en modo privado, en silencio, durante una partida o si no se puede saber si estás. El límite es de 20 mensajes por hora, contando las respuestas.
+
+**Consultas.** Escribe desde tu número al número vinculado:
+
+| Mensaje | Respuesta |
+|---|---|
+| `estado` o `comandos` | Los últimos 5 comandos, sin su salida ni su carpeta |
+| `claude` o `rina claude` | Las consultas en curso y el último resultado desde que abriste a Rina |
+| `hoy` | El resumen de Hoy |
+| `pendientes` | Tu lista de pendientes |
+
+Cualquier otro mensaje tuyo recibe esa lista de opciones. Se compara con ella y nada más: **no llega al modelo ni a la memoria, no se repite y no puede ejecutar comandos ni escribir archivos**. Se descarta en silencio lo que venga de otro número o de un grupo, las notas de voz y los archivos, y los mensajes de más de 10 minutos. En modo privado Rina solo responde que está en ese modo.
+
+**Activarlo:**
+
+1. Si el número secundario es nuevo, deja pasar unos días antes de vincularlo. Green API recomienda calentarlo al menos 10 días.
+2. En la [consola de Green API](https://console.green-api.com), crea una instancia y escanea el QR **con el teléfono del número secundario**. Green API pide mantenerlo encendido y con internet.
+3. En los ajustes de la instancia, activa solo las notificaciones de mensajes entrantes y deja vacía la URL del webhook. Con una URL configurada, el sondeo devuelve error.
+4. Crea el archivo de credenciales con permisos `600`, desde la raíz del repositorio. Rina no lo acepta con permisos más abiertos:
+
+   ```bash
+   install -m 600 /dev/null data/whatsapp.json
+   ```
+
+5. Escribe esto en el archivo. `owner` es **tu número personal**, el único que puede dar órdenes, con código de país:
+
+   ```json
+   {
+     "api_url": "el apiUrl de la consola",
+     "id_instance": "el idInstance de la consola",
+     "api_token": "el apiTokenInstance de la consola",
+     "owner": "tu número, con código de país",
+     "notices": true,
+     "orders": false
+   }
+   ```
+
+6. Reinicia a Rina y prueba las etapas por separado: primero `notices`, y después `orders`.
+
+Para apagarlo, pon `notices` y `orders` en `false` o borra el archivo, reinicia y cierra la sesión en WhatsApp, en **Dispositivos vinculados**.
+
+Si Green API rechaza las credenciales, Rina detiene el canal hasta el siguiente reinicio. También lo detiene si el número vinculado resulta ser el de `owner`. Si tus mensajes no reciben respuesta y `data/logs/rina.log` dice `mensaje descartado de otro chat`, puede que tu cuenta llegue como `@lid` y no como `@c.us`; Rina la rechaza a propósito y el formato queda por revisar en la primera prueba real.
 
 ### Memoria
 

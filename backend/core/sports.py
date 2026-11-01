@@ -74,7 +74,7 @@ class SportsDirector:
         self.memory, self.client, self.media, self.delegate = memory, client, media, delegate
         self.lines = LineBank(json.loads((ROOT / "persona" / "avisos_deportes.json").read_text(encoding="utf-8")), seed)
         self.clock = clock or (lambda: datetime.datetime.now().astimezone())
-        self.notices, self.initiative = None, None
+        self.notices, self.initiative, self.relay = None, None, None
         self.offer = None
         self.last_league = None
         self.last_tab, self.last_at = None, None
@@ -425,9 +425,26 @@ class SportsDirector:
         if now.hour < 5 or self.memory.get_setting("initiative_greeted") != now.date().isoformat():
             return None
         due = [*await self._goal_alerts(now), *await self._collect_due(now)]
-        if not due or not await asyncio.to_thread(self.initiative.present, now.replace(tzinfo=None)):
+        if not due:
             return None
+        if not await asyncio.to_thread(self.initiative.present, now.replace(tzinfo=None)):
+            return await self._relay_goals(due, now)
         return self._announce(due, now)
+
+    async def _relay_goals(self, due, now):
+        """Sebas no está: los goles pueden ir al celular. Lo que no salga, y todo lo demás, espera a que vuelva."""
+        goals = [item for item in due if item.get("score")]
+        if self.relay is None or not goals or not await self.relay.relay_goals(" ".join(item["line"]["es"] for item in goals)):
+            return None
+        for item in goals:
+            self._settle(item, now)
+        return None
+
+    def _settle(self, item, now):
+        for key in item["keys"]:
+            self._mark(key, now)
+        if item.get("score"):
+            self.memory.set_setting(*item["score"])
 
     async def _collect_due(self, now):
         due, seen = [], set()
@@ -501,10 +518,7 @@ class SportsDirector:
 
     def _announce(self, due, now):
         for item in due:
-            for key in item["keys"]:
-                self._mark(key, now)
-            if item.get("score"):
-                self.memory.set_setting(*item["score"])
+            self._settle(item, now)
             # Avisado antes de empezar: ya sabe del partido, así que sus goles se pueden decir.
             match = item.get("match")
             if match and match["state"] == "pre" and item.get("group") in ("today", "reminder"):
